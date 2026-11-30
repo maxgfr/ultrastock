@@ -50,11 +50,11 @@ import { createContext, Script } from "vm";
 import { promisify } from "util";
 import { gunzip } from "zlib";
 import { spawnSync as spawnSync3 } from "child_process";
-import { existsSync as existsSync10, lstatSync as lstatSync3, mkdirSync as mkdirSync7, readFileSync as readFileSync10, statSync as statSync8, writeFileSync as writeFileSync6 } from "fs";
-import { dirname as dirname2, join as join15, resolve as resolve6 } from "path";
+import { existsSync as existsSync10, lstatSync as lstatSync3, mkdirSync as mkdirSync7, readFileSync as readFileSync11, statSync as statSync8, writeFileSync as writeFileSync7 } from "fs";
+import { dirname as dirname2, join as join16, resolve as resolve6 } from "path";
 import { createHash as createHash4 } from "crypto";
-import { existsSync as existsSync12, readdirSync as readdirSync8, readFileSync as readFileSync12, realpathSync as realpathSync2, statSync as statSync9 } from "fs";
-import { basename as basename4, dirname as dirname3, join as join19, relative, resolve as resolve8, sep as sep2 } from "path";
+import { existsSync as existsSync12, readdirSync as readdirSync8, readFileSync as readFileSync13, realpathSync as realpathSync2, statSync as statSync9 } from "fs";
+import { basename as basename4, dirname as dirname3, join as join20, relative, resolve as resolve8, sep as sep2 } from "path";
 import { fileURLToPath } from "url";
 import { createInterface } from "readline";
 import { createHash as createHash5, timingSafeEqual } from "crypto";
@@ -10013,7 +10013,7 @@ var init_read = __esm({
     ASK_GRACE_MS = 15e3;
   }
 });
-var ENGINE_VERSION = "1.37.3";
+var ENGINE_VERSION = "1.38.0";
 init_brand();
 init_pdf();
 init_doc();
@@ -10029,6 +10029,13 @@ init_mode();
 init_detect();
 init_profile();
 init_ask();
+init_brand();
+init_fetch();
+init_exec();
+init_walls();
+var OPENCODE_PERMISSIONS = JSON.stringify({
+  permission: { "*": "deny", bash: "deny", edit: "deny", write: "deny", execute: "deny", task: "deny", webfetch: "allow", websearch: "allow" }
+});
 init_exec();
 init_fetch();
 init_markdown2();
@@ -11370,11 +11377,11 @@ function renderAsset(template) {
   return template.replaceAll("{{CLI}}", brand().cli);
 }
 function composeAssets() {
-  const base2 = join15(cacheDir(), "compose");
+  const base2 = join16(cacheDir(), "compose");
   return [
-    { path: join15(base2, "docker-compose.yml"), content: renderAsset(COMPOSE_YAML) },
-    { path: join15(base2, "docker", "searxng", "settings.yml"), content: renderAsset(SEARXNG_SETTINGS_YAML) },
-    { path: join15(base2, "docker", "firecrawl", "firecrawl.env"), content: renderAsset(FIRECRAWL_ENV) }
+    { path: join16(base2, "docker-compose.yml"), content: renderAsset(COMPOSE_YAML) },
+    { path: join16(base2, "docker", "searxng", "settings.yml"), content: renderAsset(SEARXNG_SETTINGS_YAML) },
+    { path: join16(base2, "docker", "firecrawl", "firecrawl.env"), content: renderAsset(FIRECRAWL_ENV) }
   ];
 }
 function ensureComposeMaterialized() {
@@ -11387,7 +11394,7 @@ function untrustedStack() {
   for (const a of assets) {
     let body;
     try {
-      body = readFileSync10(a.path, "utf8");
+      body = readFileSync11(a.path, "utf8");
     } catch {
     }
     if (body !== a.content) return `${a.path} does not hold the stack this binary ships, and could not be rewritten`;
@@ -11415,9 +11422,9 @@ function untrustedStack() {
 }
 function writeIfChanged(path2, content) {
   try {
-    if (existsSync10(path2) && readFileSync10(path2, "utf8") === content) return;
+    if (existsSync10(path2) && readFileSync11(path2, "utf8") === content) return;
     mkdirSync7(dirname2(path2), { recursive: true, mode: 448 });
-    writeFileSync6(path2, content);
+    writeFileSync7(path2, content);
   } catch {
   }
 }
@@ -11908,17 +11915,17 @@ function resolveSkillRoot(moduleDir) {
   const here = moduleDir ?? dirname3(fileURLToPath(import.meta.url));
   const name = brand().name;
   const candidates2 = [resolve8(here, ".."), resolve8(here, "..", "skills", name), resolve8(here, "..", "..", "skills", name)];
-  return candidates2.find((dir2) => existsSync12(join19(dir2, "SKILL.md")));
+  return candidates2.find((dir2) => existsSync12(join20(dir2, "SKILL.md")));
 }
 function listResources(moduleDir) {
   const root = resolveSkillRoot(moduleDir);
   if (!root) return [];
   const out = [describe(root, "SKILL.md", `${skillName()}: the skill`)];
-  const refDir = join19(root, "references");
+  const refDir = join20(root, "references");
   if (!existsSync12(refDir)) return out;
   for (const file of readdirSync8(refDir).sort()) {
     if (!file.endsWith(".md")) continue;
-    out.push(describe(root, join19("references", file), `${skillName()} reference: ${basename4(file, ".md")}`));
+    out.push(describe(root, join20("references", file), `${skillName()} reference: ${basename4(file, ".md")}`));
   }
   return out;
 }
@@ -11946,7 +11953,7 @@ function readResource(uri, moduleDir) {
     throw new ResourceError(`resource path escapes the skill root: ${uri}`);
   }
   if (!statSync9(targetReal).isFile()) throw new ResourceError(`not a file: ${uri}`);
-  return { uri, mimeType: "text/markdown", text: readFileSync12(targetReal, "utf8") };
+  return { uri, mimeType: "text/markdown", text: readFileSync13(targetReal, "utf8") };
 }
 var ResourceError = class extends Error {
 };
@@ -11957,14 +11964,14 @@ function describe(root, rel, fallbackTitle) {
     title: fallbackTitle,
     mimeType: "text/markdown"
   };
-  const summary = firstProse(join19(root, rel));
+  const summary = firstProse(join20(root, rel));
   if (summary) decl.description = summary;
   return decl;
 }
 function firstProse(file) {
   let text2;
   try {
-    text2 = readFileSync12(file, "utf8");
+    text2 = readFileSync13(file, "utf8");
   } catch {
     return void 0;
   }
@@ -13023,7 +13030,7 @@ function readDocText(dir2, item) {
 }
 
 // src/core/net.ts
-import { existsSync as existsSync8, mkdirSync as mkdirSync5, readdirSync as readdirSync4, readFileSync as readFileSync11, rmSync as rmSync7, statSync as statSync7, utimesSync, writeFileSync as writeFileSync7 } from "fs";
+import { existsSync as existsSync8, mkdirSync as mkdirSync5, readdirSync as readdirSync4, readFileSync as readFileSync10, rmSync as rmSync7, statSync as statSync7, utimesSync, writeFileSync as writeFileSync6 } from "fs";
 import { join as join7 } from "path";
 
 // src/core/paths.ts
@@ -13078,7 +13085,7 @@ function clockNow() {
   if (mode2.kind !== "live") {
     const meta2 = join7(mode2.dir, "fixture.json");
     if (existsSync8(meta2)) {
-      const at = JSON.parse(readFileSync11(meta2, "utf8")).recordedAt;
+      const at = JSON.parse(readFileSync10(meta2, "utf8")).recordedAt;
       if (at && !Number.isNaN(Date.parse(at))) return new Date(at);
     }
   }
@@ -13108,7 +13115,7 @@ async function fetchText(url, opts = {}) {
     const path2 = fixturePath(mode2.dir, key2);
     if (!existsSync8(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded answer for ${opts.method ?? "GET"} ${shown} \u2014 re-record it with --record`);
-    const rec = JSON.parse(readFileSync11(path2, "utf8"));
+    const rec = JSON.parse(readFileSync10(path2, "utf8"));
     return { ...rec.response, replayed: true };
   }
   if ((opts.method ?? "GET") !== "GET" || opts.authorizeUrl || opts.fresh) return requestText(url, opts, shown, key2);
@@ -13142,7 +13149,7 @@ function sweepHostSlotsIfDue(dir2) {
   try {
     mkdirSync5(dir2, { recursive: true });
     if (existsSync8(marker)) utimesSync(marker, now / 1e3, now / 1e3);
-    else writeFileSync7(marker, "");
+    else writeFileSync6(marker, "");
     for (const name of readdirSync4(dir2)) {
       if (!name.endsWith(".next")) continue;
       const path2 = join7(dir2, name);
@@ -13151,7 +13158,7 @@ function sweepHostSlotsIfDue(dir2) {
         withFileLockSync(
           `${path2}.lock`,
           () => {
-            if ((Number(readFileSync11(path2, "utf8")) || 0) <= Date.now()) rmSync7(path2, { force: true });
+            if ((Number(readFileSync10(path2, "utf8")) || 0) <= Date.now()) rmSync7(path2, { force: true });
           },
           0
         );
@@ -13179,12 +13186,12 @@ function reserveSharedSlot(url, intervalMs) {
         const now = Date.now();
         let next2 = 0;
         try {
-          next2 = Number(readFileSync11(path2, "utf8")) || 0;
+          next2 = Number(readFileSync10(path2, "utf8")) || 0;
         } catch {
         }
         if (next2 - now > MAX_QUEUED_INTERVALS * intervalMs) next2 = 0;
         const at = Math.max(now, next2);
-        writeFileSync7(path2, String(at + intervalMs));
+        writeFileSync6(path2, String(at + intervalMs));
         return at - now;
       },
       2e3
@@ -13256,7 +13263,7 @@ async function fetchBytes(url, opts = {}) {
   if (mode2.kind === "fixture") {
     const path2 = fixturePath(mode2.dir, key2);
     if (!existsSync8(path2)) throw new FixtureMiss(`fixture ${mode2.dir} has no recorded bytes for GET ${url} \u2014 re-record it with --record`);
-    const rec = JSON.parse(readFileSync11(path2, "utf8"));
+    const rec = JSON.parse(readFileSync10(path2, "utf8"));
     const { bodyBase64, contentType, ...response } = rec.response;
     return { ...response, bytes: Buffer.from(bodyBase64 ?? "", "base64"), contentType: contentType ?? "", replayed: true };
   }
@@ -13301,7 +13308,7 @@ async function recordedCall(kind, call2, live, keep = () => true) {
     const path2 = join7(mode2.dir, kind, `${key2}.json`);
     if (!existsSync8(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded ${kind} call ${JSON.stringify(call2).slice(0, 160)} \u2014 re-record it with --record`);
-    return JSON.parse(readFileSync11(path2, "utf8")).value;
+    return JSON.parse(readFileSync10(path2, "utf8")).value;
   }
   const value2 = await live();
   if (mode2.kind === "record" && keep(value2)) {
@@ -13492,7 +13499,7 @@ async function binanceQuote(instrument, notes = []) {
 }
 
 // src/core/cache.ts
-import { closeSync as closeSync3, existsSync as existsSync9, mkdirSync as mkdirSync6, openSync as openSync3, readdirSync as readdirSync6, readFileSync as readFileSync13, readSync, rmSync as rmSync8, statSync as statSync10, utimesSync as utimesSync2, writeFileSync as writeFileSync8 } from "fs";
+import { closeSync as closeSync3, existsSync as existsSync9, mkdirSync as mkdirSync6, openSync as openSync3, readdirSync as readdirSync6, readFileSync as readFileSync12, readSync, rmSync as rmSync8, statSync as statSync10, utimesSync as utimesSync2, writeFileSync as writeFileSync8 } from "fs";
 import { join as join12 } from "path";
 var TTL = {
   quote: 6e4,
@@ -13570,7 +13577,7 @@ function peekCache(key2) {
   const path2 = pathFor(key2);
   if (!existsSync9(path2)) return void 0;
   try {
-    const e = JSON.parse(readFileSync13(path2, "utf8"));
+    const e = JSON.parse(readFileSync12(path2, "utf8"));
     return e.key === key2 ? { value: e.value, ageMs: Date.now() - e.storedAt } : void 0;
   } catch {
     return void 0;
@@ -15168,11 +15175,11 @@ async function cribleStats(fields, opts = {}) {
 
 // src/providers/fundamentals/binary.ts
 import { existsSync as existsSync13, mkdirSync as mkdirSync9, readFileSync as readFileSync16 } from "fs";
-import { join as join16 } from "path";
+import { join as join15 } from "path";
 var keyOf = (url) => contentHash(`GET-BYTES ${url}`).slice(0, 20);
 async function fetchBinary(url, opts = {}) {
   const mode3 = netMode();
-  const path2 = mode3.kind === "live" ? "" : join16(mode3.dir, "http", `${keyOf(url)}.json`);
+  const path2 = mode3.kind === "live" ? "" : join15(mode3.dir, "http", `${keyOf(url)}.json`);
   if (mode3.kind === "fixture") {
     if (!existsSync13(path2)) throw new FixtureMiss(`fixture ${mode3.dir} has no recorded answer for GET ${url} (binary) \u2014 re-record it with --record`);
     const rec = JSON.parse(readFileSync16(path2, "utf8")).response;
@@ -15209,7 +15216,7 @@ async function fetchBinary(url, opts = {}) {
     error: r3.truncated ? "response over the size cap" : r3.error
   };
   if (mode3.kind === "record" && ok) {
-    mkdirSync9(join16(mode3.dir, "http"), { recursive: true });
+    mkdirSync9(join15(mode3.dir, "http"), { recursive: true });
     const response = { ok, status: r3.status, url: res.url, contentType: r3.contentType, fetchedAt, bodyBase64: bytes.toString("base64") };
     writeFileAtomic(path2, `${JSON.stringify({ request: { method: "GET", url, binary: true }, response }, null, 1)}
 `);
@@ -21706,7 +21713,7 @@ function yieldSustainability(p) {
 
 // src/analyze/quant/options.ts
 import { existsSync as existsSync17, mkdirSync as mkdirSync11, readFileSync as readFileSync19 } from "fs";
-import { join as join20 } from "path";
+import { join as join19 } from "path";
 
 // src/analytics/options.ts
 function d1d2({ spot, strike, t, r: r3, vol, q = 0 }) {
@@ -22119,7 +22126,7 @@ function unusualPoints(q, expiries, out, limit = 5) {
   return hits.length;
 }
 function ivHistoryPath(symbol) {
-  return join20(homeDir(), "state", "iv-history", `${symbol.replace(/[^A-Z0-9._-]/gi, "_")}.json`);
+  return join19(homeDir(), "state", "iv-history", `${symbol.replace(/[^A-Z0-9._-]/gi, "_")}.json`);
 }
 function recordIv(symbol, date, iv) {
   const path2 = ivHistoryPath(symbol);
@@ -22132,7 +22139,7 @@ function recordIv(symbol, date, iv) {
     }
   }
   h.series[date] = Number(iv.toFixed(4));
-  mkdirSync11(join20(homeDir(), "state", "iv-history"), { recursive: true });
+  mkdirSync11(join19(homeDir(), "state", "iv-history"), { recursive: true });
   writeFileAtomic(path2, `${JSON.stringify(h, null, 2)}
 `);
   return h;
