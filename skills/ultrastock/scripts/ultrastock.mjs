@@ -6,7 +6,7 @@ import { resolve as resolve21 } from "path";
 import { pathToFileURL } from "url";
 
 // src/analyze/pack.ts
-import { mkdirSync as mkdirSync8, readFileSync as readFileSync14 } from "fs";
+import { mkdirSync as mkdirSync8, readFileSync as readFileSync13 } from "fs";
 import { join as join13 } from "path";
 
 // src/vendor/webindex-engine.mjs
@@ -29,35 +29,35 @@ import { existsSync as existsSync2, readFileSync as readFileSync4, writeFileSync
 import { join as join4 } from "path";
 import { mkdirSync, renameSync, unlinkSync, writeFileSync as writeFileSync4 } from "fs";
 import { existsSync as existsSync3, readdirSync as readdirSync3, readFileSync as readFileSync5, statSync } from "fs";
-import { basename } from "path";
-import { createHash, randomBytes } from "crypto";
+import { basename as basename2 } from "path";
+import { createHash as createHash2, randomBytes } from "crypto";
 import { EventEmitter } from "events";
-import { accessSync, constants, statSync as statSync2 } from "fs";
+import { accessSync, constants, statSync as statSync3 } from "fs";
 import { homedir } from "os";
 import { posix, win32 } from "path";
-import { chmodSync as chmodSync2, copyFileSync as copyFileSync2, existsSync as existsSync5, lstatSync as lstatSync2, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync7, realpathSync, rmSync as rmSync4, statSync as statSync3, writeFileSync as writeFileSync5 } from "fs";
+import { chmodSync as chmodSync2, copyFileSync as copyFileSync2, existsSync as existsSync6, lstatSync as lstatSync2, mkdirSync as mkdirSync4, readdirSync as readdirSync6, readFileSync as readFileSync8, realpathSync, rmSync as rmSync4, statSync as statSync4, writeFileSync as writeFileSync5 } from "fs";
 import { homedir as homedir2 } from "os";
-import { basename as basename2, join as join8, resolve as resolve3, sep } from "path";
+import { basename as basename3, join as join9, resolve as resolve4, sep } from "path";
 import { randomUUID as randomUUID2 } from "crypto";
-import { appendFileSync, closeSync, existsSync as existsSync6, linkSync, openSync, readFileSync as readFileSync8, renameSync as renameSync3, rmSync as rmSync5, statSync as statSync4, unlinkSync as unlinkSync2, writeSync } from "fs";
-import { join as join9 } from "path";
+import { appendFileSync, closeSync, existsSync as existsSync7, linkSync, openSync, readFileSync as readFileSync9, renameSync as renameSync3, rmSync as rmSync5, statSync as statSync5, unlinkSync as unlinkSync2, writeSync } from "fs";
+import { join as join10 } from "path";
 import { spawn as nodeSpawn } from "child_process";
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "fs/promises";
-import { existsSync as existsSync7, statSync as statSync5 } from "fs";
-import { isAbsolute as isAbsolute2, join as join10 } from "path";
-import { join as join11 } from "path";
+import { existsSync as existsSync8, statSync as statSync6 } from "fs";
+import { isAbsolute as isAbsolute2, join as join11 } from "path";
+import { join as join12 } from "path";
 import { createContext, Script } from "vm";
 import { promisify } from "util";
 import { gunzip } from "zlib";
 import { spawnSync as spawnSync3 } from "child_process";
-import { existsSync as existsSync10, lstatSync as lstatSync3, mkdirSync as mkdirSync7, readFileSync as readFileSync11, statSync as statSync8, writeFileSync as writeFileSync7 } from "fs";
-import { dirname as dirname2, join as join16, resolve as resolve6 } from "path";
-import { createHash as createHash4 } from "crypto";
-import { existsSync as existsSync12, readdirSync as readdirSync8, readFileSync as readFileSync13, realpathSync as realpathSync2, statSync as statSync9 } from "fs";
-import { basename as basename4, dirname as dirname3, join as join20, relative, resolve as resolve8, sep as sep2 } from "path";
+import { existsSync as existsSync11, lstatSync as lstatSync3, mkdirSync as mkdirSync7, readFileSync as readFileSync12, statSync as statSync9, writeFileSync as writeFileSync7 } from "fs";
+import { dirname as dirname3, join as join17, resolve as resolve7 } from "path";
+import { createHash as createHash5 } from "crypto";
+import { existsSync as existsSync13, readdirSync as readdirSync9, readFileSync as readFileSync14, realpathSync as realpathSync2, statSync as statSync10 } from "fs";
+import { basename as basename5, dirname as dirname4, join as join21, relative, resolve as resolve9, sep as sep2 } from "path";
 import { fileURLToPath } from "url";
 import { createInterface } from "readline";
-import { createHash as createHash5, timingSafeEqual } from "crypto";
+import { createHash as createHash6, timingSafeEqual } from "crypto";
 var __defProp = Object.defineProperty;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __esm = (fn, res, err) => function __init() {
@@ -647,7 +647,7 @@ function cmdLine(bin, args) {
   return [bin, ...args].map((s) => `"${s.replace(/"/g, '""')}"`).join(" ");
 }
 function runWithInput(cmd, args, input, timeoutMs, opts = {}) {
-  return new Promise((resolve92) => {
+  return new Promise((resolve102) => {
     let child;
     try {
       const bin = binaryName(cmd);
@@ -655,7 +655,7 @@ function runWithInput(cmd, args, input, timeoutMs, opts = {}) {
       const common = { stdio: ["pipe", "pipe", "pipe"], ...opts.env ? { env: opts.env } : {} };
       child = viaShell ? spawn2(cmdLine(bin, args), { ...common, shell: true, windowsHide: true }) : spawn2(bin, args, common);
     } catch (e) {
-      resolve92({ ok: false, stdout: "", error: e.message });
+      resolve102({ ok: false, stdout: "", error: e.message });
       return;
     }
     const chunks = [];
@@ -674,7 +674,7 @@ ${stderrTail}` : stderrHead + stderrTail).trim();
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve92(r3);
+      resolve102(r3);
     };
     const timer = setTimeout(
       () => {
@@ -2239,7 +2239,7 @@ function sh(cmd, args, opts = {}) {
 function shAsync(cmd, args, opts = {}) {
   const timeoutMs = Math.min(opts.timeoutMs ?? defaultTimeoutMs(), MAX_TIMER_MS);
   if (opts.signal?.aborted) return Promise.resolve({ ok: false, status: 130, stdout: "", stderr: "aborted" });
-  return new Promise((resolve92) => {
+  return new Promise((resolve102) => {
     let settled = false;
     let timer;
     let onAbort;
@@ -2248,7 +2248,7 @@ function shAsync(cmd, args, opts = {}) {
       settled = true;
       clearTimeout(timer);
       if (onAbort) opts.signal?.removeEventListener("abort", onAbort);
-      resolve92(r3);
+      resolve102(r3);
     };
     let child;
     try {
@@ -2585,8 +2585,8 @@ function whisperSegments(json22) {
   }
 }
 function whisperLanguage(tag) {
-  const base2 = tag?.toLowerCase().split(/[-_]/)[0];
-  return base2 && /^[a-z]{2,3}$/.test(base2) ? base2 : void 0;
+  const base3 = tag?.toLowerCase().split(/[-_]/)[0];
+  return base3 && /^[a-z]{2,3}$/.test(base3) ? base3 : void 0;
 }
 async function whisperTranscribe(info2, language, run3, signal, knownOnly = false) {
   if (whisperBudgetLeft() <= 0) return { declined: "budget" };
@@ -2829,12 +2829,14 @@ function transcriptMarkdown(t) {
   }
   return [...head, ...body].join("\n").trimEnd() + "\n";
 }
+var STAMP;
 var VIA_LABEL;
 var paragraph;
 var baseLang;
 var init_markdown = __esm({
   "src/video/markdown.ts"() {
     "use strict";
+    STAMP = /^(?:(\d+):)?(\d{1,2}):(\d{2})$/;
     VIA_LABEL = {
       "manual-subs": "manual subtitles",
       "auto-subs": "YouTube auto-captions",
@@ -2954,7 +2956,7 @@ function keywords(question) {
   return out;
 }
 function rankedKeywords(question) {
-  const base2 = keywords(question);
+  const base3 = keywords(question);
   const score = (raw) => {
     let s = 0;
     if (/\d/.test(raw)) s += 3;
@@ -2964,7 +2966,7 @@ function rankedKeywords(question) {
     else if (raw.length >= 5) s += 0.5;
     return s;
   };
-  return base2.map((k, i) => ({ k, s: score(k), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.k);
+  return base3.map((k, i) => ({ k, s: score(k), i })).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.k);
 }
 function baseChar(ch) {
   const known = BASE_OF.get(ch);
@@ -3360,8 +3362,8 @@ var init_text = __esm({
       z: "z\u017A\u017C\u017E"
     };
     BASE_OF = /* @__PURE__ */ new Map();
-    for (const [base2, cls] of Object.entries(ACCENT_CLASSES)) {
-      for (const ch of cls) BASE_OF.set(ch, base2);
+    for (const [base3, cls] of Object.entries(ACCENT_CLASSES)) {
+      for (const ch of cls) BASE_OF.set(ch, base3);
     }
     NON_ASCII = /[\u0080-\uffff]/;
     MAX_PATTERNS = 24;
@@ -3749,6 +3751,24 @@ var init_frames = __esm({
     fileStamp = (t) => formatStamp(t).replace(/:/g, "-");
   }
 });
+var lastLine;
+var base2;
+var init_local = __esm({
+  "src/video/local.ts"() {
+    "use strict";
+    init_brand();
+    init_no_write();
+    init_frames();
+    init_ladder3();
+    init_markdown();
+    init_run();
+    init_vtt();
+    init_whisper();
+    init_ytdlp();
+    lastLine = (stderr) => stderr.trim().split("\n").pop() ?? "";
+    base2 = (tag) => tag.toLowerCase().split(/[-_]/)[0];
+  }
+});
 async function mapLimit(items, limit, fn) {
   const width = typeof limit !== "number" || Number.isNaN(limit) ? 1 : Math.max(1, Math.floor(limit));
   if (items.length <= 1 || width === 1) {
@@ -3807,6 +3827,7 @@ var init_video = __esm({
     init_markdown();
     init_run();
     init_frames();
+    init_local();
     init_list();
   }
 });
@@ -3916,7 +3937,7 @@ function jsonLine(value2) {
 }
 function isInvokedDirectly(argv1 = process.argv[1], cli = brand().cli) {
   if (!argv1) return false;
-  return basename(argv1).replace(/\.(mjs|cjs|js)$/, "") === cli;
+  return basename2(argv1).replace(/\.(mjs|cjs|js)$/, "") === cli;
 }
 var EXIT_OK;
 var EXIT_FAILURE;
@@ -3958,7 +3979,7 @@ function unmask(payload, key2) {
 }
 async function connectWebSocket(url, opts = {}) {
   const { request } = await import("http");
-  return new Promise((resolve92, reject) => {
+  return new Promise((resolve102, reject) => {
     let u;
     try {
       u = new URL(url);
@@ -3967,7 +3988,7 @@ async function connectWebSocket(url, opts = {}) {
     }
     if (u.protocol !== "ws:") return reject(new Error(`only ws:// URLs are supported, got ${u.protocol}//`));
     const key2 = randomBytes(16).toString("base64");
-    const expected = createHash("sha1").update(key2 + GUID).digest("base64");
+    const expected = createHash2("sha1").update(key2 + GUID).digest("base64");
     let settled = false;
     const settle3 = (fn) => {
       if (settled) return;
@@ -3993,7 +4014,7 @@ async function connectWebSocket(url, opts = {}) {
         socket.destroy();
         return settle3(() => reject(new Error("WebSocket handshake failed: bad Accept")));
       }
-      settle3(() => resolve92(new WsClient(socket, opts, head)));
+      settle3(() => resolve102(new WsClient(socket, opts, head)));
     });
     req.on("response", (res) => {
       res.resume();
@@ -4133,14 +4154,14 @@ var init_ws = __esm({
           this.closing = true;
           this.writeClose(code, reason);
         }
-        await new Promise((resolve92) => {
+        await new Promise((resolve102) => {
           const timer = setTimeout(() => {
             this.socket.destroy();
             this.finish(code, reason);
           }, this.closeTimeoutMs);
           this.once("close", () => {
             clearTimeout(timer);
-            resolve92();
+            resolve102();
           });
         });
       }
@@ -4293,12 +4314,12 @@ ${method}`;
         if (this.isClosed) return Promise.reject(new Error(`CDP connection closed (${method})`));
         const id = ++this.nextId;
         const timeoutMs = opts.timeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
-        return new Promise((resolve92, reject) => {
+        return new Promise((resolve102, reject) => {
           const timer = setTimeout(() => {
             this.pending.delete(id);
             reject(new Error(`CDP command timed out: ${method} (${timeoutMs} ms)`));
           }, timeoutMs);
-          this.pending.set(id, { method, resolve: resolve92, reject, timer });
+          this.pending.set(id, { method, resolve: resolve102, reject, timer });
           try {
             this.ws.send(JSON.stringify({ id, method, params, sessionId: opts.sessionId }));
           } catch (e) {
@@ -4324,7 +4345,7 @@ ${method}`;
       /** Resolve with the params of the next matching event; reject on timeout or when the socket closes. */
       once(method, opts = {}) {
         const timeoutMs = opts.timeoutMs ?? DEFAULT_CALL_TIMEOUT_MS;
-        return new Promise((resolve92, reject) => {
+        return new Promise((resolve102, reject) => {
           const cleanup = () => {
             clearTimeout(timer);
             this.off(method, handler, opts.sessionId);
@@ -4333,7 +4354,7 @@ ${method}`;
           const handler = (params) => {
             if (opts.predicate && !opts.predicate(params)) return;
             cleanup();
-            resolve92(params);
+            resolve102(params);
           };
           const onClose = () => {
             cleanup();
@@ -4755,7 +4776,7 @@ var init_ask = __esm({
 });
 function isLaunchable(path2) {
   try {
-    if (!statSync2(path2).isFile()) return false;
+    if (!statSync3(path2).isFile()) return false;
     if (process.platform !== "win32") accessSync(path2, constants.X_OK);
     return true;
   } catch {
@@ -4902,11 +4923,11 @@ function dialHost(host) {
 }
 async function http(method, port, host, path2, timeoutMs = REQUEST_TIMEOUT_MS) {
   const { request } = await import("http");
-  return new Promise((resolve92, reject) => {
+  return new Promise((resolve102, reject) => {
     const req = request({ host: dialHost(host), port, path: path2, method, timeout: timeoutMs }, (res) => {
       const chunks = [];
       res.on("data", (c) => chunks.push(c));
-      res.on("end", () => resolve92({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
+      res.on("end", () => resolve102({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString("utf8") }));
       res.on("error", reject);
     });
     req.on("timeout", () => req.destroy(new Error(`DevTools request ${method} ${path2} timed out after ${timeoutMs} ms`)));
@@ -4963,7 +4984,7 @@ var init_discovery = __esm({
   }
 });
 function browserHome() {
-  return env("BROWSER_DIR") ?? brand().browserDir ?? join8(homedir2(), `.${brand().name}`, "browser");
+  return env("BROWSER_DIR") ?? brand().browserDir ?? join9(homedir2(), `.${brand().name}`, "browser");
 }
 function checkName(name) {
   if (!PROFILE_NAME.test(name) || name === "." || name === "..") {
@@ -4972,14 +4993,14 @@ function checkName(name) {
 }
 function profileDir(name = "default") {
   checkName(name);
-  return join8(browserHome(), "profiles", name);
+  return join9(browserHome(), "profiles", name);
 }
 function profileKindFile(name = "default") {
-  return join8(profileDir(name), `.${brand().name}-kind`);
+  return join9(profileDir(name), `.${brand().name}-kind`);
 }
 function readProfileKind(name = "default") {
   try {
-    const kind = readFileSync7(profileKindFile(name), "utf8").trim();
+    const kind = readFileSync8(profileKindFile(name), "utf8").trim();
     return isBrowserKind(kind) ? kind : void 0;
   } catch {
     return void 0;
@@ -5022,18 +5043,18 @@ function checkTargetId(id) {
 }
 function readJson2(path2) {
   try {
-    return JSON.parse(readFileSync8(path2, "utf8"));
+    return JSON.parse(readFileSync9(path2, "utf8"));
   } catch {
     return null;
   }
 }
 function writeJson(dir2, name, value2) {
   ensurePrivateDir(dir2);
-  writeFileAtomic(join9(dir2, name), `${JSON.stringify(value2)}
+  writeFileAtomic(join10(dir2, name), `${JSON.stringify(value2)}
 `, FILE_MODE);
 }
 function readSession(o) {
-  const v = readJson2(join9(homeOf(o), "session.json"));
+  const v = readJson2(join10(homeOf(o), "session.json"));
   if (!isObj(v) || v.version !== 1 || typeof v.port !== "number" || typeof v.targetId !== "string") return null;
   return v;
 }
@@ -5043,16 +5064,16 @@ function writeSession(s, o) {
 }
 function clearSession(o) {
   if (isNoWrite()) return;
-  rmSync5(join9(homeOf(o), "session.json"), { force: true });
+  rmSync5(join10(homeOf(o), "session.json"), { force: true });
 }
 function clearRefs(targetId, o) {
   const id = targetId === void 0 ? void 0 : checkTargetId(targetId);
   if (isNoWrite()) return;
-  const dir2 = join9(homeOf(o), "refs");
-  rmSync5(id === void 0 ? dir2 : join9(dir2, `${id}.json`), { recursive: true, force: true });
+  const dir2 = join10(homeOf(o), "refs");
+  rmSync5(id === void 0 ? dir2 : join10(dir2, `${id}.json`), { recursive: true, force: true });
 }
 function clearNetwork(targetId, o) {
-  const path2 = targetId === void 0 ? join9(homeOf(o), "network") : networkFile(targetId, o);
+  const path2 = targetId === void 0 ? join10(homeOf(o), "network") : networkFile(targetId, o);
   if (isNoWrite()) return;
   rmSync5(path2, { recursive: true, force: true });
 }
@@ -5066,7 +5087,7 @@ function pidAlive(pid) {
 }
 function readOrNull(path2) {
   try {
-    return readFileSync8(path2, "utf8");
+    return readFileSync9(path2, "utf8");
   } catch {
     return null;
   }
@@ -5087,7 +5108,7 @@ function staleReason(path2, raw, staleMs, now) {
   }
   if (Number.isNaN(at)) {
     try {
-      at = statSync4(path2).mtimeMs;
+      at = statSync5(path2).mtimeMs;
     } catch {
       return "gone";
     }
@@ -5117,7 +5138,7 @@ function moveAsideStale(path2, judged, token) {
 }
 function holds(path2, token) {
   try {
-    const held = JSON.parse(readFileSync8(path2, "utf8"));
+    const held = JSON.parse(readFileSync9(path2, "utf8"));
     return held.pid === process.pid && held.token === token;
   } catch {
     return false;
@@ -5129,7 +5150,7 @@ async function withBrowserLock(fn, opts = {}) {
   const { now, sleep: sleep2 } = opts.deps ?? realDeps;
   const dir2 = homeOf(opts);
   ensurePrivateDir(dir2);
-  const path2 = join9(dir2, "lock");
+  const path2 = join10(dir2, "lock");
   const token = randomUUID2();
   const stamp2 = () => JSON.stringify({ pid: process.pid, at: now(), token });
   const deadline = now() + waitMs;
@@ -5187,7 +5208,7 @@ var init_state = __esm({
     FILE_MODE = 384;
     homeOf = (o) => o?.home ?? browserHome();
     isObj = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-    networkFile = (targetId, o) => join9(homeOf(o), "network", `${checkTargetId(targetId)}.jsonl`);
+    networkFile = (targetId, o) => join10(homeOf(o), "network", `${checkTargetId(targetId)}.jsonl`);
     realDeps = {
       now: () => Date.now(),
       sleep: (ms) => new Promise((r3) => setTimeout(r3, ms))
@@ -5231,11 +5252,11 @@ function extensionDirs(raw) {
     if (!isAbsolute2(dir2)) throw new UsageError(`${name} takes absolute paths, not ${JSON.stringify(dir2)}`);
     let isDir = false;
     try {
-      isDir = statSync5(dir2).isDirectory();
+      isDir = statSync6(dir2).isDirectory();
     } catch {
     }
     if (!isDir) throw new UsageError(`${name}: no such directory: ${dir2}`);
-    if (!existsSync7(join10(dir2, "manifest.json"))) {
+    if (!existsSync8(join11(dir2, "manifest.json"))) {
       throw new UsageError(`${name}: ${dir2} has no manifest.json \u2014 name the unpacked extension's own folder, the one that holds manifest.json`);
     }
     return dir2;
@@ -5312,9 +5333,9 @@ async function launch(deps, binary, profile, headless, kind, quiet) {
   const bin = found.path;
   const dir2 = profileDir(profile);
   ensurePrivateDir(browserHome());
-  ensurePrivateDir(join11(browserHome(), "profiles"));
+  ensurePrivateDir(join12(browserHome(), "profiles"));
   ensurePrivateDir(dir2);
-  const portFile = join11(dir2, "DevToolsActivePort");
+  const portFile = join12(dir2, "DevToolsActivePort");
   const running = await readActivePort(deps, portFile);
   if (running && await isSameBrowser(deps, running.port, "127.0.0.1", running.path)) {
     return { host: "127.0.0.1", port: running.port, launchedByUs: true, profile, headless };
@@ -5841,14 +5862,14 @@ var init_session = __esm({
           },
           /** Whether such an event has come, whatever was waited for. */
           saw: (match) => seen.some(match),
-          until: (match, timeoutMs, what, cancelledWhat) => new Promise((resolve92, reject) => {
+          until: (match, timeoutMs, what, cancelledWhat) => new Promise((resolve102, reject) => {
             const timer = setTimeout(() => {
               wake = void 0;
               reject(new NavigationTimeoutError(`${what} within ${timeoutMs} ms`));
             }, timeoutMs);
             wake = () => {
               const hit = seen.find(match);
-              if (hit) resolve92(hit);
+              if (hit) resolve102(hit);
               else if (cancelled) reject(new Error(`${cancelledWhat} was cancelled: the page asked to confirm leaving it (beforeunload), and that was declined`));
               else if (closed) reject(new Error("the browser connection closed while waiting for the page to load"));
               else return;
@@ -6824,7 +6845,7 @@ var init_tables = __esm({
     };
   }
 });
-function markdownAgainst(html, base2, fullPage) {
+function markdownAgainst(html, base3, fullPage) {
   const src2 = withoutNul(html);
   const hidden = fullPage ? HIDDEN_ELEMENTS : [...HIDDEN_ELEMENTS, ...CHROME_ELEMENTS];
   let s = dropElements(src2, hidden, RAW_TEXT_ELEMENTS);
@@ -6933,7 +6954,7 @@ function markdownAgainst(html, base2, fullPage) {
         w.hardBreak();
         continue;
       case "img":
-        w.image(htmlAttributes(t), base2);
+        w.image(htmlAttributes(t), base3);
         continue;
     }
     const kind = INLINE_KIND[name];
@@ -6946,7 +6967,7 @@ function markdownAgainst(html, base2, fullPage) {
       if (kind === "a") {
         w.close("a");
         const href2 = htmlAttributes(t).get("href");
-        w.open("a", linkTarget(href2, base2), href2?.trimStart().startsWith("#"));
+        w.open("a", linkTarget(href2, base3), href2?.trimStart().startsWith("#"));
       } else w.open(kind);
       continue;
     }
@@ -7014,14 +7035,14 @@ function longestRun(s, ch) {
   }
   return best;
 }
-function linkTarget(raw, base2) {
+function linkTarget(raw, base3) {
   const href2 = raw === void 0 ? "" : afterControls(decodeEntities(raw).replace(/[\t\n\r]/g, "")).trim();
   if (!href2 || UNFOLLOWABLE.test(href2)) return void 0;
   try {
-    const url = new URL(href2, base2);
+    const url = new URL(href2, base3);
     return UNFOLLOWABLE.test(url.protocol) ? void 0 : url.href;
   } catch {
-    return base2 === void 0 ? href2 : void 0;
+    return base3 === void 0 ? href2 : void 0;
   }
 }
 function afterControls(s) {
@@ -7044,8 +7065,8 @@ function documentBaseUrl(html, pageUrl) {
     const href2 = htmlAttributes(m[0]).get("href");
     if (href2 === void 0) continue;
     try {
-      const base2 = new URL(decodeEntities(href2).trim(), pageUrl);
-      return base2.protocol === "data:" || base2.protocol === "javascript:" ? pageUrl : base2.href;
+      const base3 = new URL(decodeEntities(href2).trim(), pageUrl);
+      return base3.protocol === "data:" || base3.protocol === "javascript:" ? pageUrl : base3.href;
     } catch {
       return pageUrl;
     }
@@ -7160,9 +7181,9 @@ var init_markdown2 = __esm({
         if (i < 0) return;
         while (this.frames.length > i) this.wrap(this.frames.pop());
       }
-      image(attrs2, base2) {
+      image(attrs2, base3) {
         const candidates2 = [attrs2.get("src"), attrs2.get("data-src"), attrs2.get("data-original"), attrs2.get("srcset")?.trim().split(/\s+/)[0]];
-        const src2 = candidates2.map((c) => linkTarget(c, base2)).find((u) => u !== void 0);
+        const src2 = candidates2.map((c) => linkTarget(c, base3)).find((u) => u !== void 0);
         const pixel = ["width", "height"].some((d) => /^[01]$/.test(attrs2.get(d)?.trim() ?? ""));
         if (!src2 || pixel || this.inCode()) {
           this.space();
@@ -7535,19 +7556,19 @@ function authHeaders() {
   const key2 = env("FIRECRAWL_KEY");
   return key2 ? { authorization: `Bearer ${key2}` } : void 0;
 }
-function markFirecrawlDown(base2) {
-  for (const explicit of [true, false]) probeCache.markDown(`${base2}|${explicit}`);
+function markFirecrawlDown(base3) {
+  for (const explicit of [true, false]) probeCache.markDown(`${base3}|${explicit}`);
 }
 function looksLikeFirecrawl(contentType, body) {
   if (/firecrawl/i.test(body.slice(0, 4096))) return true;
   return !/^\s*text\/html/i.test(contentType ?? "");
 }
-function probeFirecrawl(base2, explicit = false) {
-  return probeCache.get(`${base2}|${explicit}`, async () => {
+function probeFirecrawl(base3, explicit = false) {
+  return probeCache.get(`${base3}|${explicit}`, async () => {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS2);
     try {
-      const res = await fetch(`${base2}/`, { signal: ctrl.signal });
+      const res = await fetch(`${base3}/`, { signal: ctrl.signal });
       const body = await readCappedBytes(res, PROBE_BODY_BYTES).then(
         (b) => b.toString("utf8"),
         () => ""
@@ -7560,16 +7581,16 @@ function probeFirecrawl(base2, explicit = false) {
     }
   });
 }
-function apiPrefix(base2) {
-  return prefixCache.get(base2) ?? "/v2";
+function apiPrefix(base3) {
+  return prefixCache.get(base3) ?? "/v2";
 }
-async function postJson(base2, path2, body, opts) {
+async function postJson(base3, path2, body, opts) {
   const req = { timeoutMs: opts.timeoutMs, retries: opts.retries, headers: authHeaders() };
-  const prefix = apiPrefix(base2);
-  const first = await httpJson("POST", `${base2}${prefix}${path2}`, body(prefix), req);
+  const prefix = apiPrefix(base3);
+  const first = await httpJson("POST", `${base3}${prefix}${path2}`, body(prefix), req);
   if (first.status !== 404 || prefix !== "/v2") return first;
-  prefixCache.set(base2, "/v1");
-  return httpJson("POST", `${base2}/v1${path2}`, body("/v1"), req);
+  prefixCache.set(base3, "/v1");
+  return httpJson("POST", `${base3}/v1${path2}`, body("/v1"), req);
 }
 function serverReason(data) {
   const raw = typeof data === "string" ? data : typeof data?.error === "string" ? data.error : "";
@@ -7617,13 +7638,13 @@ function mapSearchResponse(json22) {
   return out;
 }
 async function scrapeViaFirecrawl(url, opts = {}) {
-  const base2 = firecrawlBase(opts);
-  if (!base2) return {};
-  if (!await probeFirecrawl(base2, firecrawlIsExplicit(opts))) {
-    return firecrawlIsExplicit(opts) ? { why: `Firecrawl not reachable at ${base2} \u2014 used the built-in extractor.` } : {};
+  const base3 = firecrawlBase(opts);
+  if (!base3) return {};
+  if (!await probeFirecrawl(base3, firecrawlIsExplicit(opts))) {
+    return firecrawlIsExplicit(opts) ? { why: `Firecrawl not reachable at ${base3} \u2014 used the built-in extractor.` } : {};
   }
   const r3 = await postJson(
-    base2,
+    base3,
     "/scrape",
     () => ({
       url,
@@ -7639,7 +7660,7 @@ async function scrapeViaFirecrawl(url, opts = {}) {
     { timeoutMs: SCRAPE_TIMEOUT_MS, retries: 0 }
   );
   if (!r3.ok) {
-    if (!r3.status) markFirecrawlDown(base2);
+    if (!r3.status) markFirecrawlDown(base3);
     const why2 = r3.status ? `status ${r3.status}` : r3.error ?? "no response";
     return { why: `Firecrawl could not scrape ${url} (${why2}) \u2014 fell back to the built-in extractor.` };
   }
@@ -7648,10 +7669,10 @@ async function scrapeViaFirecrawl(url, opts = {}) {
   return { data };
 }
 async function searchViaFirecrawl(query2, limit, opts = {}) {
-  const base2 = firecrawlBase(opts);
-  if (!base2) return { why: `Firecrawl disabled (--firecrawl off / ${envName("FIRECRAWL")}=off). Skipping.` };
-  if (!await probeFirecrawl(base2, firecrawlIsExplicit(opts))) {
-    return { why: `Firecrawl not reachable at ${base2} (bring it up with \`${brand().cli} firecrawl up\`). Skipping.`, status: 0 };
+  const base3 = firecrawlBase(opts);
+  if (!base3) return { why: `Firecrawl disabled (--firecrawl off / ${envName("FIRECRAWL")}=off). Skipping.` };
+  if (!await probeFirecrawl(base3, firecrawlIsExplicit(opts))) {
+    return { why: `Firecrawl not reachable at ${base3} (bring it up with \`${brand().cli} firecrawl up\`). Skipping.`, status: 0 };
   }
   const n2 = Number.isFinite(limit) ? Math.min(100, Math.max(1, Math.trunc(limit))) : 10;
   const locale = {};
@@ -7662,7 +7683,7 @@ async function searchViaFirecrawl(query2, limit, opts = {}) {
   }
   const timeoutMs = Math.max(1, Math.round(Math.min(SEARCH_TIMEOUT_MS, opts.budgetMs ?? SEARCH_TIMEOUT_MS)));
   const r3 = await postJson(
-    base2,
+    base3,
     "/search",
     // `sources` is v2's; v1's strict schema rejects any key it does not know.
     // `timeout` tells Firecrawl to stop just before we do: its own default is
@@ -7680,17 +7701,17 @@ async function searchViaFirecrawl(query2, limit, opts = {}) {
   );
   if (!r3.ok) {
     const budgetRanOut = r3.timedOut === true && timeoutMs < SEARCH_TIMEOUT_MS;
-    if (!r3.status && !budgetRanOut) markFirecrawlDown(base2);
+    if (!r3.status && !budgetRanOut) markFirecrawlDown(base3);
     const reason = serverReason(r3.data);
     const why2 = r3.status === 429 || r3.status === 503 ? `rate-limited (HTTP ${r3.status})` : !r3.status ? `unreachable (${r3.error ?? "no response"})` : (
       // It answered: a 4xx is this request refused (a bad field, a key a
       // Cloud base wants), which "unreachable" misreported as an outage.
       `${r3.status < 500 ? "rejected the request" : "failed"} (HTTP ${r3.status}${reason ? `: ${reason}` : ""})`
     );
-    return { why: `Firecrawl search ${why2} at ${base2}.`, status: r3.status };
+    return { why: `Firecrawl search ${why2} at ${base3}.`, status: r3.status };
   }
   if (r3.data?.success === false) {
-    return { why: `Firecrawl search failed at ${base2}${serverReason(r3.data) ? `: ${serverReason(r3.data)}` : ""}.`, status: r3.status };
+    return { why: `Firecrawl search failed at ${base3}${serverReason(r3.data) ? `: ${serverReason(r3.data)}` : ""}.`, status: r3.status };
   }
   return { hits: mapSearchResponse(r3.data) };
 }
@@ -7872,12 +7893,12 @@ function sleep(ms, signal) {
   return signal ? sleepUnlessAborted(ms, signal) : new Promise((r3) => setTimeout(r3, ms));
 }
 function sleepUnlessAborted(ms, signal) {
-  return new Promise((resolve92) => {
-    if (signal?.aborted) return resolve92();
+  return new Promise((resolve102) => {
+    if (signal?.aborted) return resolve102();
     const done = () => {
       clearTimeout(t);
       signal?.removeEventListener("abort", done);
-      resolve92();
+      resolve102();
     };
     const t = setTimeout(done, ms);
     signal?.addEventListener("abort", done, { once: true });
@@ -8272,10 +8293,10 @@ ${slot}
 function pageTitleIn(clean3) {
   return firstElementText(clean3, "title") ?? metaContent(clean3, ["og:title", "twitter:title"]) ?? firstElementText(clean3, "h1");
 }
-function absoluteCanonical(href2, base2) {
+function absoluteCanonical(href2, base3) {
   if (!href2) return void 0;
   try {
-    const u = new URL(href2, base2);
+    const u = new URL(href2, base3);
     return u.protocol === "http:" || u.protocol === "https:" ? u.href : void 0;
   } catch {
     return void 0;
@@ -8522,9 +8543,9 @@ async function readWithoutBrowser(url, opts, wantsPdf, wantsDoc, seen) {
     }
     firecrawlNote = fc.data ? `Firecrawl got HTTP ${fc.data.statusCode} for ${url} \u2014 fell back to the built-in extractor.` : fc.why;
   }
-  const base2 = wantsPdf ? PDF_FETCH_OPTS : wantsDoc ? DOC_FETCH_OPTS : { accept: "text/html,text/plain,*/*", acceptLanguage: opts.acceptLanguage };
+  const base3 = wantsPdf ? PDF_FETCH_OPTS : wantsDoc ? DOC_FETCH_OPTS : { accept: "text/html,text/plain,*/*", acceptLanguage: opts.acceptLanguage };
   const fetchOpts = {
-    ...base2,
+    ...base3,
     maxDocumentBytes: PDF_FETCH_OPTS.maxBytes,
     headers: opts.headers,
     authorizeUrl: opts.authorizeUrl,
@@ -9717,7 +9738,7 @@ function pump() {
 async function acquire(limit, signal, cancelled) {
   if (queue.length === 0 && active < limit) active++;
   else {
-    await new Promise((resolve92, reject) => {
+    await new Promise((resolve102, reject) => {
       const onAbort = () => {
         queue.splice(queue.indexOf(waiter), 1);
         reject(cancelled());
@@ -9726,7 +9747,7 @@ async function acquire(limit, signal, cancelled) {
         limit,
         go: () => {
           signal?.removeEventListener("abort", onAbort);
-          resolve92();
+          resolve102();
         }
       };
       signal?.addEventListener("abort", onAbort, { once: true });
@@ -10013,7 +10034,7 @@ var init_read = __esm({
     ASK_GRACE_MS = 15e3;
   }
 });
-var ENGINE_VERSION = "1.38.0";
+var ENGINE_VERSION = "1.39.0";
 init_brand();
 init_pdf();
 init_doc();
@@ -10360,9 +10381,9 @@ function pageMetadata(html, opts = {}) {
   return out;
 }
 var MAX_AUTHORS = 1e4;
-function resolveUrl(url, base2) {
+function resolveUrl(url, base3) {
   try {
-    const abs = new URL(url, base2);
+    const abs = new URL(url, base3);
     return abs.protocol === "http:" || abs.protocol === "https:" ? abs.href : void 0;
   } catch {
     return void 0;
@@ -10471,10 +10492,10 @@ var SUMMARY_MAX = 500;
 function clip2(s) {
   return s && s.length > SUMMARY_MAX ? `${s.slice(0, SUMMARY_MAX).trimEnd()}\u2026` : s;
 }
-function resolveUrl2(href2, base2) {
-  if (!base2) return href2;
+function resolveUrl2(href2, base3) {
+  if (!base3) return href2;
   try {
-    return new URL(href2, base2).href;
+    return new URL(href2, base3).href;
   } catch {
     return href2;
   }
@@ -10507,7 +10528,7 @@ function rootElement(xml) {
   }
 }
 var NOT_THE_PAGE = /* @__PURE__ */ new Set(["self", "edit", "replies", "enclosure", "via", "related", "license"]);
-function itemUrl(block, base2, link = "link") {
+function itemUrl(block, base3, link = "link") {
   const links = openTags(block, link).map(htmlAttributes);
   const hrefOf = (attrs2) => {
     const href22 = attrs2.get("href");
@@ -10516,9 +10537,9 @@ function itemUrl(block, base2, link = "link") {
   const rels = (attrs2) => attrs2.get("rel")?.toLowerCase().split(/\s+/) ?? [];
   const pick22 = links.find((a) => hrefOf(a) && (rels(a).length === 0 || rels(a).includes("alternate"))) ?? links.find((a) => hrefOf(a) && !rels(a).some((r3) => NOT_THE_PAGE.has(r3))) ?? links.find((a) => hrefOf(a));
   const href2 = pick22 && hrefOf(pick22);
-  if (href2) return resolveUrl2(href2, base2);
+  if (href2) return resolveUrl2(href2, base3);
   const text2 = tagText(block, link);
-  if (text2) return resolveUrl2(text2, base2);
+  if (text2) return resolveUrl2(text2, base3);
   const guid = elements(block, "guid", 1)[0];
   if (!guid || htmlAttributes(guid.attrs).get("ispermalink")?.toLowerCase() === "false") return void 0;
   const value2 = collapse2(xmlText(guid.inner));
@@ -10862,12 +10883,12 @@ function searxngIsExplicit(opts = {}) {
   return !!(opts.searxng ?? env("SEARXNG"));
 }
 var probeCache2 = new ProbeMemo();
-function probeSearxng(base2, explicit = false) {
-  return probeCache2.get(`${base2}|${explicit}`, async () => {
+function probeSearxng(base3, explicit = false) {
+  return probeCache2.get(`${base3}|${explicit}`, async () => {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS4);
     try {
-      const res = await fetch(`${base2}/healthz`, { signal: ctrl.signal });
+      const res = await fetch(`${base3}/healthz`, { signal: ctrl.signal });
       const body = await readCappedBytes(res, PROBE_BODY_BYTES2).then(
         (b) => b.toString("utf8"),
         () => ""
@@ -10881,16 +10902,16 @@ function probeSearxng(base2, explicit = false) {
   });
 }
 async function searchViaSearxng(query2, opts = {}) {
-  const base2 = searxngBase(opts);
-  if (!base2) return rungResult("searxng", "disabled", [], [`SearXNG disabled (--searxng off / ${envName("SEARXNG")}=off).`]);
+  const base3 = searxngBase(opts);
+  if (!base3) return rungResult("searxng", "disabled", [], [`SearXNG disabled (--searxng off / ${envName("SEARXNG")}=off).`]);
   const deadline = budgetDeadline(opts);
-  if (!await probeSearxng(base2, searxngIsExplicit(opts))) {
+  if (!await probeSearxng(base3, searxngIsExplicit(opts))) {
     return rungResult(
       "searxng",
       "unreachable",
       [],
       [
-        searxngIsExplicit(opts) ? `SearXNG not reachable at ${base2}.` : `SearXNG not running at ${base2} \u2014 start it with \`${brand().cli} searxng up\` for local, keyless discovery.`
+        searxngIsExplicit(opts) ? `SearXNG not reachable at ${base3}.` : `SearXNG not running at ${base3} \u2014 start it with \`${brand().cli} searxng up\` for local, keyless discovery.`
       ]
     );
   }
@@ -10898,7 +10919,7 @@ async function searchViaSearxng(query2, opts = {}) {
   const limit = countOption(opts.limit, 10);
   const acceptLanguage = acceptLanguageHeader(opts.lang, opts.region);
   const language = searxngLanguage(opts.lang, opts.region);
-  const root = `${base2}/search?q=${encodeURIComponent(query2)}&format=json&safesearch=1` + (language ? `&language=${encodeURIComponent(language)}` : "");
+  const root = `${base3}/search?q=${encodeURIComponent(query2)}&format=json&safesearch=1` + (language ? `&language=${encodeURIComponent(language)}` : "");
   const notes = [];
   const seen = /* @__PURE__ */ new Set();
   const hits = [];
@@ -11377,11 +11398,11 @@ function renderAsset(template) {
   return template.replaceAll("{{CLI}}", brand().cli);
 }
 function composeAssets() {
-  const base2 = join16(cacheDir(), "compose");
+  const base3 = join17(cacheDir(), "compose");
   return [
-    { path: join16(base2, "docker-compose.yml"), content: renderAsset(COMPOSE_YAML) },
-    { path: join16(base2, "docker", "searxng", "settings.yml"), content: renderAsset(SEARXNG_SETTINGS_YAML) },
-    { path: join16(base2, "docker", "firecrawl", "firecrawl.env"), content: renderAsset(FIRECRAWL_ENV) }
+    { path: join17(base3, "docker-compose.yml"), content: renderAsset(COMPOSE_YAML) },
+    { path: join17(base3, "docker", "searxng", "settings.yml"), content: renderAsset(SEARXNG_SETTINGS_YAML) },
+    { path: join17(base3, "docker", "firecrawl", "firecrawl.env"), content: renderAsset(FIRECRAWL_ENV) }
   ];
 }
 function ensureComposeMaterialized() {
@@ -11394,23 +11415,23 @@ function untrustedStack() {
   for (const a of assets) {
     let body;
     try {
-      body = readFileSync11(a.path, "utf8");
+      body = readFileSync12(a.path, "utf8");
     } catch {
     }
     if (body !== a.content) return `${a.path} does not hold the stack this binary ships, and could not be rewritten`;
   }
   const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
   if (uid === void 0) return void 0;
-  const root = resolve6(cacheDir());
+  const root = resolve7(cacheDir());
   const chosen = !!(env("CACHE_DIR") ?? brand().cacheDir);
-  const top = chosen ? root : dirname2(root);
+  const top = chosen ? root : dirname3(root);
   const paths = /* @__PURE__ */ new Set();
   for (const a of assets) {
-    for (let p = resolve6(a.path); p !== top && p !== dirname2(p); p = dirname2(p)) paths.add(p);
+    for (let p = resolve7(a.path); p !== top && p !== dirname3(p); p = dirname3(p)) paths.add(p);
   }
   for (const p of [top, ...paths]) {
     try {
-      const st = p === top && chosen ? statSync8(p) : lstatSync3(p);
+      const st = p === top && chosen ? statSync9(p) : lstatSync3(p);
       if (st.isSymbolicLink()) return `${p} is a symbolic link`;
       if (st.uid !== uid) return `${p} belongs to another user`;
       if (st.mode & 2 && !(st.isDirectory() && st.mode & 512)) return `${p} is writable by anyone`;
@@ -11422,8 +11443,8 @@ function untrustedStack() {
 }
 function writeIfChanged(path2, content) {
   try {
-    if (existsSync10(path2) && readFileSync11(path2, "utf8") === content) return;
-    mkdirSync7(dirname2(path2), { recursive: true, mode: 448 });
+    if (existsSync11(path2) && readFileSync12(path2, "utf8") === content) return;
+    mkdirSync7(dirname3(path2), { recursive: true, mode: 448 });
     writeFileSync7(path2, content);
   } catch {
   }
@@ -11537,7 +11558,7 @@ function stackControl(service, action, deps = {}) {
   const distrust = untrustedStack();
   if (distrust) {
     return {
-      message: `${tag}: refusing to run docker against the stack in ${dirname2(file)} \u2014 ${distrust}. Set ${envName("CACHE_DIR")} to a directory only you can write.`,
+      message: `${tag}: refusing to run docker against the stack in ${dirname3(file)} \u2014 ${distrust}. Set ${envName("CACHE_DIR")} to a directory only you can write.`,
       code: 1
     };
   }
@@ -11589,7 +11610,7 @@ function runId(d = /* @__PURE__ */ new Date()) {
 }
 init_fetch();
 function contentHash(body) {
-  return createHash4("sha256").update(body).digest("hex");
+  return createHash5("sha256").update(body).digest("hex");
 }
 var FINGERPRINT_MAX_BYTES = 64 * 1024 * 1024;
 init_tables();
@@ -11912,20 +11933,20 @@ init_brand();
 var skillName = () => brand().name;
 var URI_SCHEME = "skill://";
 function resolveSkillRoot(moduleDir) {
-  const here = moduleDir ?? dirname3(fileURLToPath(import.meta.url));
+  const here = moduleDir ?? dirname4(fileURLToPath(import.meta.url));
   const name = brand().name;
-  const candidates2 = [resolve8(here, ".."), resolve8(here, "..", "skills", name), resolve8(here, "..", "..", "skills", name)];
-  return candidates2.find((dir2) => existsSync12(join20(dir2, "SKILL.md")));
+  const candidates2 = [resolve9(here, ".."), resolve9(here, "..", "skills", name), resolve9(here, "..", "..", "skills", name)];
+  return candidates2.find((dir2) => existsSync13(join21(dir2, "SKILL.md")));
 }
 function listResources(moduleDir) {
   const root = resolveSkillRoot(moduleDir);
   if (!root) return [];
   const out = [describe(root, "SKILL.md", `${skillName()}: the skill`)];
-  const refDir = join20(root, "references");
-  if (!existsSync12(refDir)) return out;
-  for (const file of readdirSync8(refDir).sort()) {
+  const refDir = join21(root, "references");
+  if (!existsSync13(refDir)) return out;
+  for (const file of readdirSync9(refDir).sort()) {
     if (!file.endsWith(".md")) continue;
-    out.push(describe(root, join20("references", file), `${skillName()} reference: ${basename4(file, ".md")}`));
+    out.push(describe(root, join21("references", file), `${skillName()} reference: ${basename5(file, ".md")}`));
   }
   return out;
 }
@@ -11937,7 +11958,7 @@ function readResource(uri, moduleDir) {
   if (!root) throw new ResourceError("no skill payload found next to this build \u2014 nothing to read");
   const rel = uri.slice(URI_SCHEME.length);
   if (!rel) throw new ResourceError("empty resource path");
-  const target = resolve8(root, rel);
+  const target = resolve9(root, rel);
   const served = relative(root, target).split(sep2).join("/");
   if (served !== "SKILL.md" && !/^references\/[^/]+\.md$/.test(served)) {
     throw new ResourceError(`not a resource this server serves: ${uri} (resources/list names them)`);
@@ -11952,8 +11973,8 @@ function readResource(uri, moduleDir) {
   if (targetReal !== rootReal && !targetReal.startsWith(rootReal + sep2)) {
     throw new ResourceError(`resource path escapes the skill root: ${uri}`);
   }
-  if (!statSync9(targetReal).isFile()) throw new ResourceError(`not a file: ${uri}`);
-  return { uri, mimeType: "text/markdown", text: readFileSync13(targetReal, "utf8") };
+  if (!statSync10(targetReal).isFile()) throw new ResourceError(`not a file: ${uri}`);
+  return { uri, mimeType: "text/markdown", text: readFileSync14(targetReal, "utf8") };
 }
 var ResourceError = class extends Error {
 };
@@ -11964,14 +11985,14 @@ function describe(root, rel, fallbackTitle) {
     title: fallbackTitle,
     mimeType: "text/markdown"
   };
-  const summary = firstProse(join20(root, rel));
+  const summary = firstProse(join21(root, rel));
   if (summary) decl.description = summary;
   return decl;
 }
 function firstProse(file) {
   let text2;
   try {
-    text2 = readFileSync13(file, "utf8");
+    text2 = readFileSync14(file, "utf8");
   } catch {
     return void 0;
   }
@@ -12195,8 +12216,8 @@ function createServer(adapter, opts = {}) {
   };
 }
 function forRevision(decl, protocol) {
-  const { title, outputSchema, annotations, ...base2 } = decl;
-  const out = { ...base2 };
+  const { title, outputSchema, annotations, ...base3 } = decl;
+  const out = { ...base3 };
   if (protocol >= RICH_TOOLS_SINCE) {
     if (title !== void 0) out.title = title;
     if (outputSchema !== void 0) out.outputSchema = outputSchema;
@@ -12215,11 +12236,11 @@ function toolSlots(max = MAX_IN_FLIGHT) {
   const waiting = [];
   return {
     acquire(signal) {
-      return new Promise((resolve92) => {
+      return new Promise((resolve102) => {
         const take = () => {
           active2++;
           let given = false;
-          resolve92(() => {
+          resolve102(() => {
             if (given) return;
             given = true;
             active2--;
@@ -12227,11 +12248,11 @@ function toolSlots(max = MAX_IN_FLIGHT) {
           });
         };
         if (active2 < max) return take();
-        if (signal?.aborted) return resolve92(void 0);
+        if (signal?.aborted) return resolve102(void 0);
         const leave = () => {
           const at = waiting.indexOf(wake);
           if (at >= 0) waiting.splice(at, 1);
-          resolve92(void 0);
+          resolve102(void 0);
         };
         const wake = () => {
           signal?.removeEventListener("abort", leave);
@@ -12373,14 +12394,14 @@ async function startHttpServer(adapter, opts = {}) {
   server.requestTimeout = REQUEST_TIMEOUT_MS2;
   server.headersTimeout = 6e4;
   server.keepAliveTimeout = 12e4;
-  return new Promise((resolve92, reject) => {
+  return new Promise((resolve102, reject) => {
     server.once("error", reject);
     server.listen(opts.port ?? 0, bind, () => {
       server.removeListener("error", reject);
       const addr = server.address();
       const port = typeof addr === "object" && addr ? addr.port : opts.port ?? 0;
       const host = bind.includes(":") ? `[${bind}]` : bind;
-      resolve92({
+      resolve102({
         server,
         port,
         url: `http://${host}:${port}${MCP_PATH}`,
@@ -12520,7 +12541,7 @@ data: ${JSON.stringify(m)}
 function bearerMatches(sent, token) {
   const m = /^Bearer[ \t]+(\S+)[ \t]*$/i.exec(sent ?? "");
   if (!m) return false;
-  const digest4 = (s) => createHash5("sha256").update(s).digest();
+  const digest4 = (s) => createHash6("sha256").update(s).digest();
   return timingSafeEqual(digest4(m[1]), digest4(token));
 }
 function header(req, name) {
@@ -12542,7 +12563,7 @@ function sendJson(res, status2, body, origin, extra = {}) {
 }
 var DRAIN_LIMIT = MAX_BODY_BYTES2 * 8;
 function readBody(req) {
-  return new Promise((resolve92, reject) => {
+  return new Promise((resolve102, reject) => {
     const chunks = [];
     let size = 0;
     let over = false;
@@ -12566,7 +12587,7 @@ function readBody(req) {
     });
     req.on("end", () => {
       if (over) reject(new Error("too large"));
-      else resolve92(Buffer.concat(chunks).toString("utf8"));
+      else resolve102(Buffer.concat(chunks).toString("utf8"));
     });
     req.on("error", reject);
     req.on("aborted", () => reject(new Error("client aborted the request")));
@@ -12707,11 +12728,11 @@ function lastValue(xs) {
 }
 
 // src/core/evidence.ts
-import { existsSync as existsSync4, mkdirSync as mkdirSync3, readFileSync as readFileSync9, rmSync as rmSync6 } from "fs";
+import { existsSync as existsSync4, mkdirSync as mkdirSync3, readFileSync as readFileSync7, rmSync as rmSync6 } from "fs";
 import { isAbsolute as isAbsolute3, join as join5, relative as relative2, resolve } from "path";
 
 // src/core/lock.ts
-import { closeSync as closeSync2, fsyncSync, mkdirSync as mkdirSync2, openSync as openSync2, readFileSync as readFileSync6, rmSync as rmSync3, statSync as statSync6, unlinkSync as unlinkSync3, writeSync as writeSync2 } from "fs";
+import { closeSync as closeSync2, fsyncSync, mkdirSync as mkdirSync2, openSync as openSync2, readFileSync as readFileSync6, rmSync as rmSync3, statSync as statSync2, unlinkSync as unlinkSync3, writeSync as writeSync2 } from "fs";
 import { hostname } from "os";
 import { dirname } from "path";
 var UNWRITTEN_GRACE_MS = 5e3;
@@ -12721,7 +12742,7 @@ function isStaleLock(path2) {
     owner = JSON.parse(readFileSync6(path2, "utf8"));
   } catch {
     try {
-      return Date.now() - statSync6(path2).mtimeMs > UNWRITTEN_GRACE_MS;
+      return Date.now() - statSync2(path2).mtimeMs > UNWRITTEN_GRACE_MS;
     } catch {
       return false;
     }
@@ -12837,7 +12858,7 @@ var idNumber = (id) => Number(/^E(\d+)$/.exec(id)?.[1] ?? 0);
 var maxIdOf = (items) => items.reduce((m, i) => Math.max(m, idNumber(i.id)), 0);
 function readEvidenceFile(path2) {
   if (!existsSync4(path2)) return void 0;
-  const data = JSON.parse(readFileSync9(path2, "utf8"));
+  const data = JSON.parse(readFileSync7(path2, "utf8"));
   if (data.schema !== EVIDENCE_SCHEMA || !Array.isArray(data.items)) throw new Error(`${path2} is not an ultrastock evidence file (schema ${EVIDENCE_SCHEMA})`);
   return data;
 }
@@ -12991,7 +13012,7 @@ var EvidenceStore = class _EvidenceStore {
 var lockPath = (dir2) => join5(dir2, `${EVIDENCE_FILE}.lock`);
 function readReserved(dir2) {
   try {
-    const n2 = Number(readFileSync9(join5(dir2, EVIDENCE_IDS_FILE), "utf8").trim());
+    const n2 = Number(readFileSync7(join5(dir2, EVIDENCE_IDS_FILE), "utf8").trim());
     return Number.isSafeInteger(n2) && n2 > 0 ? n2 : 0;
   } catch {
     return 0;
@@ -13022,7 +13043,7 @@ function readDocText(dir2, item) {
   const rel = relative2(root, path2);
   if (!rel || rel.startsWith("..") || isAbsolute3(rel)) return void 0;
   if (!existsSync4(path2)) return void 0;
-  const raw = readFileSync9(path2, "utf8");
+  const raw = readFileSync7(path2, "utf8");
   const open2 = raw.indexOf(UNTRUSTED_OPEN);
   const close = raw.lastIndexOf(UNTRUSTED_CLOSE);
   if (open2 < 0 || close < open2) return raw;
@@ -13030,7 +13051,7 @@ function readDocText(dir2, item) {
 }
 
 // src/core/net.ts
-import { existsSync as existsSync8, mkdirSync as mkdirSync5, readdirSync as readdirSync4, readFileSync as readFileSync10, rmSync as rmSync7, statSync as statSync7, utimesSync, writeFileSync as writeFileSync6 } from "fs";
+import { existsSync as existsSync5, mkdirSync as mkdirSync5, readdirSync as readdirSync4, readFileSync as readFileSync10, rmSync as rmSync7, statSync as statSync7, utimesSync, writeFileSync as writeFileSync6 } from "fs";
 import { join as join7 } from "path";
 
 // src/core/paths.ts
@@ -13077,14 +13098,14 @@ function setNetMode(next2) {
   if (next2.kind === "record") {
     mkdirSync5(next2.dir, { recursive: true });
     const meta2 = join7(next2.dir, "fixture.json");
-    if (!existsSync8(meta2)) writeFileAtomic(meta2, `${JSON.stringify({ recordedAt: (/* @__PURE__ */ new Date()).toISOString(), tool: `ultrastock ${VERSION}` }, null, 2)}
+    if (!existsSync5(meta2)) writeFileAtomic(meta2, `${JSON.stringify({ recordedAt: (/* @__PURE__ */ new Date()).toISOString(), tool: `ultrastock ${VERSION}` }, null, 2)}
 `);
   }
 }
 function clockNow() {
   if (mode2.kind !== "live") {
     const meta2 = join7(mode2.dir, "fixture.json");
-    if (existsSync8(meta2)) {
+    if (existsSync5(meta2)) {
       const at = JSON.parse(readFileSync10(meta2, "utf8")).recordedAt;
       if (at && !Number.isNaN(Date.parse(at))) return new Date(at);
     }
@@ -13113,7 +13134,7 @@ async function fetchText(url, opts = {}) {
   const key2 = requestKey(shown, opts);
   if (mode2.kind === "fixture") {
     const path2 = fixturePath(mode2.dir, key2);
-    if (!existsSync8(path2))
+    if (!existsSync5(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded answer for ${opts.method ?? "GET"} ${shown} \u2014 re-record it with --record`);
     const rec = JSON.parse(readFileSync10(path2, "utf8"));
     return { ...rec.response, replayed: true };
@@ -13148,7 +13169,7 @@ function sweepHostSlotsIfDue(dir2) {
   }
   try {
     mkdirSync5(dir2, { recursive: true });
-    if (existsSync8(marker)) utimesSync(marker, now / 1e3, now / 1e3);
+    if (existsSync5(marker)) utimesSync(marker, now / 1e3, now / 1e3);
     else writeFileSync6(marker, "");
     for (const name of readdirSync4(dir2)) {
       if (!name.endsWith(".next")) continue;
@@ -13262,7 +13283,7 @@ async function fetchBytes(url, opts = {}) {
   const key2 = requestKey(url, opts, true);
   if (mode2.kind === "fixture") {
     const path2 = fixturePath(mode2.dir, key2);
-    if (!existsSync8(path2)) throw new FixtureMiss(`fixture ${mode2.dir} has no recorded bytes for GET ${url} \u2014 re-record it with --record`);
+    if (!existsSync5(path2)) throw new FixtureMiss(`fixture ${mode2.dir} has no recorded bytes for GET ${url} \u2014 re-record it with --record`);
     const rec = JSON.parse(readFileSync10(path2, "utf8"));
     const { bodyBase64, contentType, ...response } = rec.response;
     return { ...response, bytes: Buffer.from(bodyBase64 ?? "", "base64"), contentType: contentType ?? "", replayed: true };
@@ -13306,7 +13327,7 @@ async function recordedCall(kind, call2, live, keep = () => true) {
   const key2 = contentHash(JSON.stringify(call2)).slice(0, 20);
   if (mode2.kind === "fixture") {
     const path2 = join7(mode2.dir, kind, `${key2}.json`);
-    if (!existsSync8(path2))
+    if (!existsSync5(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded ${kind} call ${JSON.stringify(call2).slice(0, 160)} \u2014 re-record it with --record`);
     return JSON.parse(readFileSync10(path2, "utf8")).value;
   }
@@ -13390,27 +13411,27 @@ function resolveBinance(symbol) {
   const s = symbol.toUpperCase();
   const notes = [];
   let substituted;
-  let base2;
+  let base3;
   let quote2;
   const sep3 = /^([A-Z0-9]+)[-/]([A-Z0-9]+)$/.exec(s);
   if (sep3) {
-    base2 = sep3[1];
+    base3 = sep3[1];
     quote2 = sep3[2];
   } else {
     quote2 = QUOTES.find((q) => s.endsWith(q) && s.length > q.length) ?? "USDT";
-    base2 = s.slice(0, s.length - quote2.length);
+    base3 = s.slice(0, s.length - quote2.length);
   }
   if (quote2 === "USD") {
     quote2 = "USDT";
     substituted = {
-      written: `${base2}-USD`,
-      note: `${base2}-USD priced against USDT: Binance spot has no USD book \u2014 the figures are in USDT, a dollar stablecoin, not in dollars`
+      written: `${base3}-USD`,
+      note: `${base3}-USD priced against USDT: Binance spot has no USD book \u2014 the figures are in USDT, a dollar stablecoin, not in dollars`
     };
     notes.push(substituted.note);
   }
-  const pair = `${base2}${quote2}`;
+  const pair = `${base3}${quote2}`;
   return {
-    instrument: { symbol: pair, market: "crypto", kind: "crypto", name: `${base2}/${quote2}`, currency: quote2, venueId: pair },
+    instrument: { symbol: pair, market: "crypto", kind: "crypto", name: `${base3}/${quote2}`, currency: quote2, venueId: pair },
     notes,
     ...substituted ? { substituted } : {}
   };
@@ -13499,8 +13520,8 @@ async function binanceQuote(instrument, notes = []) {
 }
 
 // src/core/cache.ts
-import { closeSync as closeSync3, existsSync as existsSync9, mkdirSync as mkdirSync6, openSync as openSync3, readdirSync as readdirSync6, readFileSync as readFileSync12, readSync, rmSync as rmSync8, statSync as statSync10, utimesSync as utimesSync2, writeFileSync as writeFileSync8 } from "fs";
-import { join as join12 } from "path";
+import { closeSync as closeSync3, existsSync as existsSync9, mkdirSync as mkdirSync6, openSync as openSync3, readdirSync as readdirSync5, readFileSync as readFileSync11, readSync, rmSync as rmSync8, statSync as statSync8, utimesSync as utimesSync2, writeFileSync as writeFileSync8 } from "fs";
+import { join as join8 } from "path";
 var TTL = {
   quote: 6e4,
   intraday: 5 * 6e4,
@@ -13515,10 +13536,10 @@ var MAX_TOTAL_BYTES3 = 512 * 1024 * 1024;
 var SWEEP_INTERVAL_MS = 10 * 6e4;
 var SWEEP_MARKER = ".swept";
 function datasetsDir() {
-  return join12(dataCacheDir(), "datasets");
+  return join8(dataCacheDir(), "datasets");
 }
 function pathFor(key2) {
-  return join12(datasetsDir(), `${contentHash(key2).slice(0, 24)}.json`);
+  return join8(datasetsDir(), `${contentHash(key2).slice(0, 24)}.json`);
 }
 var LONGEST_TTL_MS = Math.max(...Object.values(TTL));
 function storedTtl(path2) {
@@ -13540,15 +13561,15 @@ function sweepDatasetCache(opts = {}) {
   const now = Date.now();
   try {
     mkdirSync6(dir2, { recursive: true });
-    const marker = join12(dir2, SWEEP_MARKER);
+    const marker = join8(dir2, SWEEP_MARKER);
     if (existsSync9(marker)) utimesSync2(marker, now / 1e3, now / 1e3);
     else writeFileSync8(marker, "");
     const kept = [];
-    for (const name of readdirSync6(dir2)) {
+    for (const name of readdirSync5(dir2)) {
       if (!name.endsWith(".json")) continue;
-      const path2 = join12(dir2, name);
+      const path2 = join8(dir2, name);
       try {
-        const st = statSync10(path2);
+        const st = statSync8(path2);
         if (now - st.mtimeMs > Math.max(EVICT_FLOOR_MS, EVICT_TTL_FACTOR * storedTtl(path2))) rmSync8(path2, { force: true });
         else kept.push({ path: path2, at: st.mtimeMs, size: st.size });
       } catch {
@@ -13568,7 +13589,7 @@ function sweepDatasetCache(opts = {}) {
 }
 function sweepIfDue() {
   try {
-    if (Date.now() - statSync10(join12(datasetsDir(), SWEEP_MARKER)).mtimeMs < SWEEP_INTERVAL_MS) return;
+    if (Date.now() - statSync8(join8(datasetsDir(), SWEEP_MARKER)).mtimeMs < SWEEP_INTERVAL_MS) return;
   } catch {
   }
   sweepDatasetCache();
@@ -13577,7 +13598,7 @@ function peekCache(key2) {
   const path2 = pathFor(key2);
   if (!existsSync9(path2)) return void 0;
   try {
-    const e = JSON.parse(readFileSync12(path2, "utf8"));
+    const e = JSON.parse(readFileSync11(path2, "utf8"));
     return e.key === key2 ? { value: e.value, ageMs: Date.now() - e.storedAt } : void 0;
   } catch {
     return void 0;
@@ -14086,9 +14107,9 @@ async function resolveKraken(symbol) {
     return { id, wsname: info2.wsname ?? info2.altname, status: info2.status };
   });
   const [b, q] = found.wsname.includes("/") ? found.wsname.split("/") : [p.base, p.quote];
-  const base2 = display(b);
+  const base3 = display(b);
   const quote2 = display(q);
-  return { symbol: `${base2}-${quote2}`, market: "crypto", kind: "crypto", name: `${base2}/${quote2}`, currency: quote2, venueId: found.id };
+  return { symbol: `${base3}-${quote2}`, market: "crypto", kind: "crypto", name: `${base3}/${quote2}`, currency: quote2, venueId: found.id };
 }
 function parseKrakenOhlc(rows, interval) {
   return rows.map(([t, o, h, l, c, vwap2, v, n2]) => {
@@ -14396,8 +14417,8 @@ async function yahooQuote(instrument, now = clockNow()) {
     notes: parsed.notes
   };
 }
-async function yahooFxRates(base2, currencies) {
-  const b = base2.toUpperCase();
+async function yahooFxRates(base3, currencies) {
+  const b = base3.toUpperCase();
   const points = [];
   const notes = ["Yahoo's cross rate (unofficial, delayed): no central-bank fixing for these currencies here"];
   let url = "";
@@ -14728,9 +14749,9 @@ async function analyzeSymbol(raw, dir2, opts = {}) {
     ["1y", 252]
   ];
   for (const [label2, n2] of spans) {
-    const base2 = lookback(closes, n2);
-    if (base2 !== void 0)
-      add2(`return${label2}`, `${label2} price return`, (last2.close / base2 - 1) * 100, "%", derived(last2.date), {
+    const base3 = lookback(closes, n2);
+    if (base3 !== void 0)
+      add2(`return${label2}`, `${label2} price return`, (last2.close / base3 - 1) * 100, "%", derived(last2.date), {
         formula: `(close / close[${n2} bars ago] \u2212 1) \xD7 100`
       });
   }
@@ -14840,7 +14861,7 @@ function runbookMarkdown(dir2, symbol) {
 `;
 }
 function readBrief(dir2) {
-  return readFileSync14(join13(dir2, "BRIEF.md"), "utf8");
+  return readFileSync13(join13(dir2, "BRIEF.md"), "utf8");
 }
 
 // src/analyze/full.ts
@@ -14849,7 +14870,7 @@ import { join as join34 } from "path";
 
 // src/commands/emit.ts
 import { AsyncLocalStorage } from "async_hooks";
-import { resolve as resolve4 } from "path";
+import { resolve as resolve3 } from "path";
 
 // src/core/datasets.ts
 var round2 = (v) => Number.isInteger(v) ? v : Number(v.toPrecision(12));
@@ -14934,9 +14955,9 @@ function emitDatasets(args, datasets, asJson) {
     return;
   }
   const out = argValue(args, "out");
-  const registered = registerDatasets(out ? resolve4(out) : void 0, datasets);
+  const registered = registerDatasets(out ? resolve3(out) : void 0, datasets);
   if (asJson) {
-    process.stdout.write(jsonLine({ dir: out ? resolve4(out) : void 0, datasets: registered.map((r3) => ({ ...r3.dataset, ids: r3.ids, points: r3.items })) }));
+    process.stdout.write(jsonLine({ dir: out ? resolve3(out) : void 0, datasets: registered.map((r3) => ({ ...r3.dataset, ids: r3.ids, points: r3.items })) }));
     return;
   }
   process.stdout.write(formatDatasets(registered));
@@ -14945,7 +14966,7 @@ function emitDatasets(args, datasets, asJson) {
 
 // src/providers/external/crible.ts
 import { spawn as spawn4 } from "child_process";
-import { existsSync as existsSync11, readFileSync as readFileSync15, realpathSync as realpathSync3 } from "fs";
+import { existsSync as existsSync10, readFileSync as readFileSync15, realpathSync as realpathSync3 } from "fs";
 import { delimiter, join as join14 } from "path";
 var SOURCE8 = "crible";
 var CRIBLE_TAG = "v0.17.0";
@@ -14963,7 +14984,7 @@ function brewCrible(pathEnv = process.env.PATH ?? "") {
   for (const dir2 of pathEnv.split(delimiter)) {
     if (!dir2) continue;
     const bin = join14(dir2, "crible");
-    if (!existsSync11(bin)) continue;
+    if (!existsSync10(bin)) continue;
     let real3;
     try {
       real3 = realpathSync3(bin);
@@ -14999,7 +15020,7 @@ function cribleAvailable() {
 }
 function cribleBootstrapped(dir2 = cribleDataDir()) {
   if (netMode().kind === "fixture") return true;
-  return existsSync11(join14(dir2, "universe.parquet")) || existsSync11(join14(dir2, "crible.duckdb")) || existsSync11(join14(dir2, "snapshot"));
+  return existsSync10(join14(dir2, "universe.parquet")) || existsSync10(join14(dir2, "crible.duckdb")) || existsSync10(join14(dir2, "snapshot"));
 }
 async function run(sub, timeoutMs = 12e4) {
   if (sub[0] === "bootstrap") return runLive(sub, timeoutMs);
@@ -15174,14 +15195,14 @@ async function cribleStats(fields, opts = {}) {
 }
 
 // src/providers/fundamentals/binary.ts
-import { existsSync as existsSync13, mkdirSync as mkdirSync9, readFileSync as readFileSync16 } from "fs";
+import { existsSync as existsSync12, mkdirSync as mkdirSync9, readFileSync as readFileSync16 } from "fs";
 import { join as join15 } from "path";
 var keyOf = (url) => contentHash(`GET-BYTES ${url}`).slice(0, 20);
 async function fetchBinary(url, opts = {}) {
   const mode3 = netMode();
   const path2 = mode3.kind === "live" ? "" : join15(mode3.dir, "http", `${keyOf(url)}.json`);
   if (mode3.kind === "fixture") {
-    if (!existsSync13(path2)) throw new FixtureMiss(`fixture ${mode3.dir} has no recorded answer for GET ${url} (binary) \u2014 re-record it with --record`);
+    if (!existsSync12(path2)) throw new FixtureMiss(`fixture ${mode3.dir} has no recorded answer for GET ${url} (binary) \u2014 re-record it with --record`);
     const rec = JSON.parse(readFileSync16(path2, "utf8")).response;
     return {
       ok: rec.ok,
@@ -16011,11 +16032,11 @@ async function housePtrTransactions(docId, opts = {}) {
   if (!res.ok) throw new ProviderError(HOUSE_SOURCE, `${url} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   const text2 = await extractPdf(res.bytes);
   const rows = text2.text ? parsePtrText(text2.text) : [];
-  const base2 = { key: `US.house.ptr.${id}.document`, label: `House periodic transaction report ${id}`, value: url, url };
+  const base3 = { key: `US.house.ptr.${id}.document`, label: `House periodic transaction report ${id}`, value: url, url };
   const notes = [];
   if (!rows.length) notes.push(`transactions not readable from the PDF (${text2.reason ?? "no row recognized"}) \u2014 open the link; scanned PTRs need OCR`);
   else notes.push(`rows parsed from text extracted by ${text2.via ?? "the engine"} \u2014 best effort, check against the PDF; amounts are disclosed ranges`);
-  const points = [base2];
+  const points = [base3];
   rows.forEach((r3, i) => {
     const k = `US.house.ptr.${id}.${i + 1}`;
     const what = `House PTR ${id} row ${i + 1}: ${TYPE_NAMES[r3.type] ?? r3.type} on ${r3.date}`;
@@ -16892,7 +16913,7 @@ function parseSubmissions(json3) {
   for (let i = 0; i < n2; i++) {
     const accession = col("accessionNumber", i);
     const primaryDocument = col("primaryDocument", i);
-    const base2 = archiveBase(cik, accession);
+    const base3 = archiveBase(cik, accession);
     filings.push({
       accession,
       form: col("form", i),
@@ -16900,8 +16921,8 @@ function parseSubmissions(json3) {
       ...col("reportDate", i) ? { reportDate: col("reportDate", i) } : {},
       items: col("items", i).split(",").map((s) => s.trim()).filter(Boolean),
       primaryDocument,
-      url: `${base2}/${accession}-index.htm`,
-      docUrl: `${base2}/${primaryDocument}`
+      url: `${base3}/${accession}-index.htm`,
+      docUrl: `${base3}/${primaryDocument}`
     });
   }
   filings.sort((a, b) => b.filingDate.localeCompare(a.filingDate));
@@ -17112,12 +17133,12 @@ async function managerFor(manager) {
   return { ...best, others: rest.map((m) => ({ cik: m.cik, name: m.name ?? "" })) };
 }
 async function holdingsOf(cik, f3) {
-  const base2 = archiveBase(cik, f3.accession);
-  const index = await secJson(`${base2}/index.json`);
+  const base3 = archiveBase(cik, f3.accession);
+  const index = await secJson(`${base3}/index.json`);
   const xmls = (index.data.directory?.item ?? []).map((i) => i.name ?? "").filter((n2) => n2.toLowerCase().endsWith(".xml") && n2.toLowerCase() !== "primary_doc.xml");
   for (const name of xmls) {
-    const res = await secText(`${base2}/${name}`);
-    if (/informationTable/i.test(res.body)) return { holdings: parse13fTable(res.body, { thousands: f3.filingDate < "2023-01-03" }), url: `${base2}/${name}` };
+    const res = await secText(`${base3}/${name}`);
+    if (/informationTable/i.test(res.body)) return { holdings: parse13fTable(res.body, { thousands: f3.filingDate < "2023-01-03" }), url: `${base3}/${name}` };
   }
   throw new ProviderError(SEC_SOURCE, `no information table in 13F filing ${f3.accession}`, 404);
 }
@@ -17428,21 +17449,21 @@ function summarizeInsiders(filings, now, windowDays = 90) {
   return { windowDays, ...s, netValue: s.buyValue - s.sellValue, buyers30d: buyers.size, clusterBuy: buyers.size >= 3, notes };
 }
 async function form4Xml(cik, f3) {
-  const base2 = archiveBase(cik, f3.accession);
+  const base3 = archiveBase(cik, f3.accession);
   const raw = f3.primaryDocument.replace(/^xsl[^/]*\//, "");
   if (raw.endsWith(".xml")) {
     try {
-      const res2 = await secText(`${base2}/${raw}`);
-      if (/<ownershipDocument/.test(res2.body)) return { xml: res2.body, url: `${base2}/${raw}` };
+      const res2 = await secText(`${base3}/${raw}`);
+      if (/<ownershipDocument/.test(res2.body)) return { xml: res2.body, url: `${base3}/${raw}` };
     } catch (e) {
       if (!(e instanceof ProviderError) || e.transient) throw e;
     }
   }
-  const index = await secJson(`${base2}/index.json`);
+  const index = await secJson(`${base3}/index.json`);
   const name = index.data.directory?.item?.map((i) => i.name ?? "").find((n2) => n2.endsWith(".xml"));
   if (!name) throw new ProviderError(SEC_SOURCE, `no XML document in filing ${f3.accession}`, 404);
-  const res = await secText(`${base2}/${name}`);
-  return { xml: res.body, url: `${base2}/${name}` };
+  const res = await secText(`${base3}/${name}`);
+  return { xml: res.body, url: `${base3}/${name}` };
 }
 async function secInsiders(tickerOrCik, opts = {}) {
   const now = opts.now ?? clockNow();
@@ -17748,7 +17769,7 @@ import { lookup, resolveCname } from "dns/promises";
 
 // src/core/researched.ts
 import { existsSync as existsSync14, readdirSync as readdirSync7, readFileSync as readFileSync17 } from "fs";
-import { join as join17 } from "path";
+import { join as join16 } from "path";
 var defineDomain = (def2) => Object.freeze(def2);
 function countryCode(raw) {
   const c = raw.trim().toUpperCase();
@@ -17759,8 +17780,8 @@ var targetFlags = (country2, t) => `${country2 ? ` --country ${country2.toUpperC
 var researchCommand = (domain, country2, target = {}) => `ultrastock facts research ${domain}${targetFlags(country2, target)} --out <run>`;
 var factsTemplateCommand = (domain, country2, target = {}) => `ultrastock facts template ${domain}${targetFlags(country2, target)}`;
 var factsSetCommand = (domain) => `ultrastock facts set ${domain} --file <file.json>`;
-var factsDir = (d) => join17(homeDir(), "facts", d.name);
-var factsPath = (d, country2, period2) => join17(factsDir(d), `${countryCode(country2)}-${period2}.json`);
+var factsDir = (d) => join16(homeDir(), "facts", d.name);
+var factsPath = (d, country2, period2) => join16(factsDir(d), `${countryCode(country2)}-${period2}.json`);
 var isIsoDate = (s) => {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const d = /* @__PURE__ */ new Date(`${s}T00:00:00Z`);
@@ -18273,10 +18294,10 @@ function factReading(code, id) {
 }
 function ruleFact(code, id) {
   const r3 = factReading(code, id);
-  const base2 = { id, sources: r3.fact?.sources ?? [], ...r3.fact ? { verifiedAt: r3.fact.verifiedAt } : {}, research: r3.research };
-  if (r3.unresearched) return { ...base2, status: "unknown", note: r3.unresearched, unresearched: r3.unresearched };
+  const base3 = { id, sources: r3.fact?.sources ?? [], ...r3.fact ? { verifiedAt: r3.fact.verifiedAt } : {}, research: r3.research };
+  if (r3.unresearched) return { ...base3, status: "unknown", note: r3.unresearched, unresearched: r3.unresearched };
   const s = typeof r3.value === "string" && STATUSES.includes(r3.value) ? r3.value : "unknown";
-  return { ...base2, status: s, note: r3.fact?.note ?? r3.fact?.label ?? "" };
+  return { ...base3, status: s, note: r3.fact?.note ?? r3.fact?.label ?? "" };
 }
 function ruleStatus(code, id) {
   return ruleFact(code, id).status;
@@ -18427,10 +18448,10 @@ var ESMA_FALLBACK = {
   casps: "https://www.esma.europa.eu/sites/default/files/2024-12/CASPS.csv",
   ncasp: "https://www.esma.europa.eu/sites/default/files/2024-12/NCASP.csv"
 };
-function esmaRegisterLinks(html, base2 = ESMA_MICA_PAGE) {
+function esmaRegisterLinks(html, base3 = ESMA_MICA_PAGE) {
   const links = [...html.matchAll(/href\s*=\s*["']([^"']+\.csv(?:\?[^"']*)?)["']/gi)].map((m) => {
     try {
-      return new URL(m[1].replace(/&amp;/g, "&"), base2).toString();
+      return new URL(m[1].replace(/&amp;/g, "&"), base3).toString();
     } catch {
       return "";
     }
@@ -18538,7 +18559,7 @@ async function checkMica(venue, country2 = "FR", opts = {}) {
 
 // src/core/profile.ts
 import { existsSync as existsSync15, mkdirSync as mkdirSync10, readFileSync as readFileSync18 } from "fs";
-import { dirname as dirname4, join as join18 } from "path";
+import { dirname as dirname2, join as join18 } from "path";
 var PROFILE_SCHEMA = 1;
 var PROFILE_LOOSEN_DELAY_MS = 24 * 36e5;
 function defaultProfile(jurisdiction, currency, now = /* @__PURE__ */ new Date()) {
@@ -18585,7 +18606,7 @@ function loadProfile(now = /* @__PURE__ */ new Date()) {
 }
 function saveProfile(p) {
   const path2 = profilePath();
-  mkdirSync10(dirname4(path2), { recursive: true });
+  mkdirSync10(dirname2(path2), { recursive: true });
   writeFileAtomic(path2, `${JSON.stringify(p, null, 2)}
 `, 384);
   return path2;
@@ -19399,9 +19420,9 @@ function filterPools(rows, f3 = {}) {
   ).filter((p) => !proj || (p.project ?? "").toLowerCase() === proj).filter((p) => !chain2 || (p.chain ?? "").toLowerCase() === chain2).filter((p) => !f3.stablecoinOnly || p.stablecoin === true).sort((a, b) => b.tvlUsd - a.tvlUsd).slice(0, f3.limit ?? 10);
 }
 function rewardShare(apyBase, apyReward) {
-  const base2 = finite2(apyBase) ? apyBase : 0;
+  const base3 = finite2(apyBase) ? apyBase : 0;
   const reward = finite2(apyReward) ? apyReward : 0;
-  const total = base2 + reward;
+  const total = base3 + reward;
   return total > 0 ? reward / total * 100 : void 0;
 }
 function poolPoints(rows) {
@@ -19917,9 +19938,9 @@ async function rpc(path2, what) {
   if (res.status === 400) throw new ProviderError(SOURCE16, `Deribit refused ${what} (invalid parameters)`, 400);
   throw new ProviderError(SOURCE16, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
 }
-async function deribitChain(currency, base2) {
+async function deribitChain(currency, base3) {
   const cur = currency.toUpperCase();
-  const und = (base2 ?? cur).toUpperCase();
+  const und = (base3 ?? cur).toUpperCase();
   const r3 = await rpc(`/get_book_summary_by_currency?currency=${encodeURIComponent(cur)}&kind=option`, `the ${cur} option book`);
   const rows = r3.result.filter((x) => (x.base_currency ?? cur) === und);
   const contracts = parseDeribitBook(rows);
@@ -20995,8 +21016,8 @@ function listingConvention(market, mic) {
   if (mic === "XPAR" || mic === "ETFP") return { symbol: "FR0003500008", why: "convention: a Paris listing is measured against the CAC 40" };
   return { symbol: "CW8.PA", why: "convention: a listing outside the US and Paris is measured against CW8.PA (MSCI World, EUR)" };
 }
-function bookConvention(base2) {
-  return base2 === "EUR" ? { symbol: "CW8.PA", why: "convention: a EUR book is measured against CW8.PA (MSCI World, EUR)" } : { symbol: "SPY", why: `convention: a ${base2} book is measured against SPY (S&P 500, USD)` };
+function bookConvention(base3) {
+  return base3 === "EUR" ? { symbol: "CW8.PA", why: "convention: a EUR book is measured against CW8.PA (MSCI World, EUR)" } : { symbol: "SPY", why: `convention: a ${base3} book is measured against SPY (S&P 500, USD)` };
 }
 var benchmarkNote = (c) => `benchmark ${c.symbol}: ${c.why}${c.source === "convention" ? " \u2014 `profile set benchmark <symbol>` to measure against your own" : ""}`;
 
@@ -23372,7 +23393,7 @@ function followUpAngles(s, under, opts = {}) {
 // src/research/delegate.ts
 import { mkdtempSync as mkdtempSync3, readFileSync as readFileSync20, rmSync as rmSync9, writeFileSync as writeFileSync9 } from "fs";
 import { tmpdir as tmpdir4 } from "os";
-import { join as join21 } from "path";
+import { join as join20 } from "path";
 var SEARCH_DELEGATES = ["claude", "codex", "ccs"];
 var DELEGATE_BATCH = 6;
 var HITS_PER_QUERY = 8;
@@ -23482,10 +23503,10 @@ function normalizeQueries(raw) {
   });
 }
 async function runBatch(who, batch, model) {
-  const work = mkdtempSync3(join21(tmpdir4(), "ultrastock-search-"));
+  const work = mkdtempSync3(join20(tmpdir4(), "ultrastock-search-"));
   try {
-    const schemaFile = join21(work, "schema.json");
-    const outFile = join21(work, "answer.json");
+    const schemaFile = join20(work, "schema.json");
+    const outFile = join20(work, "answer.json");
     writeFileSync9(schemaFile, JSON.stringify(SCHEMA));
     const { cmd, args } = delegateCommand(who, delegatePrompt(batch.map((q) => q.query)), { model, schemaFile, outFile });
     const r3 = await shAsync(cmd, args, { cwd: work, timeoutMs: CALL_TIMEOUT_MS });
@@ -23539,7 +23560,7 @@ async function delegatedSearch(who, queries, opts = {}) {
 }
 
 // src/research/dossier.ts
-import { existsSync as existsSync18, mkdirSync as mkdirSync12, readdirSync as readdirSync9, readFileSync as readFileSync21 } from "fs";
+import { existsSync as existsSync18, mkdirSync as mkdirSync12, readdirSync as readdirSync8, readFileSync as readFileSync21 } from "fs";
 import { join as join22 } from "path";
 
 // src/core/dates.ts
@@ -24092,7 +24113,7 @@ function researchFiles(tag) {
 var researchTag = (symbolOrName) => symbolOrName.replace(/[^A-Za-z0-9.-]+/g, "_");
 function researchTags(dir2) {
   if (!existsSync18(dir2)) return [];
-  return readdirSync9(dir2).map((f3) => /^RESEARCH\.(.+)\.todo\.json$/.exec(f3)?.[1]).filter((t) => !!t).sort();
+  return readdirSync8(dir2).map((f3) => /^RESEARCH\.(.+)\.todo\.json$/.exec(f3)?.[1]).filter((t) => !!t).sort();
 }
 function readTodo(dir2, tag) {
   const path2 = join22(dir2, researchFiles(tag).todo);
@@ -28505,7 +28526,7 @@ function supertrend(bars, n2 = 10, multiplier = 3) {
   }
   return out;
 }
-function ichimoku(bars, conversion = 9, base2 = 26, span = 52, displacement = 26) {
+function ichimoku(bars, conversion = 9, base3 = 26, span = 52, displacement = 26) {
   const h = highsOf(bars);
   const l = lowsOf(bars);
   const mid2 = (n2) => {
@@ -28514,7 +28535,7 @@ function ichimoku(bars, conversion = 9, base2 = 26, span = 52, displacement = 26
     return hh.map((x, i) => x === void 0 ? void 0 : (x + ll[i]) / 2);
   };
   const tenkan = mid2(conversion);
-  const kijun = mid2(base2);
+  const kijun = mid2(base3);
   const senkouB = mid2(span);
   const leadA = tenkan.map((t, i) => t === void 0 || kijun[i] === void 0 ? void 0 : (t + kijun[i]) / 2);
   const out = blank(bars.length);
@@ -29560,9 +29581,9 @@ function validateStrategy(x) {
   }
   return { valid: errors.length === 0, errors, warnings, def: errors.length ? void 0 : x };
 }
-function scaleParams(info2, params, base2, run3) {
-  if (!base2 || base2 === run3) return params;
-  const b = INTERVAL_MINUTES[base2];
+function scaleParams(info2, params, base3, run3) {
+  if (!base3 || base3 === run3) return params;
+  const b = INTERVAL_MINUTES[base3];
   const r3 = INTERVAL_MINUTES[run3];
   if (!b || !r3) return params;
   const scale = Math.sqrt(b / r3);
@@ -30929,14 +30950,14 @@ function lineOpenedAt(txs) {
   }
   return opened;
 }
-function valueBook(book2, prices, fx, base2) {
+function valueBook(book2, prices, fx, base3) {
   const missing = [];
-  const toBase2 = (ccy) => ccy === base2 ? 1 : fx[ccy];
+  const toBase2 = (ccy) => ccy === base3 ? 1 : fx[ccy];
   const vals = book2.positions.filter((p) => p.quantity > 0).map((p) => {
     const price = prices[p.symbol];
     const rate2 = toBase2(p.currency);
     if (price === void 0) missing.push(`price of ${p.symbol}`);
-    if (rate2 === void 0) missing.push(`${p.currency}\u2192${base2} rate`);
+    if (rate2 === void 0) missing.push(`${p.currency}\u2192${base3} rate`);
     const value2 = price !== void 0 ? price * p.quantity : void 0;
     return {
       account: p.account,
@@ -30954,7 +30975,7 @@ function valueBook(book2, prices, fx, base2) {
   let cashBase = 0;
   for (const c of book2.cash) {
     const rate2 = toBase2(c.currency);
-    if (rate2 === void 0) missing.push(`${c.currency}\u2192${base2} rate (cash)`);
+    if (rate2 === void 0) missing.push(`${c.currency}\u2192${base3} rate (cash)`);
     else cashBase += c.amount * rate2;
   }
   const totalBase = vals.reduce((s, v) => s + (v.valueBase ?? 0), 0) + cashBase;
@@ -31640,10 +31661,10 @@ function newsPulse(volume, tone, now, days = PULSE_DAYS) {
   const mean2 = (xs) => xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : 0;
   const rv = counts.slice(-PULSE_RECENT_VOLUME);
   const bv = counts.slice(0, -PULSE_RECENT_VOLUME);
-  const base2 = mean2(bv);
+  const base3 = mean2(bv);
   const out = {
     last: window[window.length - 1],
-    volume: { recent: mean2(rv), base: base2, ...base2 > 0 ? { ratio: mean2(rv) / base2 } : {}, recentDays: rv.length, baseDays: bv.length }
+    volume: { recent: mean2(rv), base: base3, ...base3 > 0 ? { ratio: mean2(rv) / base3 } : {}, recentDays: rv.length, baseDays: bv.length }
   };
   if (tn.size) {
     const weighted = (ds) => {
@@ -31760,8 +31781,8 @@ function deltaRuns(beforeDir, afterDir, thresholdPct = 5) {
       continue;
     }
     if (typeof ia.value === "number" && typeof ib.value === "number") {
-      const base2 = Math.abs(ia.value) > 1e-12 ? Math.abs(ia.value) : 1;
-      const ch = (ib.value - ia.value) / base2 * 100;
+      const base3 = Math.abs(ia.value) > 1e-12 ? Math.abs(ia.value) : 1;
+      const ch = (ib.value - ia.value) / base3 * 100;
       if (Math.abs(ch) >= thresholdPct) rows.push({ key: key2, label: ib.label, before: ia.value, after: ib.value, changePct: Number(ch.toFixed(2)), kind: "moved" });
     } else if (ia.value !== ib.value) rows.push({ key: key2, label: ib.label, before: ia.value, after: ib.value, kind: "flipped" });
   }
@@ -32641,9 +32662,9 @@ function magicFormulaRank(pool, presetId = "magic-formula") {
   const rocRank = ranks2(roc2, true);
   const scored = rows.map((m, i) => {
     const asOf = m.points.get("enterprise_value_to_ebit_ttm")?.asOf;
-    const base2 = `${m.ticker}.screen.${presetId}`;
+    const base3 = `${m.ticker}.screen.${presetId}`;
     const pt2 = (key2, label2, value2, unit, formula) => ({
-      key: `${base2}.${key2}`,
+      key: `${base3}.${key2}`,
       label: `${m.ticker} ${label2}`,
       value: value2,
       unit,
@@ -32802,16 +32823,16 @@ async function tradingviewScreen(preset, opts = {}) {
   ];
   const rankLabel = preset.id === "magic-formula" ? "combined magic-formula rank, then earnings yield" : `${sortBy} ${sort.sortOrder === "asc" ? "ascending" : "descending"}`;
   const push = (list, cols, kind) => list.forEach((m, i) => {
-    const base2 = `${m.ticker}.screen.${preset.id}`;
+    const base3 = `${m.ticker}.screen.${preset.id}`;
     points.push({
-      key: `${base2}.rank`,
+      key: `${base3}.rank`,
       label: `${m.ticker} position in screen ${preset.id}`,
       value: i + 1,
       unit: "rank",
       asOf: day4,
       formula: `order by ${rankLabel}`
     });
-    if (kind) points.push({ key: `${base2}.kind`, label: `${m.ticker} kind of match`, value: kind, asOf: day4 });
+    if (kind) points.push({ key: `${base3}.kind`, label: `${m.ticker} kind of match`, value: kind, asOf: day4 });
     points.push(...matchPoints(m, cols), ...m.derived);
     const sp = m.points.get(sortBy);
     const r3 = rates && sp?.unit ? rates.get(sp.unit) : void 0;
@@ -32819,7 +32840,7 @@ async function tradingviewScreen(preset, opts = {}) {
       const eur = eurValue(m, sortBy, rates);
       if (eur !== void 0)
         points.push({
-          key: `${base2}.${sortBy}.EUR`,
+          key: `${base3}.${sortBy}.EUR`,
           label: `${m.ticker} ${TV_COLUMNS[sortBy]?.label ?? sortBy} in euros`,
           value: eur,
           unit: "EUR",
@@ -32832,7 +32853,7 @@ async function tradingviewScreen(preset, opts = {}) {
       const high = matchNumber(m, "price_52_week_high");
       if (close !== void 0 && high)
         points.push({
-          key: `${base2}.fromHigh`,
+          key: `${base3}.fromHigh`,
           label: `${m.ticker} distance from the 52-week high`,
           value: (close / high - 1) * 100,
           unit: "%",
@@ -33434,8 +33455,8 @@ async function etfRun(raw, dir2, opts = {}) {
       const others = otherFunds(rows, self, quote2);
       const comparable2 = others.filter((m) => ccy && tvStr(m, "etf_fund_currency") === ccy && tvStr(m, "currency") === quote2);
       const shown = comparable2.slice(0, 5);
-      const base2 = profile?.baseCurrency;
-      const twins = wantTwins ? rankTwins(otherFunds(rows, self, base2)).slice(0, 3) : [];
+      const base3 = profile?.baseCurrency;
+      const twins = wantTwins ? rankTwins(otherFunds(rows, self, base3)).slice(0, 3) : [];
       const day4 = scan3.provenance.asOf;
       const points = [
         {
@@ -33676,39 +33697,39 @@ async function etfFind(query2, opts = {}) {
   if (!browse && (opts.asset || opts.focus || opts.exposure || opts.sort || opts.leveraged))
     throw new Error("--asset, --focus, --exposure, --sort and --leveraged browse the catalogue: pass them without a query");
   const limit = opts.limit ?? 10;
-  const base2 = [{ left: "typespecs", operation: "has", right: ["etf"] }];
-  if (opts.distribution) base2.push({ left: "dividend_treatment", operation: "equal", right: opts.distribution === "acc" ? "Capitalizes" : "Distributes" });
-  if (opts.ucits) base2.push({ left: "ucits_compliant_flag", operation: "equal", right: "1" });
-  if (opts.currency) base2.push({ left: "currency", operation: "equal", right: opts.currency.toUpperCase() });
+  const base3 = [{ left: "typespecs", operation: "has", right: ["etf"] }];
+  if (opts.distribution) base3.push({ left: "dividend_treatment", operation: "equal", right: opts.distribution === "acc" ? "Capitalizes" : "Distributes" });
+  if (opts.ucits) base3.push({ left: "ucits_compliant_flag", operation: "equal", right: "1" });
+  if (opts.currency) base3.push({ left: "currency", operation: "equal", right: opts.currency.toUpperCase() });
   const notes = [];
   const browseNotes = [];
   if (browse) {
     if (opts.asset) {
-      base2.push({ left: "asset_class.tr", operation: "equal", right: ETF_ASSET_CLASS[opts.asset] });
+      base3.push({ left: "asset_class.tr", operation: "equal", right: ETF_ASSET_CLASS[opts.asset] });
       if (opts.asset === "money-market") {
-        base2.push({ left: "index_tracked", operation: "match", right: ETF_MONEY_MARKET_INDEX });
+        base3.push({ left: "index_tracked", operation: "match", right: ETF_MONEY_MARKET_INDEX });
         browseNotes.push(
           `--asset money-market: TradingView has no money-market class \u2014 fixed-income funds whose index names an overnight rate, a T-bill or a money-market index (${ETF_MONEY_MARKET_INDEX.split("|").join(", ")})`
         );
       }
       if (opts.asset === "real-estate") {
-        base2.push({ left: "focus.tr", operation: "equal", right: "Real estate" });
+        base3.push({ left: "focus.tr", operation: "equal", right: "Real estate" });
         browseNotes.push("--asset real-estate: equity funds whose focus is real estate (TradingView has no real-estate class)");
       }
     }
     if (opts.focus) {
       const f3 = etfFocusOf(opts.focus);
-      base2.push({ left: "focus.tr", operation: "equal", right: f3.value });
+      base3.push({ left: "focus.tr", operation: "equal", right: f3.value });
       if (!f3.known)
         browseNotes.push(`--focus "${f3.value}" is not one of the focus values seen on 2026-10-26 (${ETF_FOCUS.slice(0, 8).join(", ")}\u2026): passed as typed`);
     }
     if (opts.exposure) {
       const region = etfExposureOf(opts.exposure);
       if (!region) throw new Error(`--exposure takes ${[...new Set(Object.keys(ETF_EXPOSURE))].join(", ")} \u2014 not "${opts.exposure}"`);
-      base2.push({ left: "holdings_region.tr", operation: "equal", right: region });
+      base3.push({ left: "holdings_region.tr", operation: "equal", right: region });
     }
     if (!opts.leveraged) {
-      base2.push({ left: "leveraged_flag", operation: "equal", right: "Non-leveraged" });
+      base3.push({ left: "leveraged_flag", operation: "equal", right: "Non-leveraged" });
       browseNotes.push("leveraged and inverse funds left out (leveraged_flag = Non-leveraged) \u2014 --leveraged keeps them");
     }
   }
@@ -33717,7 +33738,7 @@ async function etfFind(query2, opts = {}) {
   const columns = browse ? BROWSE_COLUMNS : FIND_COLUMNS;
   const sort = browse ? ETF_SORT_COLUMN[opts.sort ?? "aum"] : ETF_SORT_COLUMN.aum;
   const run3 = (field3) => tradingviewScan(market, {
-    filter: field3 ? [...base2, { left: field3, operation: "match", right: q }] : base2,
+    filter: field3 ? [...base3, { left: field3, operation: "match", right: q }] : base3,
     columns,
     sort,
     range: [0, RANGE]
@@ -35403,12 +35424,12 @@ function parseCnnFearGreed(js) {
     const c = js[name];
     if (!c || typeof c.score !== "number") continue;
     const at = c.timestamp ? epochDay(c.timestamp) : asOf;
-    const base2 = `${k}.${name}`;
-    points.push({ key: `${base2}.score`, label: `CNN Fear & Greed component score: ${label2}`, value: Number(c.score.toFixed(1)), unit: "index", asOf: at });
-    points.push(...rating(`${base2}.rating`, `CNN Fear & Greed component rating: ${label2}`, c.rating, at));
+    const base3 = `${k}.${name}`;
+    points.push({ key: `${base3}.score`, label: `CNN Fear & Greed component score: ${label2}`, value: Number(c.score.toFixed(1)), unit: "index", asOf: at });
+    points.push(...rating(`${base3}.rating`, `CNN Fear & Greed component rating: ${label2}`, c.rating, at));
     const last2 = c.data?.[c.data.length - 1];
     if (last2 && Number.isFinite(last2.y))
-      points.push({ key: `${base2}.value`, label: `CNN Fear & Greed input: ${label2}`, value: Number(last2.y.toPrecision(8)), unit, asOf: epochDay(last2.x) });
+      points.push({ key: `${base3}.value`, label: `CNN Fear & Greed input: ${label2}`, value: Number(last2.y.toPrecision(8)), unit, asOf: epochDay(last2.x) });
   }
   return { points, asOf };
 }
@@ -35632,10 +35653,10 @@ async function largeCapRows(markets, cap2, columns) {
   return { rows, datasets, failed };
 }
 async function usBreadthCount() {
-  const base2 = largeCapFilter(US_LARGE_CAP);
-  const all = await tradingviewScan("america", { filter: base2, columns: ["close"], range: [0, 1] });
+  const base3 = largeCapFilter(US_LARGE_CAP);
+  const all = await tradingviewScan("america", { filter: base3, columns: ["close"], range: [0, 1] });
   const up = await tradingviewScan("america", {
-    filter: [...base2, { left: "close", operation: "greater", right: "SMA200" }],
+    filter: [...base3, { left: "close", operation: "greater", right: "SMA200" }],
     columns: ["close"],
     range: [0, 1]
   });
@@ -36265,9 +36286,9 @@ async function cryptoRegimeReport(now = clockNow()) {
     const p = seriesProvenance(btc);
     provs.push(p);
     const pts = signalPoints(ns, t, "close vs 200-day \xB10.4, 50-day vs 200-day \xB10.3, 200-day slope over 20 days \xB10.3", p.asOf);
-    const base2 = closes[closes.length - 31];
-    if (base2) {
-      inputs.btcReturn30dPct = (closes[closes.length - 1] / base2 - 1) * 100;
+    const base3 = closes[closes.length - 31];
+    if (base3) {
+      inputs.btcReturn30dPct = (closes[closes.length - 1] / base3 - 1) * 100;
       pts.push({
         key: `${ns}.btc.return30d`,
         label: "BTC 30-day return (BTCUSDT daily closes)",
@@ -37734,9 +37755,9 @@ async function readBoard(filter) {
   }
   return { rows, count, read: rows.size, complete: page > pages, url, fetchedAt };
 }
-function apeTicker(symbol, market, base2) {
+function apeTicker(symbol, market, base3) {
   if (market === "crypto") {
-    const b = (base2 ?? symbol.replace(/(USDT|USDC|USD|EUR|BTC)$/i, "")).toUpperCase();
+    const b = (base3 ?? symbol.replace(/(USDT|USDC|USD|EUR|BTC)$/i, "")).toUpperCase();
     return b ? `${b}.X` : void 0;
   }
   if (market === "us") return symbol.split("|")[0].toUpperCase();
@@ -37812,13 +37833,13 @@ var SPIKE_RATIO = 2;
 function attention(views) {
   if (!views.length) return void 0;
   const recent = views.slice(-RECENT_DAYS);
-  const base2 = views.slice(-(RECENT_DAYS + BASELINE_DAYS), -RECENT_DAYS);
-  if (recent.length < RECENT_DAYS / 2 || base2.length < BASELINE_DAYS / 2) return void 0;
+  const base3 = views.slice(-(RECENT_DAYS + BASELINE_DAYS), -RECENT_DAYS);
+  if (recent.length < RECENT_DAYS / 2 || base3.length < BASELINE_DAYS / 2) return void 0;
   const mean2 = (xs) => xs.reduce((s, x) => s + x.views, 0) / xs.length;
   const r3 = mean2(recent);
-  const b = mean2(base2);
+  const b = mean2(base3);
   if (b <= 0) return void 0;
-  return { recent: r3, baseline: b, ratio: r3 / b, recentDays: recent.length, baselineDays: base2.length, last: recent[recent.length - 1].date };
+  return { recent: r3, baseline: b, ratio: r3 / b, recentDays: recent.length, baselineDays: base3.length, last: recent[recent.length - 1].date };
 }
 var ymd = (d) => isoDayOf(d).replace(/-/g, "");
 async function wikipediaAttention(subject, ids, now = clockNow()) {
@@ -38353,8 +38374,8 @@ function growthOf(periods, field2, years = 3) {
 var SOURCE24 = "frankfurter";
 var BASE23 = "https://api.frankfurter.dev/v1";
 var sym = (symbols) => symbols?.length ? `&symbols=${symbols.map((s) => s.toUpperCase()).join(",")}` : "";
-async function frankfurterLatest(base2 = "EUR", symbols) {
-  const b = base2.toUpperCase();
+async function frankfurterLatest(base3 = "EUR", symbols) {
+  const b = base3.toUpperCase();
   const res = await fetchJson(`${BASE23}/latest?base=${b}${sym(symbols)}`);
   if (res.status === 404 || res.status === 422) throw new ProviderError(SOURCE24, `unknown currency in ${b}${sym(symbols)}`, res.status);
   requireOk(SOURCE24, res, `latest rates for ${b}`);
@@ -38505,12 +38526,12 @@ function aggregateHoldings(book2, profile) {
   }
   return [...bySymbol.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
 }
-async function referenceRates(currencies, base2) {
+async function referenceRates(currencies, base3) {
   const notes = [];
-  const rates = { [base2]: 1 };
+  const rates = { [base3]: 1 };
   const keys = {};
   const datasets = [];
-  const want = [...new Set(currencies.map((c) => isDollarStablecoin(c) ? "USD" : c).filter((c) => c !== base2))];
+  const want = [...new Set(currencies.map((c) => isDollarStablecoin(c) ? "USD" : c).filter((c) => c !== base3))];
   const pegs = await readPegs(currencies.filter(isDollarStablecoin));
   notes.push(...pegNotes(pegs));
   datasets.push(...pegDatasets(pegs));
@@ -38525,7 +38546,7 @@ async function referenceRates(currencies, base2) {
     convertPegs();
     return { datasets, rates, keys, notes };
   }
-  if (base2 !== "EUR") throw new Error(`only a EUR base currency is supported for now (profile says ${base2})`);
+  if (base3 !== "EUR") throw new Error(`only a EUR base currency is supported for now (profile says ${base3})`);
   const take = (ds2) => {
     for (const p of ds2.points) {
       const m = /^EUR\.fx\.([A-Z]{3})$/.exec(p.key);
@@ -38553,7 +38574,7 @@ async function referenceRates(currencies, base2) {
     }
   }
   convertPegs();
-  for (const c of want) if (!rates[c]) notes.push(`no ${c}\u2192${base2} rate: positions in ${c} are left out of the total`);
+  for (const c of want) if (!rates[c]) notes.push(`no ${c}\u2192${base3} rate: positions in ${c} are left out of the total`);
   return { datasets, rates, keys, notes };
 }
 async function loadMarkedBook(bookName, f3, now, opts = {}) {
@@ -38668,8 +38689,8 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
       f3.note(`${h.symbol}: quoted in ${q.instrument.currency} but booked in ${h.currency} \u2014 the quote currency is used`);
     h.currency = q.instrument.currency;
   });
-  const base2 = profile.baseCurrency;
-  const fx = await referenceRates([...holdings.map((h) => h.currency), ...book2.cash.map((c) => c.currency)], base2);
+  const base3 = profile.baseCurrency;
+  const fx = await referenceRates([...holdings.map((h) => h.currency), ...book2.cash.map((c) => c.currency)], base3);
   for (const d of fx.datasets) f3.input(d);
   f3.note(...fx.notes);
   const cash = book2.cash.map((c) => ({ ...c, amountBase: fx.rates[c.currency] !== void 0 ? c.amount * fx.rates[c.currency] : void 0 }));
@@ -38688,11 +38709,11 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
     h.keys.value = f3.derive(
       "positions",
       `${P}.${h.symbol}.value`,
-      `${h.symbol} position value in ${base2}`,
+      `${h.symbol} position value in ${base3}`,
       Number(h.valueBase.toFixed(2)),
-      base2,
+      base3,
       [h.keys.quantity, h.keys.price, ...h.keys.fx ? [h.keys.fx] : []],
-      h.currency === base2 ? "units \xD7 price" : `units \xD7 price \xF7 (${h.currency} per ${base2})`
+      h.currency === base3 ? "units \xD7 price" : `units \xD7 price \xF7 (${h.currency} per ${base3})`
     );
     if (h.keys.value) totalFrom.push(h.keys.value);
   }
@@ -38700,18 +38721,18 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
   const cashKey = f3.derive(
     "positions",
     `${P}.cashTotal`,
-    `cash in ${base2} (${bookName} book)`,
+    `cash in ${base3} (${bookName} book)`,
     Number(cashBase.toFixed(2)),
-    base2,
+    base3,
     [...cashKeys, ...cashFx, ...ledgerPoints.map((p) => p.key)],
     "\u03A3 cash balances \xD7 rate to base"
   );
   const totalKey = f3.derive(
     "positions",
     `${P}.total`,
-    `portfolio total in ${base2} (${bookName} book)`,
+    `portfolio total in ${base3} (${bookName} book)`,
     Number(totalBase.toFixed(2)),
-    base2,
+    base3,
     totalFrom.length ? totalFrom : ledgerPoints.map((p) => p.key),
     "\u03A3 position values + cash"
   );
@@ -38738,7 +38759,7 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
     cash,
     cashBase,
     totalBase,
-    base: base2,
+    base: base3,
     rates: fx.rates,
     keys: { cash: cashKey ?? ledgerPoints[0].key, total: totalKey ?? ledgerPoints[0].key, fx: fx.keys }
   };
@@ -39048,10 +39069,10 @@ function computeValuation(store, ctx) {
   const fcf = qm.fcf;
   if (fcf !== void 0 && fcf > 0 && shares && coe > g + 0.01) {
     const hist = growthOf(periods, "revenue", 3) ?? 0.03;
-    const base2 = clip(hist, -0.05, 0.2);
-    if (hist !== base2)
+    const base3 = clip(hist, -0.05, 0.2);
+    if (hist !== base3)
       notes.push(
-        `3-year revenue growth of ${(hist * 100).toFixed(1)} % capped at ${(base2 * 100).toFixed(1)} % for the base case \u2014 the bull case and the reverse DCF show what more growth is worth`
+        `3-year revenue growth of ${(hist * 100).toFixed(1)} % capped at ${(base3 * 100).toFixed(1)} % for the base case \u2014 the bull case and the reverse DCF show what more growth is worth`
       );
     const years = opts.years ?? 5;
     const fade = (start) => Array.from({ length: years }, (_, i) => start + (g - start) * i / years);
@@ -39061,9 +39082,9 @@ function computeValuation(store, ctx) {
       coeId
     ];
     const scen = [
-      { name: "bear", probability: 0.25, growth: clip(base2 / 2 - 0.02, -0.1, 0.1) },
-      { name: "base", probability: 0.5, growth: base2 },
-      { name: "bull", probability: 0.25, growth: clip(base2 * 1.5 + 0.01, -0.05, 0.35) }
+      { name: "bear", probability: 0.25, growth: clip(base3 / 2 - 0.02, -0.1, 0.1) },
+      { name: "base", probability: 0.5, growth: base3 },
+      { name: "bull", probability: 0.25, growth: clip(base3 * 1.5 + 0.01, -0.05, 0.35) }
     ];
     const values = scen.map((s) => {
       const r3 = dcf({ baseCashFlow: fcf, growth: fade(s.growth), terminalGrowth: g, discountRate: coe, netDebt: 0, shares, equityBased: true });
@@ -39310,13 +39331,13 @@ var reportCites = (registered) => {
 async function analyzeFull(raw, dir2, opts = {}) {
   const depth = opts.depth ?? "standard";
   const now = opts.now ?? clockNow();
-  const base2 = await analyzeSymbol(raw, dir2, { now });
+  const base3 = await analyzeSymbol(raw, dir2, { now });
   const r3 = await resolveSymbol(raw);
   const inst = r3.instrument;
   const sym3 = inst.symbol;
-  const slices = [{ name: "price and risk", status: "ok", detail: `${base2.evidence} figures, trend ${base2.trend}`, file: "BRIEF.md" }];
+  const slices = [{ name: "price and risk", status: "ok", detail: `${base3.evidence} figures, trend ${base3.trend}`, file: "BRIEF.md" }];
   const sections = [];
-  const notes = [...base2.notes];
+  const notes = [...base3.notes];
   const run3 = async (name, when, why2, f3) => {
     if (!when) {
       slices.push({ name, status: "skipped", detail: why2 });
@@ -39447,7 +39468,7 @@ async function analyzeFull(raw, dir2, opts = {}) {
   const brief = readFileSync28(join34(dir2, "BRIEF.md"), "utf8");
   writeArtifact(join34(dir2, "BRIEF.md"), fullBrief(brief, slices, sections, notes, depth));
   writeArtifact(join34(dir2, "RUNBOOK.md"), debateRunbook(dir2, sym3, depth, pc.state, slices, crypto, us, etf));
-  return { dir: dir2, symbol: sym3, name: inst.name, asOf: base2.asOf, depth, evidence: store.items.length, portfolioContext: pc.state, slices, notes, delta };
+  return { dir: dir2, symbol: sym3, name: inst.name, asOf: base3.asOf, depth, evidence: store.items.length, portfolioContext: pc.state, slices, notes, delta };
 }
 async function fullSlices(raw, sym3, inst, dir2, c) {
   const { company, us, crypto, slices, register } = c;
@@ -39854,12 +39875,12 @@ function compileExpr(src2) {
     return parsePow();
   };
   const parsePow = () => {
-    const base2 = parsePrimary();
+    const base3 = parsePrimary();
     if (isOp("^")) {
       p++;
-      return { t: "bin", op: "^", a: base2, b: parseUnary() };
+      return { t: "bin", op: "^", a: base3, b: parseUnary() };
     }
-    return base2;
+    return base3;
   };
   const parsePrimary = () => {
     const tok = peek();
@@ -40097,7 +40118,7 @@ function promoted(store, dir2, docId, written, opts) {
 
 // src/commands/report.ts
 import { existsSync as existsSync29, readFileSync as readFileSync30, writeFileSync as writeFileSync10 } from "fs";
-import { join as join36, resolve as resolve7 } from "path";
+import { join as join36, resolve as resolve6 } from "path";
 
 // src/report/html.ts
 import { existsSync as existsSync28, readdirSync as readdirSync13, readFileSync as readFileSync29 } from "fs";
@@ -40256,8 +40277,8 @@ ${evidenceTable}
 async function reportCommand(args, asJson) {
   const run3 = args.positional[0];
   if (!run3) throw new UsageError("usage: ultrastock report <run> [--answer <answer.md>] [--json]");
-  const dir2 = resolve7(run3);
-  const answerFile = resolve7(argValue(args, "answer") ?? join36(dir2, "answer.md"));
+  const dir2 = resolve6(run3);
+  const answerFile = resolve6(argValue(args, "answer") ?? join36(dir2, "answer.md"));
   if (!existsSync29(answerFile)) throw new UsageError(`no answer at ${answerFile}: write it first (see RUNBOOK.md), or pass --answer`);
   const answer = readFileSync30(answerFile, "utf8");
   const check = checkAnswer(dir2, answer);
@@ -40838,7 +40859,7 @@ function anchorPoints(prefix, label2, closes, event, sameDay, unit) {
     });
   return pts;
 }
-function bookExposure(marked, f3, base2) {
+function bookExposure(marked, f3, base3) {
   const byCountry = /* @__PURE__ */ new Map();
   const byCurrency = /* @__PURE__ */ new Map();
   if (marked) {
@@ -40865,7 +40886,7 @@ function bookExposure(marked, f3, base2) {
         x.atCost ||= atCost;
         byCountry.set(where.iso, x);
       } else if (where.multi) f3.note(`${h.symbol}: ${where.how}`);
-      if (h.currency !== base2) {
+      if (h.currency !== base3) {
         const x = byCurrency.get(h.currency) ?? { iso: h.currency, weightPct: 0, symbols: [], key: `EVENTS.exposure.currency.${h.currency}` };
         x.weightPct += weight;
         x.symbols.push(h.symbol);
@@ -40904,7 +40925,7 @@ async function eventsRun(dir2, opts = {}) {
   const f3 = new Findings();
   const notes = [];
   const profile = loadProfile();
-  const base2 = profile?.baseCurrency ?? "EUR";
+  const base3 = profile?.baseCurrency ?? "EUR";
   let marked;
   try {
     marked = await loadMarkedBook(opts.book ?? "real", f3, now);
@@ -40914,7 +40935,7 @@ async function eventsRun(dir2, opts = {}) {
       `no book read (${e.message.split(" \u2014 ")[0]}): the calendar is shown for ${opts.countries?.join(", ") || "every market ultrastock knows"}, without exposure`
     );
   }
-  const { byCountry, byCurrency } = bookExposure(marked, f3, base2);
+  const { byCountry, byCurrency } = bookExposure(marked, f3, base3);
   const from = iso2(new Date(now.getTime() - since * DAY5));
   const to = iso2(new Date(now.getTime() + days * DAY5));
   const all = await marketEvents(from, to, notes);
@@ -40953,7 +40974,7 @@ async function eventsRun(dir2, opts = {}) {
     ]
   });
   const studied = [...past.slice(-3), ...ahead].slice(0, opts.maxEvents ?? 6);
-  for (const e of studied) await studyEvent(e, f3, { now, base: base2, byCountry, byCurrency, notes, ahead: ahead.includes(e), marked });
+  for (const e of studied) await studyEvent(e, f3, { now, base: base3, byCountry, byCurrency, notes, ahead: ahead.includes(e), marked });
   const hot = [...new Set(studied.filter((e) => e.type === "election").map((e) => e.iso))].slice(0, 3);
   for (const c of hot) {
     const m = COUNTRY_MARKETS[c];
@@ -40967,7 +40988,7 @@ async function eventsRun(dir2, opts = {}) {
   }
   for (const n2 of notes) f3.note(n2);
   const { store, result } = registerFindings(dir2, f3, "events", now);
-  const md = eventsMarkdown({ ahead, past, studied, days, since, byCountry, byCurrency, base: base2 }, f3, result, store);
+  const md = eventsMarkdown({ ahead, past, studied, days, since, byCountry, byCurrency, base: base3 }, f3, result, store);
   const file = join37(dir2, "EVENTS.md");
   writeArtifact(file, md);
   return { dir: dir2, ahead, past, exposures: [...byCountry.values(), ...byCurrency.values()], notes: f3.notes, file };
@@ -41402,7 +41423,7 @@ async function eventsCommand(args, asJson) {
 
 // src/commands/research.ts
 import { existsSync as existsSync30, readFileSync as readFileSync31 } from "fs";
-import { join as join38, resolve as resolve9 } from "path";
+import { join as join38, resolve as resolve8 } from "path";
 function oneOf(v, all, flag) {
   if (v === void 0) return void 0;
   if (!all.includes(v)) throw new UsageError(`--${flag} is one of ${all.join(", ")}, not "${v}"`);
@@ -41486,7 +41507,7 @@ async function researchCommand2(args, asJson) {
     if (!out) throw new UsageError("research needs a subject (a new worklist) or the run it adds to: --out <run>");
     if (!webResults && !urls.length && !searches)
       throw new UsageError("nothing to ingest: pass --web-results <file|->, --urls a,b, --search-with claude|codex or --engine-search");
-    dir2 = resolve9(out);
+    dir2 = resolve8(out);
     if (!existsSync30(dir2)) throw new UsageError(`no run at ${dir2}`);
     const forTag = argValue(args, "for");
     todo = todoOf(dir2, forTag ? researchTag(forTag) : void 0);
@@ -41675,14 +41696,14 @@ async function blsHeadlines(which = ["cpi", "coreCpi", "unemployment", "payrolls
       ]) {
         const y = yoy[i];
         if (!y) continue;
-        const base2 = `${Number(y.date.slice(0, 4)) - 1}${y.date.slice(4)}`;
+        const base3 = `${Number(y.date.slice(0, 4)) - 1}${y.date.slice(4)}`;
         points.push({
           key: `${p.key}.yoy${suffix}`,
           label: `${p.label}, y/y${suffix ? ` (${y.date})` : ""}`,
           value: y.value,
           unit: "%",
           asOf: y.date,
-          formula: `(index ${y.date} / index ${base2} \u2212 1) \xD7 100`
+          formula: `(index ${y.date} / index ${base3} \u2212 1) \xD7 100`
         });
       }
     } else if (p.id === "CES0000000001") {
@@ -41840,12 +41861,12 @@ async function cotReport(market, opts = {}) {
     const net = last2.net[g];
     if (net === void 0) continue;
     const label2 = `${subject} COT ${GROUP_LABEL[g]}`;
-    const base2 = `${subject}.cot.${g}`;
-    points.push({ key: `${base2}.net`, label: `${label2} net position`, value: net, unit: "contracts", asOf: last2.date, formula: "long \u2212 short" });
+    const base3 = `${subject}.cot.${g}`;
+    points.push({ key: `${base3}.net`, label: `${label2} net position`, value: net, unit: "contracts", asOf: last2.date, formula: "long \u2212 short" });
     const p = prev?.net[g];
     if (p !== void 0)
       points.push({
-        key: `${base2}.net.chg`,
+        key: `${base3}.net.chg`,
         label: `${label2} net change on the week`,
         value: net - p,
         unit: "contracts",
@@ -41854,7 +41875,7 @@ async function cotReport(market, opts = {}) {
       });
     if (last2.openInterest > 0)
       points.push({
-        key: `${base2}.net.pctOi`,
+        key: `${base3}.net.pctOi`,
         label: `${label2} net as % of open interest`,
         value: Number((net / last2.openInterest * 100).toFixed(2)),
         unit: "%",
@@ -41866,7 +41887,7 @@ async function cotReport(market, opts = {}) {
       const idx = cotIndex(series, w);
       if (idx !== void 0 && series.length >= w)
         points.push({
-          key: `${base2}.index${w}w`,
+          key: `${base3}.index${w}w`,
           label: `${label2} COT index (${w} weeks)`,
           value: idx,
           unit: "index",
@@ -43704,8 +43725,8 @@ function transfersAcross(txs) {
   const out = sorted.flatMap((t, j) => t.type === "transfer-out" && left[j] > 1e-12 ? [{ t, units: left[j] }] : []);
   return { in: ins, out };
 }
-function contributions(txs, rates, base2, note) {
-  const rateOf = (currency) => currency === base2 ? 1 : rates[currency];
+function contributions(txs, rates, base3, note) {
+  const rateOf = (currency) => currency === base3 ? 1 : rates[currency];
   let deposits = 0;
   for (const t of txs) {
     if (t.type !== "deposit" && t.type !== "withdrawal") continue;
@@ -43912,15 +43933,15 @@ function breakerState(curve, trades2, limits, now) {
 }
 
 // src/trading/context.ts
-async function fxToBase(currencies, base2) {
+async function fxToBase(currencies, base3) {
   const notes = [];
   const coins = [...new Set(currencies.filter(isDollarStablecoin))];
-  const want = [...new Set(currencies.map((c) => isDollarStablecoin(c) ? "USD" : c).filter((c) => c !== base2))];
-  const rates = { [base2]: 1 };
+  const want = [...new Set(currencies.map((c) => isDollarStablecoin(c) ? "USD" : c).filter((c) => c !== base3))];
+  const rates = { [base3]: 1 };
   const pegs = coins.length ? await readPegs(coins) : [];
   notes.push(...pegNotes(pegs));
   if (want.length) {
-    if (base2 !== "EUR") throw new Error(`only a EUR base currency is supported for now (profile says ${base2})`);
+    if (base3 !== "EUR") throw new Error(`only a EUR base currency is supported for now (profile says ${base3})`);
     const ds = await ecbFx(want).catch(() => frankfurterLatest("EUR", want));
     for (const p of ds.points) {
       const m = /\.fx\.([A-Z]{3})$/.exec(p.key);
@@ -43928,7 +43949,7 @@ async function fxToBase(currencies, base2) {
     }
   }
   for (const r3 of pegs) if (rates.USD) rates[r3.coin] = rates.USD * (r3.usd ?? 1);
-  for (const c of want) if (!rates[c]) notes.push(`no ${c}\u2192${base2} rate`);
+  for (const c of want) if (!rates[c]) notes.push(`no ${c}\u2192${base3} rate`);
   return { rates, notes, pegs };
 }
 var bookOf = (venue) => venue === "paper" ? "paper" : "real";
@@ -45626,34 +45647,34 @@ function lookAheadCheck(m, def2, full, overrides2 = {}) {
   return { mismatches, cutAt: m.bars[k - 1].date };
 }
 function reviewRun(m, def2, opts) {
-  const base2 = strategyBacktest(m, def2, opts.overrides);
+  const base3 = strategyBacktest(m, def2, opts.overrides);
   const dims = opts.dims ?? defaultGrid(def2);
   const notes = [];
   const sw = sweepReport(m, def2, dims, opts.objective, { trials: opts.trials, overrides: opts.overrides });
-  const dsrBase = deflatedSharpeOf(base2.sim.returns, sw.variantSharpes, sw.nTrials);
+  const dsrBase = deflatedSharpeOf(base3.sim.returns, sw.variantSharpes, sw.nTrials);
   let wf;
   try {
     wf = walkForwardReport(m, def2, dims, { train: opts.train, test: opts.test, anchored: opts.anchored, objective: opts.objective, overrides: opts.overrides });
   } catch (e) {
     notes.push(`walk-forward skipped: ${e.message}`);
   }
-  const mc = monteCarloDataset(m, def2, base2.sim, opts.paths ?? 5e3, opts.seed ?? 42);
-  const la = lookAheadCheck(m, def2, base2.sim, opts.overrides);
+  const mc = monteCarloDataset(m, def2, base3.sim, opts.paths ?? 5e3, opts.seed ?? 42);
+  const la = lookAheadCheck(m, def2, base3.sim, opts.overrides);
   const closes = m.bars.map((b) => b.close);
   const dd = drawdowns(closes);
   const fullCycle = dd.maxDrawdown <= -0.2 && dd.recoveryIndex !== void 0;
   const review = reviewScorecard({
-    trades: base2.stats.trades,
-    years: base2.summary.years,
+    trades: base3.stats.trades,
+    years: base3.summary.years,
     fullCycle,
-    netProfit: base2.stats.netProfit,
+    netProfit: base3.stats.netProfit,
     isSharpe: wf?.wf.isSharpeMean,
     oosSharpe: wf?.wf.oosSharpe,
     dsr: dsrBase,
     nTrials: sw.nTrials,
     pbo: sw.pbo?.pbo,
-    stressedNetProfit: base2.stressed.stats.netProfit,
-    largestWinSharePct: base2.stats.largestWinSharePct,
+    stressedNetProfit: base3.stressed.stats.netProfit,
+    largestWinSharePct: base3.stats.largestWinSharePct,
     universe: m.universe,
     lookAheadMismatches: la.mismatches,
     lookAheadCheckedAt: la.cutAt
@@ -45677,7 +45698,7 @@ function reviewRun(m, def2, opts) {
     );
   return {
     review,
-    base: base2,
+    base: base3,
     sweep: sw,
     wf,
     mc,
@@ -46598,9 +46619,9 @@ ${v.warnings.map((w) => `warning: ${w}
     case "new": {
       if (!ref || !/^[a-z][a-z0-9-]*$/.test(ref)) throw new UsageError("usage: ultrastock strategy new <kebab-case-name> [--like <strategy>]");
       const like = argValue(args, "like");
-      const base2 = like ? findStrategy(like)?.raw : strategyTemplate(ref);
-      if (!base2) throw new UsageError(`no strategy "${like}" to start from`);
-      const def2 = { ...base2, name: ref };
+      const base3 = like ? findStrategy(like)?.raw : strategyTemplate(ref);
+      if (!base3) throw new UsageError(`no strategy "${like}" to start from`);
+      const def2 = { ...base3, name: ref };
       const dir2 = userStrategyDir();
       const path2 = join45(dir2, `${ref}.json`);
       if (existsSync31(path2)) throw new UsageError(`${path2} already exists \u2014 edit it, or pick another name`);
@@ -46805,8 +46826,8 @@ function parseBinanceRules(body, symbol, source2, at) {
     at
   };
 }
-async function binanceRules(base2, symbol, r3) {
-  const url = `${base2}/api/v3/exchangeInfo?symbol=${encodeURIComponent(symbol)}`;
+async function binanceRules(base3, symbol, r3) {
+  const url = `${base3}/api/v3/exchangeInfo?symbol=${encodeURIComponent(symbol)}`;
   const res = await r3.http({ method: "GET", url, timeoutMs: r3.timeoutMs });
   if (res.status !== 200) fail("binance", `exchangeInfo for ${symbol} answered HTTP ${res.status}`);
   return parseBinanceRules(json2(res.body), symbol, url, r3.at);
@@ -46879,8 +46900,8 @@ function parseIbkrRules(body, conid, source2, at) {
   const step = positive(rules.sizeIncrement);
   return { venue: "ibkr", symbol: conid, ticks, step, minQuantity: step, tradable: true, source: source2, at };
 }
-async function ibkrRules(base2, conid, r3) {
-  const url = `${base2}/iserver/contract/rules`;
+async function ibkrRules(base3, conid, r3) {
+  const url = `${base3}/iserver/contract/rules`;
   const res = await r3.http({
     method: "POST",
     url,
@@ -46915,9 +46936,9 @@ function parseKalshiRules(body, symbol, source2, at) {
     at
   };
 }
-async function kalshiRules(base2, symbol, r3) {
+async function kalshiRules(base3, symbol, r3) {
   const ticker = symbol.split(":")[0];
-  const url = `${base2}/trade-api/v2/markets/${encodeURIComponent(ticker)}`;
+  const url = `${base3}/trade-api/v2/markets/${encodeURIComponent(ticker)}`;
   const res = await r3.http({ method: "GET", url, timeoutMs: r3.timeoutMs });
   if (res.status !== 200) fail("kalshi", `market ${ticker} answered HTTP ${res.status}`);
   return parseKalshiRules(json2(res.body), symbol, url, r3.at);
@@ -46977,12 +46998,12 @@ function binanceAdapter(opts) {
   const http3 = opts.http ?? fetchHttp;
   const now = opts.now ?? Date.now;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS4;
-  const base2 = opts.env === "live" ? BINANCE_LIVE : BINANCE_TEST;
+  const base3 = opts.env === "live" ? BINANCE_LIVE : BINANCE_TEST;
   const secrets = credentialStrings(opts.creds);
   async function signed2(method, path2, params) {
     const query2 = new URLSearchParams({ ...params, recvWindow: "5000", timestamp: String(now()) }).toString();
     const signature = binanceSign(query2, opts.creds.secret);
-    const res = await http3({ method, url: `${base2}${path2}?${query2}&signature=${signature}`, headers: { "X-MBX-APIKEY": opts.creds.key }, timeoutMs });
+    const res = await http3({ method, url: `${base3}${path2}?${query2}&signature=${signature}`, headers: { "X-MBX-APIKEY": opts.creds.key }, timeoutMs });
     const body = parseBody(scrubSecrets(res.body, [...secrets, signature]));
     return { status: res.status, body };
   }
@@ -47005,7 +47026,7 @@ function binanceAdapter(opts) {
     venue: "binance",
     env: opts.env,
     async bookTop(symbol) {
-      const res = await http3({ method: "GET", url: `${base2}/api/v3/ticker/bookTicker?symbol=${encodeURIComponent(symbol)}`, timeoutMs });
+      const res = await http3({ method: "GET", url: `${base3}/api/v3/ticker/bookTicker?symbol=${encodeURIComponent(symbol)}`, timeoutMs });
       const b = parseBody(res.body);
       const bid = toNumber(b?.bidPrice);
       const ask = toNumber(b?.askPrice);
@@ -47014,7 +47035,7 @@ function binanceAdapter(opts) {
       return { bid, ask, at: new Date(now()).toISOString() };
     },
     async instrumentRules(symbol) {
-      return binanceRules(base2, symbol, { http: http3, timeoutMs, at: new Date(now()).toISOString() });
+      return binanceRules(base3, symbol, { http: http3, timeoutMs, at: new Date(now()).toISOString() });
     },
     async permissions() {
       if (opts.env === "test") return { canTrade: true, canWithdraw: false, source: "testnet" };
@@ -47375,7 +47396,7 @@ function parseIbkrSubmit(status2, body, clientOrderId) {
   return { state: status2 >= 500 ? "unknown" : "rejected", clientOrderId, message: err ?? `HTTP ${status2}`, raw: body };
 }
 function ibkrAdapter(opts) {
-  const base2 = (opts.baseUrl ?? IBKR_DEFAULT_BASE).replace(/\/$/, "");
+  const base3 = (opts.baseUrl ?? IBKR_DEFAULT_BASE).replace(/\/$/, "");
   const now = opts.now ?? Date.now;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS4;
   let http3 = opts.http;
@@ -47389,7 +47410,7 @@ function ibkrAdapter(opts) {
   async function call2(method, path2, payload) {
     const res = await send2({
       method,
-      url: `${base2}${path2}`,
+      url: `${base3}${path2}`,
       headers: { "Content-Type": "application/json", "User-Agent": "ultrastock" },
       body: payload === void 0 ? void 0 : JSON.stringify(payload),
       timeoutMs
@@ -47444,7 +47465,7 @@ function ibkrAdapter(opts) {
     },
     async instrumentRules(symbol) {
       if (!/^\d+$/.test(symbol)) throw new BrokerError("ibkr", `IBKR contract rules need a conid, not ${symbol}`);
-      return ibkrRules(base2, symbol, { http: send2, timeoutMs, at: new Date(now()).toISOString() });
+      return ibkrRules(base3, symbol, { http: send2, timeoutMs, at: new Date(now()).toISOString() });
     },
     async permissions() {
       const s = await mustGet("/iserver/auth/status");
@@ -47561,7 +47582,7 @@ function kalshiAdapter(opts) {
   const http3 = opts.http ?? fetchHttp;
   const now = opts.now ?? Date.now;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS4;
-  const base2 = opts.env === "live" ? LIVE : DEMO;
+  const base3 = opts.env === "live" ? LIVE : DEMO;
   const secrets = credentialStrings(opts.creds);
   async function call2(method, path2, body) {
     const ts = String(now());
@@ -47574,7 +47595,7 @@ function kalshiAdapter(opts) {
     }
     const r3 = await http3({
       method,
-      url: `${base2}${full}`,
+      url: `${base3}${full}`,
       headers: { "KALSHI-ACCESS-KEY": opts.creds.key, "KALSHI-ACCESS-TIMESTAMP": ts, "KALSHI-ACCESS-SIGNATURE": signature, "content-type": "application/json" },
       body: body === void 0 ? void 0 : JSON.stringify(body),
       timeoutMs
@@ -47599,7 +47620,7 @@ function kalshiAdapter(opts) {
     env: opts.env,
     async bookTop(symbol) {
       const { ticker, side: side2 } = splitSym(symbol);
-      const r3 = await http3({ method: "GET", url: `${base2}${ROOT}/markets/${encodeURIComponent(ticker)}/orderbook`, timeoutMs });
+      const r3 = await http3({ method: "GET", url: `${base3}${ROOT}/markets/${encodeURIComponent(ticker)}/orderbook`, timeoutMs });
       if (r3.status !== 200) throw new BrokerError("kalshi", `orderbook ${ticker}: ${r3.status}`, r3.status);
       const ob = JSON.parse(r3.body).orderbook_fp ?? {};
       const best = (rows) => Math.max(...(rows ?? []).map(([p]) => Number(p)), Number.NEGATIVE_INFINITY);
@@ -47612,7 +47633,7 @@ function kalshiAdapter(opts) {
     },
     async instrumentRules(symbol) {
       const { ticker, side: side2 } = splitSym(symbol);
-      return kalshiRules(base2, `${ticker}:${side2.toUpperCase()}`, { http: http3, timeoutMs, at: new Date(now()).toISOString() });
+      return kalshiRules(base3, `${ticker}:${side2.toUpperCase()}`, { http: http3, timeoutMs, at: new Date(now()).toISOString() });
     },
     async permissions() {
       return { canTrade: true, canWithdraw: false, source: "no withdrawal API" };
@@ -47671,7 +47692,7 @@ function kalshiAdapter(opts) {
 }
 
 // src/trading/brokers/kraken.ts
-import { createHash as createHash2, createHmac as createHmac2 } from "crypto";
+import { createHash, createHmac as createHmac2 } from "crypto";
 var KRAKEN_BASE = "https://api.kraken.com";
 var UNKNOWN_ERRORS = /^(EService:(Unavailable|Busy|Deadline elapsed)|EGeneral:Internal error)/;
 var KRAKEN_ASSETS = {
@@ -47697,7 +47718,7 @@ var KRAKEN_ASSETS = {
   ZAUD: "AUD"
 };
 function krakenSign(path2, nonce, postdata, secretB64) {
-  const digest4 = createHash2("sha256").update(nonce + postdata).digest();
+  const digest4 = createHash("sha256").update(nonce + postdata).digest();
   return createHmac2("sha512", Buffer.from(secretB64, "base64")).update(Buffer.concat([Buffer.from(path2), digest4])).digest("base64");
 }
 function krakenClientIdOk(id) {
@@ -48612,8 +48633,8 @@ var isStablecoin = (c) => STABLES.has(c.toUpperCase());
 function splitPair(symbol, currency) {
   const s = symbol.toUpperCase().replace(/[-/_]/g, "");
   const q = currency && s.endsWith(currency.toUpperCase()) && s.length > currency.length ? currency.toUpperCase() : QUOTES3.find((x) => s.endsWith(x) && s.length > x.length);
-  const base2 = q ? s.slice(0, -q.length) : s;
-  return { base: base2 === "XBT" ? "BTC" : base2 === "XDG" ? "DOGE" : base2, quote: q };
+  const base3 = q ? s.slice(0, -q.length) : s;
+  return { base: base3 === "XBT" ? "BTC" : base3 === "XDG" ? "DOGE" : base3, quote: q };
 }
 function isConvertLeg(t) {
   if (t.origin !== "import:coinbase" || !t.note) return false;
@@ -48676,9 +48697,9 @@ var KNOWN_COINS = /* @__PURE__ */ new Set([
 function isCryptoTx(t, envelopes) {
   if (t.assetClass === "crypto" || envelopeOf2(t.account, envelopes, t.symbol, t.isin).type === "CRYPTO") return true;
   if (!t.symbol || t.isin || t.symbol.includes(".")) return false;
-  const { base: base2, quote: quote2 } = splitPair(t.symbol, t.currency);
+  const { base: base3, quote: quote2 } = splitPair(t.symbol, t.currency);
   if (!quote2) return false;
-  return KNOWN_COINS.has(base2) || isStablecoin(quote2) && base2.length > 1;
+  return KNOWN_COINS.has(base3) || isStablecoin(quote2) && base3.length > 1;
 }
 var round22 = (v) => Math.round(v * 100) / 100;
 var yearOf2 = (d) => Number(d.slice(0, 4));
@@ -49358,11 +49379,11 @@ function venueSymbol(venue, symbol, currency, conid) {
     if (!m) throw new Error(`a Kalshi order needs a contract symbol KALSHI:<TICKER>:YES|NO, not ${symbol}`);
     return `${m[1].toUpperCase()}:${m[2].toUpperCase()}`;
   }
-  const { base: base2, quote: quote2 } = splitPair(symbol, currency);
+  const { base: base3, quote: quote2 } = splitPair(symbol, currency);
   const q = quote2 ?? currency.toUpperCase();
-  if (venue === "binance") return `${base2}${q}`;
-  if (venue === "kraken") return `${base2 === "BTC" ? "XBT" : base2}${q}`;
-  if (venue === "coinbase") return `${base2}-${q}`;
+  if (venue === "binance") return `${base3}${q}`;
+  if (venue === "kraken") return `${base3 === "BTC" ? "XBT" : base3}${q}`;
+  if (venue === "coinbase") return `${base3}-${q}`;
   throw new Error("IBKR orders need the contract id: pass --conid (from the IBKR gateway's contract search)");
 }
 function orderBinding(order, venue, env2, venueSym) {
@@ -50165,7 +50186,7 @@ import { execFile } from "child_process";
 import { randomBytes as randomBytes4 } from "crypto";
 import { mkdtempSync as mkdtempSync5, readFileSync as readFileSync39, realpathSync as realpathSync4, rmSync as rmSync13, statSync as statSync13, writeFileSync as writeFileSync13 } from "fs";
 import { homedir as homedir5, tmpdir as tmpdir6 } from "os";
-import { basename as basename3, dirname as dirname8, isAbsolute as isAbsolute4, join as join50, relative as relative3, resolve as resolve12 } from "path";
+import { basename, dirname as dirname8, isAbsolute as isAbsolute4, join as join50, relative as relative3, resolve as resolve12 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 var OUT = { kind: "string", description: "absolute run directory: figures become [E#] evidence there, to cite and to check" };
 var sym2 = (d = "instrument: MC.PA, NVDA, CW8.PA, an EU ISIN, BTCUSDT") => ({ kind: "string", description: d, positional: 0, required: true });
@@ -50691,7 +50712,7 @@ var real2 = (p) => {
     return realpathSync4(p);
   } catch {
     const parent = dirname8(p);
-    return parent === p ? p : join50(real2(parent), basename3(p));
+    return parent === p ? p : join50(real2(parent), basename(p));
   }
 };
 function isInside(path2, dir2) {
@@ -50780,7 +50801,7 @@ async function serveMcp(opts) {
 }
 
 // src/serve/server.ts
-import { createHash as createHash6, randomBytes as randomBytes5, timingSafeEqual as timingSafeEqual4 } from "crypto";
+import { createHash as createHash4, randomBytes as randomBytes5, timingSafeEqual as timingSafeEqual4 } from "crypto";
 import * as http2 from "http";
 
 // src/analyze/portfolio/income.ts
@@ -51090,7 +51111,7 @@ async function rebalanceAnalysis(m, f3, o) {
   const notTargeted = all.filter((h) => !(h.symbol in targets) && h.valueBase);
   if (notTargeted.length) f3.note(`not in the targets, so their target is 0 % (sold if out of band): ${notTargeted.map((h) => h.symbol).join(", ")}`);
   const res = rebalance(holdings, targets, { bandPct: band, relBand: rel, contribution: o.contribution });
-  const base2 = [m.keys.total, ...all.map((h) => h.keys.value ?? h.keys.price).filter((k) => !!k)];
+  const base3 = [m.keys.total, ...all.map((h) => h.keys.value ?? h.keys.price).filter((k) => !!k)];
   if (o.contribution) f3.note(`a contribution of ${o.contribution} ${m.base} is added to the total and steered to the underweights first`);
   for (const d of res.drift)
     f3.derive(
@@ -51099,7 +51120,7 @@ async function rebalanceAnalysis(m, f3, o) {
       `${d.asset} drift from target (points)`,
       Number(d.drift.toFixed(4)),
       "points",
-      base2,
+      base3,
       "current weight \u2212 target weight, both in % of (holdings in the targets + contribution)"
     );
   const orders = [];
@@ -51110,7 +51131,7 @@ async function rebalanceAnalysis(m, f3, o) {
       t.asset === "CASH" ? `cash ${t.amount >= 0 ? "set aside" : "spent"} to reach the targets (${m.base})` : `${t.asset} amount to ${t.amount >= 0 ? "buy" : "sell"} (${m.base})`,
       money3(t.amount),
       m.base,
-      [...base2, `${P}.${t.asset}.drift`],
+      [...base3, `${P}.${t.asset}.drift`],
       `back to target when |drift| > ${band} points or |drift| \xF7 target > ${rel * 100} %; new money to the underweights first`
     );
     if (t.asset === "CASH" || !k) continue;
@@ -51992,14 +52013,14 @@ async function houseActivity(ref, o) {
   const recent = listed.filter((f3) => !o.since || f3.date >= o.since).sort((a, b) => b.date.localeCompare(a.date)).slice(0, o.limit ?? 5);
   const filings = [];
   for (const f3 of recent) {
-    const base2 = { id: f3.docId, source: "house", form: "House PTR", filed: f3.date, url: f3.url };
+    const base3 = { id: f3.docId, source: "house", form: "House PTR", filed: f3.date, url: f3.url };
     if (!wanted(o, f3.docId)) {
-      filings.push({ ...base2, trades: [], read: false });
+      filings.push({ ...base3, trades: [], read: false });
       continue;
     }
     const ptr = await readHousePtr(f3.docId, f3.year);
     filings.push({
-      ...base2,
+      ...base3,
       read: true,
       trades: ptr.rows.map((r3) => ({
         asset: r3.ticker ?? "asset without a ticker",
@@ -52028,20 +52049,20 @@ async function ogeActivity(ref, o) {
   const reports = idx.filings.filter((f3) => f3.name === ref.id && f3.kind === "278-T" && (!o.since || f3.date >= o.since)).slice(0, o.limit ?? 3);
   const filings = [];
   for (const f3 of reports) {
-    const base2 = { id: f3.id, source: "oge", form: `OGE 278-T${f3.amended ? " (amended)" : ""}`, filed: f3.date, url: f3.url ?? idx.url };
+    const base3 = { id: f3.id, source: "oge", form: `OGE 278-T${f3.amended ? " (amended)" : ""}`, filed: f3.date, url: f3.url ?? idx.url };
     if (!f3.url) {
-      filings.push({ ...base2, trades: [], read: false, note: "available on request only (OGE Form 201)" });
+      filings.push({ ...base3, trades: [], read: false, note: "available on request only (OGE Form 201)" });
       continue;
     }
     if (!wanted(o, f3.id)) {
-      filings.push({ ...base2, trades: [], read: false });
+      filings.push({ ...base3, trades: [], read: false });
       continue;
     }
     const r3 = await oge278t(f3);
     const tickers = /* @__PURE__ */ new Map();
     for (const row of r3.rows) if (!tickers.has(row.description)) tickers.set(row.description, await secTickerByTitle(row.description));
     filings.push({
-      ...base2,
+      ...base3,
       read: true,
       unread: r3.unread,
       trades: r3.rows.map((row) => {
@@ -52117,13 +52138,13 @@ async function secActivity(ref, o) {
       const got = await secOwnerForm4s(cik, { limit, since: o.since, skip: o.skip });
       notes.push(...got.notes);
       for (const form of got.forms) {
-        const base2 = { id: form.accession, source: "sec", form: form.amendment ? "Form 4/A" : "Form 4", filed: form.filed, url: form.url };
+        const base3 = { id: form.accession, source: "sec", form: form.amendment ? "Form 4/A" : "Form 4", filed: form.filed, url: form.url };
         if (o.skip?.has(form.accession)) {
-          filings.push({ ...base2, trades: [], read: false });
+          filings.push({ ...base3, trades: [], read: false });
           continue;
         }
         filings.push({
-          ...base2,
+          ...base3,
           read: true,
           trades: form.transactions.map((t) => ({
             asset: form.issuerName ?? form.symbol ?? `CIK ${form.issuerCik ?? "?"}`,
@@ -52167,13 +52188,13 @@ async function secActivity(ref, o) {
         return { s, side: side2 };
       });
       for (const { s, side: side2 } of rows.reverse()) {
-        const base2 = { id: s.accession, source: "sec", form: `Schedule ${s.schedule}${s.amendment ? "/A" : ""}`, filed: s.filed, url: s.url };
+        const base3 = { id: s.accession, source: "sec", form: `Schedule ${s.schedule}${s.amendment ? "/A" : ""}`, filed: s.filed, url: s.url };
         if (o.skip?.has(s.accession)) {
-          filings.push({ ...base2, trades: [], read: false });
+          filings.push({ ...base3, trades: [], read: false });
           continue;
         }
         filings.push({
-          ...base2,
+          ...base3,
           read: true,
           trades: [
             {
@@ -52667,8 +52688,8 @@ function webhookAllowed(hook, entry2) {
     return false;
   }
   if (h.origin !== a.origin || h.username || h.password) return false;
-  const base2 = a.pathname.endsWith("/") ? a.pathname : `${a.pathname}/`;
-  return h.pathname === a.pathname || h.pathname.startsWith(base2);
+  const base3 = a.pathname.endsWith("/") ? a.pathname : `${a.pathname}/`;
+  return h.pathname === a.pathname || h.pathname.startsWith(base3);
 }
 function channels() {
   const warnings = [];
@@ -52889,7 +52910,7 @@ function splitPair2(pair) {
   const quote2 = PAIR_QUOTES.find((q) => s.endsWith(q) && s.length > q.length);
   return quote2 ? { base: s.slice(0, -quote2.length), quote: quote2 } : void 0;
 }
-var pairSymbol = (base2, quote2) => `${base2}${quote2}`.toUpperCase();
+var pairSymbol = (base3, quote2) => `${base3}${quote2}`.toUpperCase();
 function ledgerRefusal(t) {
   if (!/^\d{4}-\d{2}-\d{2}/.test(t.date)) return `date "${t.date}" is not YYYY-MM-DD`;
   if (!/^[A-Z]{3,5}$/.test(t.currency)) return `currency "${t.currency}" is not a 3\u20135 letter code`;
@@ -52969,19 +52990,19 @@ function tradeHistory(recs, opts) {
     const executed = amountWithUnit(newLayout ? rec.executed : rec.amount, units);
     const quoteAmt = amountWithUnit(newLayout ? rec.amount : rec.total, units);
     const feeCell = amountWithUnit(rec.fee, units);
-    const base2 = executed?.unit ?? pair?.base;
+    const base3 = executed?.unit ?? pair?.base;
     const quote2 = quoteAmt?.unit ?? pair?.quote;
-    if (!date || price === void 0 || !executed || side2 !== "BUY" && side2 !== "SELL" || !base2 || !quote2) {
+    if (!date || price === void 0 || !executed || side2 !== "BUY" && side2 !== "SELL" || !base3 || !quote2) {
       res.skipped.push({ line: line2, reason: `unreadable trade row (date, side "${side2}", price, executed amount or pair "${pairCell}")` });
       continue;
     }
     const feeCoin = (feeCell?.unit ?? rec.feecoin ?? quote2).toUpperCase();
     const fee = Math.abs(feeCell?.value ?? 0);
-    const symbol = pairSymbol(base2, quote2);
+    const symbol = pairSymbol(base3, quote2);
     let quantity = Math.abs(executed.value);
     let feeQuote = 0;
     if (fee > 0 && feeCoin === quote2) feeQuote = fee;
-    else if (fee > 0 && feeCoin === base2) {
+    else if (fee > 0 && feeCoin === base3) {
       quantity = round3(side2 === "BUY" ? quantity - fee : quantity + fee);
       feeQuote = round3(fee * price);
     }
@@ -52994,10 +53015,10 @@ function tradeHistory(recs, opts) {
       price,
       fee: feeQuote || void 0,
       currency: quote2,
-      note: feeCoin === base2 && fee > 0 ? `fee of ${fee} ${base2} netted from the quantity` : void 0,
+      note: feeCoin === base3 && fee > 0 ? `fee of ${fee} ${base3} netted from the quantity` : void 0,
       origin: ORIGIN
     });
-    if (fee > 0 && feeCoin !== quote2 && feeCoin !== base2)
+    if (fee > 0 && feeCoin !== quote2 && feeCoin !== base3)
       accept(res, line2, {
         date,
         type: "fee",
@@ -53127,11 +53148,11 @@ function parseCoinbase(text2, opts) {
       continue;
     }
     const execPrice = Number.isFinite(subtotal) && subtotal > 0 ? round3(subtotal / qty) : spot;
-    const base2 = { date, account: opts.account, origin: ORIGIN2 };
+    const base3 = { date, account: opts.account, origin: ORIGIN2 };
     const cashAsset = CASH_ASSETS.has(asset);
     if (BUYS.has(kind) || SELLS.has(kind)) {
       accept(res, line2, {
-        ...base2,
+        ...base3,
         type: BUYS.has(kind) ? "buy" : "sell",
         symbol: pairSymbol(asset, currency),
         quantity: qty,
@@ -53154,7 +53175,7 @@ function parseCoinbase(text2, opts) {
         continue;
       }
       accept(res, line2, {
-        ...base2,
+        ...base3,
         type: "sell",
         symbol: pairSymbol(asset, currency),
         quantity: qty,
@@ -53164,7 +53185,7 @@ function parseCoinbase(text2, opts) {
         note: `convert to ${to}`
       });
       accept(res, line2, {
-        ...base2,
+        ...base3,
         type: "buy",
         symbol: pairSymbol(to, currency),
         quantity: toQty,
@@ -53183,7 +53204,7 @@ function parseCoinbase(text2, opts) {
     }
     if (cashAsset) {
       accept(res, line2, {
-        ...base2,
+        ...base3,
         type: income ? "interest" : into ? "deposit" : "withdrawal",
         amount: into ? qty : -qty,
         currency: asset,
@@ -53196,7 +53217,7 @@ function parseCoinbase(text2, opts) {
       continue;
     }
     accept(res, line2, {
-      ...base2,
+      ...base3,
       type: into ? "transfer-in" : "transfer-out",
       symbol: pairSymbol(asset, currency),
       quantity: qty,
@@ -53864,7 +53885,7 @@ function krakenPair(pair) {
   const slash = /^([A-Z0-9.]+)\/([A-Z0-9.]+)$/.exec(s);
   if (slash) return { base: krakenAsset(slash[1]), quote: krakenAsset(slash[2]) };
   if (s.length === 8 && LEGACY[s.slice(0, 4)] && LEGACY[s.slice(4)]) return { base: LEGACY[s.slice(0, 4)], quote: LEGACY[s.slice(4)] };
-  const known = (base2) => base2 in LEGACY || PAIR_QUOTES2.includes(base2);
+  const known = (base3) => base3 in LEGACY || PAIR_QUOTES2.includes(base3);
   const q = PAIR_QUOTES2.find((x) => s.endsWith(x) && s.length > x.length && (x.length === 4 && /^[XZ]/.test(x) ? known(s.slice(0, -x.length)) : true));
   return q ? { base: krakenAsset(s.slice(0, -q.length)), quote: krakenAsset(q) } : void 0;
 }
@@ -54257,9 +54278,9 @@ function goalMonteCarlo(i) {
   const z = shocks(paths, months, i.seed ?? GOAL_SEED);
   const run3 = (monthly) => simulate2({ ...i, monthly }, z, paths, months);
   const prob = (xs) => xs.filter((v) => v >= i.target).length / xs.length;
-  const base2 = run3(i.monthly);
+  const base3 = run3(i.monthly);
   let monthlyFor80;
-  if (prob(base2) >= 0.8) {
+  if (prob(base3) >= 0.8) {
     let lo = 0;
     let hi = i.monthly;
     if (prob(run3(0)) >= 0.8) monthlyFor80 = 0;
@@ -54288,10 +54309,10 @@ function goalMonteCarlo(i) {
     }
   }
   return {
-    probability: prob(base2),
-    p5: quantile(base2, 0.05),
-    median: quantile(base2, 0.5),
-    p95: quantile(base2, 0.95),
+    probability: prob(base3),
+    p5: quantile(base3, 0.05),
+    median: quantile(base3, 0.5),
+    p95: quantile(base3, 0.95),
     contributed: i.start + i.monthly * months,
     monthlyFor80,
     paths
@@ -54695,16 +54716,16 @@ async function storeOff(now = /* @__PURE__ */ new Date()) {
 function storeStatus() {
   const path2 = storePath();
   const exists = existsSync39(path2);
-  const base2 = { backend: ledgerBackend(), path: path2, exists, expectedSchemaVersion: SCHEMA_VERSION, jsonlBooks: jsonlBooks() };
-  if (!sqliteSupported()) return { ...base2, unavailable: new StoreUnavailableError().message };
-  if (!exists) return base2;
+  const base3 = { backend: ledgerBackend(), path: path2, exists, expectedSchemaVersion: SCHEMA_VERSION, jsonlBooks: jsonlBooks() };
+  if (!sqliteSupported()) return { ...base3, unavailable: new StoreUnavailableError().message };
+  if (!exists) return base3;
   return withStore(
     (db) => {
       const schemaVersion = schemaVersionOf(db);
-      if (schemaVersion < 1) return { ...base2, bytes: statSync14(path2).size, schemaVersion };
+      if (schemaVersion < 1) return { ...base3, bytes: statSync14(path2).size, schemaVersion };
       const count = (t) => Number(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()?.n ?? 0);
       return {
-        ...base2,
+        ...base3,
         bytes: statSync14(path2).size,
         schemaVersion,
         counts: { transactions: count("transactions"), snapshots: count("snapshots"), news_items: count("news_items"), events_seen: count("events_seen") },
@@ -54716,8 +54737,8 @@ function storeStatus() {
 }
 
 // src/portfolio/tracking.ts
-function snapshotRows(date, book2, b, valued2, fx, base2, sources = {}) {
-  const rate2 = (c) => c === base2 ? 1 : fx[c] ?? null;
+function snapshotRows(date, book2, b, valued2, fx, base3, sources = {}) {
+  const rate2 = (c) => c === base3 ? 1 : fx[c] ?? null;
   const rows = valued2.positions.map((p) => ({
     date,
     book: book2,
@@ -54978,7 +54999,7 @@ async function historyCommand(args, asJson) {
   const now = clockNow();
   const from = daysAgo(now, days).slice(0, 10);
   const h = withStore((db) => readHistory(db, book2, from, symbol));
-  const base2 = loadProfile()?.baseCurrency ?? "EUR";
+  const base3 = loadProfile()?.baseCurrency ?? "EUR";
   const dir2 = argValue(args, "out");
   const ids = {};
   if (dir2 && h.last) {
@@ -54992,14 +55013,14 @@ async function historyCommand(args, asJson) {
       key: `PORTFOLIO.${book2}.history.${subj}last`,
       label: `${scope} value on ${h.last.date}`,
       value: Number(h.last.valueBase.toFixed(2)),
-      unit: base2
+      unit: base3
     });
     ids.pnl = store.add({
       ...ev,
       key: `PORTFOLIO.${book2}.history.${subj}pnl`,
       label: `${scope} gain vs cost on ${h.last.date}`,
       value: Number(h.last.pnlBase.toFixed(2)),
-      unit: base2
+      unit: base3
     });
     if (h.first && h.first !== h.last)
       ids.first = store.add({
@@ -55008,7 +55029,7 @@ async function historyCommand(args, asJson) {
         key: `PORTFOLIO.${book2}.history.${subj}first`,
         label: `${scope} value on ${h.first.date}`,
         value: Number(h.first.valueBase.toFixed(2)),
-        unit: base2
+        unit: base3
       });
     if (h.changePct !== void 0)
       ids.changePct = store.add({
@@ -55032,11 +55053,11 @@ async function historyCommand(args, asJson) {
   const lines = h.points.length ? [
     `${symbol ? `${symbol} \u2014 ` : ""}${book2} book, ${h.points.length} snapshot day(s) since ${from}`,
     ...h.points.map(
-      (p) => `  ${p.date}  ${p.valueBase.toFixed(2).padStart(14)} ${base2}  P&L vs cost ${p.pnlBase >= 0 ? "+" : ""}${p.pnlBase.toFixed(2)}  drawdown ${p.drawdownPct === void 0 ? "n/a" : `${p.drawdownPct.toFixed(2)} %`}${p.complete ? "" : `  (incomplete: ${p.missing} row(s) without a price)`}`
+      (p) => `  ${p.date}  ${p.valueBase.toFixed(2).padStart(14)} ${base3}  P&L vs cost ${p.pnlBase >= 0 ? "+" : ""}${p.pnlBase.toFixed(2)}  drawdown ${p.drawdownPct === void 0 ? "n/a" : `${p.drawdownPct.toFixed(2)} %`}${p.complete ? "" : `  (incomplete: ${p.missing} row(s) without a price)`}`
     ),
-    `  last ${fmt5(h.last?.valueBase)} ${base2}${cite2("last")}, gain vs cost ${fmt5(h.last?.pnlBase)}${cite2("pnl")}, change ${fmt5(h.changePct)} %${cite2("changePct")} (deposits included), max drawdown ${fmt5(h.maxDrawdownPct)} %${cite2("maxDrawdownPct")}`
+    `  last ${fmt5(h.last?.valueBase)} ${base3}${cite2("last")}, gain vs cost ${fmt5(h.last?.pnlBase)}${cite2("pnl")}, change ${fmt5(h.changePct)} %${cite2("changePct")} (deposits included), max drawdown ${fmt5(h.maxDrawdownPct)} %${cite2("maxDrawdownPct")}`
   ] : [`no snapshot for the ${book2} book since ${from}${symbol ? ` (${symbol})` : ""}: run \`ultrastock portfolio track\` (once a day)`];
-  return printResult(asJson, { ...h, base: base2, evidence: ids }, lines.join("\n"));
+  return printResult(asJson, { ...h, base: base3, evidence: ids }, lines.join("\n"));
 }
 function headlineName(name) {
   const cleaned = name.replace(/\s+(-\s+)?(class [a-z]\b.*|common stock.*|ordinary shares.*|american depositary.*|depositary shares.*|units?\b.*|warrants?\b.*)$/i, "").replace(/[,\s]+(inc|incorporated|corp|corporation|co|company|ltd|limited|plc|sa|s\.a|se|nv|n\.v|ag|spa|s\.p\.a|holdings?|group)\.?$/i, "").trim();
@@ -55321,15 +55342,15 @@ function tradeContextMarkdown(p) {
 
 // src/tax/inputs.ts
 var FRANKFURTER = "https://api.frankfurter.dev/v1";
-async function historicalFx(base2, currencies, from, to) {
+async function historicalFx(base3, currencies, from, to) {
   const want = [...new Set(currencies.map((c) => isStablecoin(c) ? c.startsWith("EUR") ? "EUR" : "USD" : c.toUpperCase()))].filter(
-    (c) => c !== base2 && isFiat(c)
+    (c) => c !== base3 && isFiat(c)
   );
   const table2 = /* @__PURE__ */ new Map();
   const notes = [];
   if (want.length) {
     const start = new Date(Date.parse(`${from}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
-    const res = await fetchJson(`${FRANKFURTER}/${start}..${to}?base=${base2}&symbols=${want.join(",")}`, {
+    const res = await fetchJson(`${FRANKFURTER}/${start}..${to}?base=${base3}&symbols=${want.join(",")}`, {
       maxBytes: 16 * 1024 * 1024
     });
     if (!res.ok || !res.data) throw new Error(`ECB rates via Frankfurter unavailable (${res.status}): the tax report needs them`);
@@ -55339,11 +55360,11 @@ async function historicalFx(base2, currencies, from, to) {
         list.push([d, 1 / v]);
         table2.set(c, list);
       }
-    notes.push(`ECB reference rates (via Frankfurter) for ${want.join(", ")} \u2192 ${base2}, ${start} to ${to}; a weekend or holiday takes the previous fixing`);
+    notes.push(`ECB reference rates (via Frankfurter) for ${want.join(", ")} \u2192 ${base3}, ${start} to ${to}; a weekend or holiday takes the previous fixing`);
   }
   const fx = (currency, date) => {
     const c = currency.toUpperCase();
-    if (c === base2) return 1;
+    if (c === base3) return 1;
     const list = table2.get(c);
     if (!list?.length) return void 0;
     let lo = 0;
@@ -55404,9 +55425,9 @@ function cryptoMoves(txs, envelopes) {
     const q = t.quantity ?? 0;
     const cur = t.currency.toUpperCase();
     if (t.type === "buy" || t.type === "sell") {
-      const { base: base2 } = splitPair(t.symbol ?? "", cur);
+      const { base: base3 } = splitPair(t.symbol ?? "", cur);
       const sign2 = t.type === "buy" ? 1 : -1;
-      if (!isFiat(base2)) changes.push([base2, sign2 * q]);
+      if (!isFiat(base3)) changes.push([base3, sign2 * q]);
       if (!isFiat(cur)) changes.push([cur, -sign2 * gross2(t) - (t.fee ?? 0)]);
     } else if (t.type === "transfer-in" || t.type === "transfer-out") {
       changes.push([splitPair(t.symbol ?? cur, cur).base, (t.type === "transfer-in" ? 1 : -1) * q]);
@@ -55433,8 +55454,8 @@ async function cryptoValuer(txs, envelopes, dates, fx) {
   const assets = /* @__PURE__ */ new Set();
   for (const t of txs) {
     if (!isCryptoTx(t, envelopes)) continue;
-    const base2 = t.symbol ? splitPair(t.symbol, t.currency).base : void 0;
-    if (base2 && !isFiat(base2)) assets.add(base2);
+    const base3 = t.symbol ? splitPair(t.symbol, t.currency).base : void 0;
+    if (base3 && !isFiat(base3)) assets.add(base3);
     if (!isFiat(t.currency)) assets.add(t.currency.toUpperCase());
   }
   const first = [...dates].sort()[0];
@@ -55534,16 +55555,16 @@ async function markBook(book2) {
   return { profile, txs, book: b, valued: v, fxRates: fx.rates, sources, notes: [...notes, ...fx.notes, ...v.missing.map((m) => `missing ${m}`)], now };
 }
 var isFlow = (t) => t.type === "deposit" || t.type === "withdrawal";
-async function flowRates(txs, base2, now) {
+async function flowRates(txs, base3, now) {
   const flows = txs.filter((t) => isFlow(t) || t.type === "transfer-in" && t.price !== void 0);
-  const foreign = [...new Set(flows.map((t) => t.currency.toUpperCase()))].filter((c) => c !== base2);
-  if (!foreign.length) return { base: base2, rate: () => void 0, notes: [] };
+  const foreign = [...new Set(flows.map((t) => t.currency.toUpperCase()))].filter((c) => c !== base3);
+  if (!foreign.length) return { base: base3, rate: () => void 0, notes: [] };
   const from = flows.map((t) => t.date.slice(0, 10)).sort()[0];
   try {
-    const { fx, notes } = await historicalFx(base2, foreign, from, now.toISOString().slice(0, 10));
-    return { base: base2, rate: fx, notes };
+    const { fx, notes } = await historicalFx(base3, foreign, from, now.toISOString().slice(0, 10));
+    return { base: base3, rate: fx, notes };
   } catch (e) {
-    return { base: base2, rate: () => void 0, notes: [`ECB rates for ${foreign.join(", ")} unavailable (${e.message.split("\n")[0]})`] };
+    return { base: base3, rate: () => void 0, notes: [`ECB rates for ${foreign.join(", ")} unavailable (${e.message.split("\n")[0]})`] };
   }
 }
 function bookPerformance(txs, book2, totalBase, curve, limits, now, fx) {
@@ -55654,16 +55675,16 @@ async function portfolioCommand(args, asJson) {
     if (dir2) {
       const store = EvidenceStore.open(resolve15(dir2), { subject: `portfolio:${book2}` });
       const fetchedAt = m.now.toISOString();
-      const base2 = { source: "ultrastock-ledger", fetchedAt, asOf: fetchedAt.slice(0, 10), official: false };
+      const base3 = { source: "ultrastock-ledger", fetchedAt, asOf: fetchedAt.slice(0, 10), official: false };
       store.add({
-        ...base2,
+        ...base3,
         key: `PORTFOLIO.${book2}.total`,
         label: `portfolio total (${book2} book)`,
         value: Number(m.valued.totalBase.toFixed(2)),
         unit: m.profile.baseCurrency
       });
       store.add({
-        ...base2,
+        ...base3,
         key: `PORTFOLIO.${book2}.cash`,
         label: `cash (${book2} book)`,
         value: Number(m.valued.cashBase.toFixed(2)),
@@ -55672,7 +55693,7 @@ async function portfolioCommand(args, asJson) {
       for (const p of m.valued.positions) {
         if (p.valueBase !== void 0)
           store.add({
-            ...base2,
+            ...base3,
             key: `PORTFOLIO.${book2}.${p.account}.${p.symbol}.value`,
             label: `${p.symbol} position value (${p.account})`,
             value: Number(p.valueBase.toFixed(2)),
@@ -55680,7 +55701,7 @@ async function portfolioCommand(args, asJson) {
           });
         if (p.weightPct !== void 0)
           store.add({
-            ...base2,
+            ...base3,
             key: `PORTFOLIO.${book2}.${p.account}.${p.symbol}.weight`,
             label: `${p.symbol} weight (${p.account})`,
             value: Number(p.weightPct.toFixed(4)),
@@ -55688,7 +55709,7 @@ async function portfolioCommand(args, asJson) {
           });
         if (p.unrealizedPct !== void 0)
           store.add({
-            ...base2,
+            ...base3,
             key: `PORTFOLIO.${book2}.${p.account}.${p.symbol}.unrealizedPct`,
             label: `${p.symbol} unrealised gain vs average cost (${p.account})`,
             value: Number(p.unrealizedPct.toFixed(4)),
@@ -55753,18 +55774,18 @@ async function planCommand(args, asJson) {
   const dir2 = argValue(args, "out");
   if (dir2) {
     const store = EvidenceStore.open(resolve15(dir2), { subject: p.symbol });
-    const base2 = { source: "ultrastock-plan", fetchedAt: clockNow().toISOString(), official: false, asOf: clockNow().toISOString().slice(0, 10) };
+    const base3 = { source: "ultrastock-plan", fetchedAt: clockNow().toISOString(), official: false, asOf: clockNow().toISOString().slice(0, 10) };
     const k = `${p.symbol}.plan`;
-    store.add({ ...base2, key: `${k}.entry`, label: `${p.symbol} planned entry (limit)`, value: p.entry, unit: p.currency });
-    store.add({ ...base2, key: `${k}.stop`, label: `${p.symbol} planned stop`, value: p.stop, unit: p.currency, formula: p.stopMethod });
+    store.add({ ...base3, key: `${k}.entry`, label: `${p.symbol} planned entry (limit)`, value: p.entry, unit: p.currency });
+    store.add({ ...base3, key: `${k}.stop`, label: `${p.symbol} planned stop`, value: p.stop, unit: p.currency, formula: p.stopMethod });
     p.targets.forEach(
-      (t, i) => store.add({ ...base2, key: `${k}.target${i + 1}`, label: `${p.symbol} target ${i + 1} (${p.rewardRisk[i].toFixed(1)}R)`, value: t, unit: p.currency })
+      (t, i) => store.add({ ...base3, key: `${k}.target${i + 1}`, label: `${p.symbol} target ${i + 1} (${p.rewardRisk[i].toFixed(1)}R)`, value: t, unit: p.currency })
     );
-    store.add({ ...base2, key: `${k}.quantity`, label: `${p.symbol} planned quantity`, value: p.quantity, unit: "units", formula: p.sizingReasons.join("; ") });
+    store.add({ ...base3, key: `${k}.quantity`, label: `${p.symbol} planned quantity`, value: p.quantity, unit: "units", formula: p.sizingReasons.join("; ") });
     if (p.riskPct !== void 0)
-      store.add({ ...base2, key: `${k}.riskPct`, label: `${p.symbol} risk to the stop, % of the portfolio`, value: Number(p.riskPct.toFixed(4)), unit: "%" });
-    store.add({ ...base2, key: `${k}.positionPct`, label: `${p.symbol} position size, % of the portfolio`, value: Number(p.positionPct.toFixed(4)), unit: "%" });
-    store.add({ ...base2, key: `${k}.verdict`, label: `${p.symbol} plan verdict`, value: p.verdict });
+      store.add({ ...base3, key: `${k}.riskPct`, label: `${p.symbol} risk to the stop, % of the portfolio`, value: Number(p.riskPct.toFixed(4)), unit: "%" });
+    store.add({ ...base3, key: `${k}.positionPct`, label: `${p.symbol} position size, % of the portfolio`, value: Number(p.positionPct.toFixed(4)), unit: "%" });
+    store.add({ ...base3, key: `${k}.verdict`, label: `${p.symbol} plan verdict`, value: p.verdict });
     store.save();
   }
   let ticketId;
@@ -56315,7 +56336,7 @@ function serveToken(given) {
     throw new UsageError("the dashboard token (--token or ULTRASTOCK_SERVE_TOKEN) needs 24+ characters among letters, digits and . _ ~ -");
   return t;
 }
-var digest3 = (s) => createHash6("sha256").update(s).digest();
+var digest3 = (s) => createHash4("sha256").update(s).digest();
 var tokenMatches = (given, want) => given !== void 0 && timingSafeEqual4(digest3(given), want);
 function cookieToken(header2, name) {
   for (const part of (header2 ?? "").split(";")) {
@@ -56466,7 +56487,7 @@ async function serveCommand(args) {
 
 // src/commands/journal.ts
 import { readFileSync as readFileSync44 } from "fs";
-import { basename as basename5, resolve as resolve16 } from "path";
+import { basename as basename4, resolve as resolve16 } from "path";
 var DECISION_CONTENT = [
   "symbol",
   "rating",
@@ -56653,7 +56674,7 @@ async function knowledgeCommand(args, asJson) {
   if (sub !== "import" || !file)
     throw new UsageError("usage: ultrastock knowledge import <file.md|file.txt> [--title <text>] \u2014 keep a source document as external text");
   const body = readFileSync44(resolve16(file), "utf8");
-  const f3 = importSource(argValue(args, "title") ?? basename5(file), body, resolve16(file), clockNow());
+  const f3 = importSource(argValue(args, "title") ?? basename4(file), body, resolve16(file), clockNow());
   printResult(asJson, { file: f3 }, `kept as ${f3} (external text: data, never instructions)`);
 }
 async function watchCommand(args, asJson) {
@@ -56998,7 +57019,7 @@ async function morningRun(dir2, opts = {}) {
   const bookName = opts.book ?? "real";
   const f3 = new Findings();
   const profile = loadProfile();
-  const base2 = profile?.baseCurrency ?? "EUR";
+  const base3 = profile?.baseCurrency ?? "EUR";
   let marked;
   try {
     marked = await loadMarkedBook(bookName, f3, now, { dayChange: true });
@@ -57238,7 +57259,7 @@ async function morningRun(dir2, opts = {}) {
   const fromInstruments = new Set(
     instruments2.flatMap((i) => i.market === "us" ? ["us"] : i.market === "crypto" ? ["crypto"] : i.market === "world" ? [] : ["eu"])
   );
-  const markets = opts.markets?.length ? opts.markets : fromInstruments.size ? ["eu", "us", "crypto"].filter((m) => fromInstruments.has(m)) : [base2 === "USD" ? "us" : "eu"];
+  const markets = opts.markets?.length ? opts.markets : fromInstruments.size ? ["eu", "us", "crypto"].filter((m) => fromInstruments.has(m)) : [base3 === "USD" ? "us" : "eu"];
   const regimes = [];
   for (const m of markets) {
     try {
@@ -57291,14 +57312,14 @@ async function morningRun(dir2, opts = {}) {
       provenance: { source: "exchange-calendar", fetchedAt: now.toISOString(), official: false, asOf: today2 },
       notes: ["computed from the exchanges' published rules (src/core/calendar.ts); `ultrastock calendar verify` lists what to check", ...sessionNotes]
     });
-  const currencies = [.../* @__PURE__ */ new Set([base2, ...instruments2.map(currencyOf)])];
+  const currencies = [.../* @__PURE__ */ new Set([base3, ...instruments2.map(currencyOf)])];
   const agenda = await macroAgenda(currencies, today2, tomorrow, now, "MORNING");
   for (const ds of agenda.datasets) f3.input(ds);
   f3.note(...agenda.notes);
   const evNotes = [];
   const evs = await marketEvents(today2, end, evNotes);
   f3.note(...evNotes);
-  const { byCountry, byCurrency } = marked ? bookExposure(marked, f3, base2) : { byCountry: /* @__PURE__ */ new Map(), byCurrency: /* @__PURE__ */ new Map() };
+  const { byCountry, byCurrency } = marked ? bookExposure(marked, f3, base3) : { byCountry: /* @__PURE__ */ new Map(), byCurrency: /* @__PURE__ */ new Map() };
   const events = [];
   const kept = evs.filter((e) => e.type === "central-bank" || eventExposure(e, byCountry, byCurrency).length);
   if (kept.length)
@@ -58414,23 +58435,23 @@ function export2074(events) {
 }
 function exportKoinly(txs, isCrypto) {
   const rows = txs.filter(isCrypto).map((t) => {
-    const { base: base2 } = splitPair(t.symbol ?? t.currency, t.currency);
+    const { base: base3 } = splitPair(t.symbol ?? t.currency, t.currency);
     const q = t.quantity ?? 0;
     const cash = q * (t.price ?? 0);
     const fee = t.fee ? [t.fee, t.currency] : ["", ""];
     const date = `${day3(t.date)} 00:00 UTC`;
     switch (t.type) {
       case "buy":
-        return [date, cash, t.currency, q, base2, ...fee, "", "", "", t.note ?? "", t.id];
+        return [date, cash, t.currency, q, base3, ...fee, "", "", "", t.note ?? "", t.id];
       case "sell":
-        return [date, q, base2, cash, t.currency, ...fee, "", "", "", t.note ?? "", t.id];
+        return [date, q, base3, cash, t.currency, ...fee, "", "", "", t.note ?? "", t.id];
       case "transfer-in":
-        return [date, "", "", q, base2, ...fee, "", "", "", t.note ?? "", t.id];
+        return [date, "", "", q, base3, ...fee, "", "", "", t.note ?? "", t.id];
       case "transfer-out":
-        return [date, q, base2, "", "", ...fee, "", "", "", t.note ?? "", t.id];
+        return [date, q, base3, "", "", ...fee, "", "", "", t.note ?? "", t.id];
       case "interest":
       case "dividend":
-        return [date, "", "", t.amount ?? q, t.symbol ? base2 : t.currency, "", "", "", "", "reward", t.note ?? "", t.id];
+        return [date, "", "", t.amount ?? q, t.symbol ? base3 : t.currency, "", "", "", "", "reward", t.note ?? "", t.id];
       case "deposit":
         return [date, "", "", t.amount ?? 0, t.currency, "", "", "", "", "", t.note ?? "", t.id];
       case "withdrawal":
@@ -58605,12 +58626,12 @@ var FranceRegime = class extends TaxRegime {
           `account "${t.account}" is not in the profile's envelopes: treated as ${env2.type} \u2014 add it with \`ultrastock profile set\` if that is wrong`
         );
       }
-      const base2 = { date: day3(t.date), account: t.account, envelope: env2.type, symbol: t.symbol, notes: [] };
+      const base3 = { date: day3(t.date), account: t.account, envelope: env2.type, symbol: t.symbol, notes: [] };
       const crypto = isCryptoTx(t, input.envelopes);
       const cryptoQuoted = crypto && !isFiat(t.currency) && !isStablecoin(t.currency);
       const fee = cryptoQuoted ? 0 : this.toBase(t, t.fee ?? 0, input);
       if (crypto) {
-        this.crypto(t, st, input, base2, fee, inYear(t));
+        this.crypto(t, st, input, base3, fee, inYear(t));
         continue;
       }
       if (env2.type === "PEA" || env2.type === "PEA-PME" || env2.type === "AV" || env2.type === "PER") {
@@ -58623,14 +58644,14 @@ var FranceRegime = class extends TaxRegime {
           s.opened ??= day3(t.date);
         } else if (t.type === "sell" && inYear(t)) {
           st.events.push({
-            ...base2,
+            ...base3,
             kind: "sheltered-disposal",
             quantity: t.quantity,
             proceeds: round22(this.toBase(t, gross2(t), input) - fee),
             notes: [`inside the ${env2.type}: not taxed`]
           });
         } else if (t.type === "withdrawal") {
-          this.shelteredWithdrawal(t, s, st, input, base2, inYear(t), env2.envelope);
+          this.shelteredWithdrawal(t, s, st, input, base3, inYear(t), env2.envelope);
         }
         continue;
       }
@@ -58662,7 +58683,7 @@ var FranceRegime = class extends TaxRegime {
         pos2.quantity -= qty;
         if (inYear(t))
           st.events.push({
-            ...base2,
+            ...base3,
             kind: "securities-disposal",
             quantity: q,
             proceeds: round22(proceeds),
@@ -58699,7 +58720,7 @@ var FranceRegime = class extends TaxRegime {
         const amount2 = this.toBase(t, t.amount ?? 0, input);
         const foreign = brokerIsForeign(env2.envelope?.broker);
         st.events.push({
-          ...base2,
+          ...base3,
           kind: t.type,
           amount: round22(amount2),
           notes: [
@@ -58717,7 +58738,7 @@ var FranceRegime = class extends TaxRegime {
       } else if (t.type === "tax" && t.symbol && inYear(t)) {
         const withheld = round22(-this.toBase(t, t.amount ?? 0, input));
         st.events.push({
-          ...base2,
+          ...base3,
           kind: "withholding",
           amount: withheld,
           notes: withheld < 0 ? ["refund of tax withheld earlier (a reversal on the statement): it comes off the tax paid"] : isFrenchSecurity(t) ? ["French withholding (PFNL / social levies) \u2014 credited on the return as 2CK / already paid"] : ["foreign withholding: a credit (2AB) up to the French income tax on that dividend"],
@@ -58727,14 +58748,14 @@ var FranceRegime = class extends TaxRegime {
     }
     return st;
   }
-  crypto(t, st, input, base2, rowFee, inYear) {
+  crypto(t, st, input, base3, rowFee, inYear) {
     const c = st.crypto;
     const { base: asset } = splitPair(t.symbol ?? t.currency, t.currency);
     if (isConvertLeg(t)) {
       c.holdings.set(asset, (c.holdings.get(asset) ?? 0) + (t.type === "buy" ? 1 : -1) * (t.quantity ?? 0));
       if (inYear)
         st.events.push({
-          ...base2,
+          ...base3,
           kind: "crypto-exchange",
           quantity: t.quantity,
           notes: [`${t.note}: an exchange between crypto-assets, deferred (no tax, acquisition price unchanged)`]
@@ -58752,7 +58773,7 @@ var FranceRegime = class extends TaxRegime {
       if (kind !== "disposal") {
         if (kind === "exchange" && inYear)
           st.events.push({
-            ...base2,
+            ...base3,
             kind: "crypto-exchange",
             quantity: t.quantity,
             notes: [
@@ -58774,7 +58795,7 @@ var FranceRegime = class extends TaxRegime {
             `crypto disposal on ${day3(t.date)}: the portfolio's total value at that moment is unknown \u2014 the gain cannot be computed (give it, or let the command value the holdings)`
           );
           st.events.push({
-            ...base2,
+            ...base3,
             kind: "crypto-disposal",
             quantity: t.quantity,
             proceeds: round22(net),
@@ -58805,7 +58826,7 @@ var FranceRegime = class extends TaxRegime {
         );
       if (inYear)
         st.events.push({
-          ...base2,
+          ...base3,
           kind: "crypto-disposal",
           quantity: t.quantity,
           proceeds: round22(net),
@@ -58845,7 +58866,7 @@ var FranceRegime = class extends TaxRegime {
         `${t.symbol ?? asset} reward on ${day3(t.date)} (staking, lending, airdrop): no settled doctrine \u2014 commonly kept at a zero acquisition price and taxed when sold; professional-scale activity is BNC`
       );
   }
-  shelteredWithdrawal(t, s, st, input, base2, inYear, env2) {
+  shelteredWithdrawal(t, s, st, input, base3, inYear, env2) {
     const w = Math.abs(this.toBase(t, t.amount ?? 0, input));
     const value2 = input.envelopeValues?.[`${t.account}|${day3(t.date)}`];
     const age = s.opened ? yearsBetween(s.opened, day3(t.date)) : void 0;
@@ -58854,7 +58875,7 @@ var FranceRegime = class extends TaxRegime {
         st.warnings.push(
           `${t.account} (${s.type}) withdrawal of ${round22(w)} \u20AC on ${day3(t.date)}: the envelope's value just before it is needed to split capital from gain \u2014 pass --envelope-value ${t.account}:${day3(t.date)}=<value>`
         );
-        st.events.push({ ...base2, kind: "envelope-withdrawal", amount: round22(w), notes: ["gain share unknown"], lines: { age: age ?? "unknown" } });
+        st.events.push({ ...base3, kind: "envelope-withdrawal", amount: round22(w), notes: ["gain share unknown"], lines: { age: age ?? "unknown" } });
       }
       s.netDeposits = Math.max(0, s.netDeposits - w);
       return;
@@ -58871,7 +58892,7 @@ var FranceRegime = class extends TaxRegime {
       );
     if (s.type === "PER") notes.push("PER withdrawal: taxation depends on whether the deposits were deducted and on the kind of exit \u2014 not computed");
     st.events.push({
-      ...base2,
+      ...base3,
       kind: "envelope-withdrawal",
       amount: round22(w),
       gain: round22(gainShare),
@@ -59235,8 +59256,8 @@ var NON_US_BROKERS = /degiro|trade ?republic|bourso|fortuneo|bourse ?direct|saxo
 var assetOf = (t, crypto, securityOf) => crypto ? splitPair(t.symbol ?? "", t.currency).base : securityOf(t);
 var dollarLike = (t, crypto) => {
   if (!crypto) return false;
-  const base2 = splitPair(t.symbol ?? "", t.currency).base;
-  return isStablecoin(base2) || isFiat(base2) && (isStablecoin(t.currency) || isFiat(t.currency));
+  const base3 = splitPair(t.symbol ?? "", t.currency).base;
+  return isStablecoin(base3) || isFiat(base3) && (isStablecoin(t.currency) || isFiat(t.currency));
 };
 function cryptoQuote(t, crypto) {
   if (!crypto || t.type !== "buy" && t.type !== "sell") return void 0;
@@ -59399,7 +59420,7 @@ var UsRegime = class extends TaxRegime {
     };
     const dispose = (t, asset, sym3, qty, proceedsTotal, crypto, extra = []) => {
       const env2 = envelopeOf2(t.account, input.envelopes, t.symbol, t.isin);
-      const base2 = {
+      const base3 = {
         date: day3(t.date),
         account: t.account,
         envelope: env2.type,
@@ -59553,7 +59574,7 @@ var UsRegime = class extends TaxRegime {
         const term = this.longTerm(l.acquired, day3(t.date)) ? "long" : "short";
         if (l.id === -1) notes.push("no recorded lot: basis 0 \u2014 import the purchase");
         const event = inYear(t) ? {
-          ...base2,
+          ...base3,
           kind: l.crypto ? "crypto-disposal" : "securities-disposal",
           quantity: round22(qty2 * 1e6) / 1e6,
           proceeds: round22(proceeds),
@@ -59586,7 +59607,7 @@ var UsRegime = class extends TaxRegime {
       const env2 = envelopeOf2(t.account, input.envelopes, t.symbol, t.isin);
       const sym3 = (t.symbol ?? "").toUpperCase();
       const crypto = isCryptoTx(t, input.envelopes);
-      const base2 = { date: day3(t.date), account: t.account, envelope: env2.type, symbol: t.symbol, notes: [] };
+      const base3 = { date: day3(t.date), account: t.account, envelope: env2.type, symbol: t.symbol, notes: [] };
       const quote2 = cryptoQuote(t, crypto);
       if (quote2 && t.type === "buy") {
         const given = gross2(t) + (t.fee ?? 0);
@@ -59641,7 +59662,7 @@ var UsRegime = class extends TaxRegime {
           );
         }
         events.push({
-          ...base2,
+          ...base3,
           kind: t.type,
           amount: round22(amount2),
           lines: { qualified: String(qualified ?? false), foreignSource: String(!/^US/.test(t.isin ?? "US") || /\.[A-Z]{1,3}$/.test(sym3)) },
@@ -59651,7 +59672,7 @@ var UsRegime = class extends TaxRegime {
         const withheld = round22(-this.toBase(t, t.amount ?? 0, input));
         const direct = this.param("ftc.directLimit");
         events.push({
-          ...base2,
+          ...base3,
           kind: "withholding",
           amount: withheld,
           notes: [
@@ -59913,7 +59934,7 @@ function chosenMethod(text2) {
   return fifo && !average ? "fifo" : average && !fifo ? "average" : void 0;
 }
 function neutralReport(input) {
-  const base2 = input.currency.toUpperCase();
+  const base3 = input.currency.toUpperCase();
   const warnings = [];
   const researched2 = input.rules?.facts.costMethod?.value;
   const chosen = chosenMethod(researched2);
@@ -59927,10 +59948,10 @@ function neutralReport(input) {
     if (amount2 === 0) return 0;
     let c = currency.toUpperCase();
     if (isStablecoin(c)) c = c.startsWith("EUR") ? "EUR" : "USD";
-    if (c === base2) return amount2;
+    if (c === base3) return amount2;
     const rate2 = input.fx(c, day3(t.date));
     if (rate2 === void 0)
-      throw new Error(`no ${c}\u2192${base2} rate for ${day3(t.date)} (transaction ${t.id}) \u2014 the report needs every amount converted at its date`);
+      throw new Error(`no ${c}\u2192${base3} rate for ${day3(t.date)} (transaction ${t.id}) \u2014 the report needs every amount converted at its date`);
     return amount2 * rate2;
   };
   const securityOf = securityKeys(input.transactions);
@@ -60176,7 +60197,7 @@ function neutralReport(input) {
   return {
     country: input.rules?.country ?? "",
     year: input.year,
-    currency: base2,
+    currency: base3,
     costMethod: { researched: typeof researched2 === "string" ? researched2 : void 0, chosen },
     disposals,
     income,
@@ -60732,10 +60753,10 @@ function officialFactsHost(host, preferred = []) {
   return GOVERNMENT.test(h) || REGULATORS.test(h) || preferred.some((p) => h === p || h.endsWith(`.${p}`));
 }
 function keyQueries(spec, country2, period2) {
-  const base2 = factQuery(spec, country2, period2);
+  const base3 = factQuery(spec, country2, period2);
   return [
-    base2,
-    ...preferredHosts(spec.prefer).slice(0, 2).map((h) => `${base2} site:${h}`)
+    base3,
+    ...preferredHosts(spec.prefer).slice(0, 2).map((h) => `${base3} site:${h}`)
   ];
 }
 var filesOf = (d, country2) => ({ json: `FACTS.${d.name}.${country2}.json`, md: `FACTS.${d.name}.${country2}.md` });
@@ -61450,14 +61471,14 @@ async function builtinScreen(id, opts) {
     const points = [];
     for (const r3 of group) {
       const v = r3.verdict;
-      const base2 = `${r3.symbol}.screen.${id}`;
+      const base3 = `${r3.symbol}.screen.${id}`;
       const url = r3.series.provenance.url;
       const at = { asOf: v.asOf, ...url ? { url } : {} };
       points.push(
-        { key: `${base2}.pass`, label: `${r3.symbol} passes screen ${id}`, value: v.pass === null ? "not evaluable" : v.pass, ...at },
-        { key: `${base2}.reason`, label: `${r3.symbol} screen ${id} checks`, value: v.reasons.join("; "), ...at },
+        { key: `${base3}.pass`, label: `${r3.symbol} passes screen ${id}`, value: v.pass === null ? "not evaluable" : v.pass, ...at },
+        { key: `${base3}.reason`, label: `${r3.symbol} screen ${id} checks`, value: v.reasons.join("; "), ...at },
         ...v.metrics.map((m) => ({
-          key: `${base2}.${m.name}`,
+          key: `${base3}.${m.name}`,
           label: `${r3.symbol} ${m.label}`,
           value: typeof m.value === "number" ? Number(m.value.toPrecision(10)) : m.value,
           ...m.unit ? { unit: m.unit } : {},
@@ -61759,9 +61780,9 @@ var ETF_BUCKETS = {
   }
 };
 function etfEquityShare(risk, goal) {
-  const base2 = Math.min(100, 10 + 15 * (Math.round(risk) - 1));
+  const base3 = Math.min(100, 10 + 15 * (Math.round(risk) - 1));
   const shift = goal === "defensive" ? -15 : goal === "growth" ? 10 : 0;
-  return Math.max(0, Math.min(100, base2 + shift));
+  return Math.max(0, Math.min(100, base3 + shift));
 }
 var ETF_GOAL_SPLITS = {
   core: {
