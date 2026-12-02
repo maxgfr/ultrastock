@@ -1,6 +1,6 @@
 ---
 name: ultrastock
-description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), crypto, prediction markets — that analyses, screens, values and reads the market regime from public, keyless data (exchanges, regulators, filings), registers every figure as an evidence [E#], and checks that the answer states no number the evidence does not hold. Use only when the user explicitly asks for ultrastock or for an investment analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "is the market risk-on", "what is NVDA worth", "analyse cette action", "faut-il acheter", "trouve-moi des actions value éligibles PEA", "cherche des values", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "le marché est-il haussier", "fais-moi le brief du matin", "qu'est-ce que je dois surveiller aujourd'hui". Decision support, not a licensed adviser; places no order.
+description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), indices, crypto, prediction markets — that analyses, screens, values, reads the market regime, and reads and draws charts like a chartist (supports/resistances, higher lows, buy/sell and reload zones, stops, FVG) from public, keyless data; it registers every figure as an evidence [E#] and checks the answer states no number the evidence lacks. Use only when the user explicitly asks for ultrastock or for an investment or chart analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "trouve-moi des actions value éligibles PEA", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "fais-moi le brief du matin", "trace les supports et les zones de rechargement du Nasdaq", "où mettre mon stop sur le CAC", "draw the support and resistance on NVDA", "compare cette vidéo d'analyse au graphique". Decision support, not a licensed adviser; places no order.
 license: MIT
 metadata:
   version: 1.17.3
@@ -58,6 +58,8 @@ Pick one absolute `--out <dir>` per task and pass it to every command, so
 
 ## Routing
 
+Any question about levels, zones or stops on one instrument (supports, resistances, where to reload, where to put the stop) goes through `chart`, not a mental read of prices.
+
 | The user wants | Do | Read |
 |---|---|---|
 | to start the day ("brief du matin", "résume mes actions et le marché", "quoi surveiller aujourd'hui", "quand sont les prochains résultats de mes lignes") | `morning --out <dir>` → `MORNING.md`: To watch first, then the lines, the watchlist, headlines, the market; confirm the flagged results dates on the web (your search of `RESEARCH.<SYM>.todo.json`, `research --for <SYM> --web-results`, `morning --confirm`), dig into each HIGH flag, answer, `check --max-age 36h` | [morning](references/morning.md) |
@@ -91,7 +93,7 @@ Pick one absolute `--out <dir>` per task and pass it to every command, so
 | to keep a document (an article, a report) for the analysis | `knowledge import <file> --title …` | [journal-alerts](references/journal-alerts.md) |
 | to practise without money, and know when they are ready | `paper submit <ticket>|sweep|book|readiness` | [trading-paper](references/trading-paper.md) |
 | the full technical picture of one instrument | `technicals <symbol> --out <dir>` → `TECHNICALS.md` | [technicals-screening](references/technicals-screening.md) |
-| a chart read like a chartist ("creux ascendants", "zone de rechargement", BOS / CHoCH, where is the stop, buy and sell zones, FVG, liquidity) | `chart <symbol> [--interval 1d|1w] [--lookback 1y] --out <dir>` → `CHART.md`, `chart.html`; cite each level with its invalidation | [chart-structure](references/chart-structure.md) |
+| a chart read or drawn like a chartist ("trace / draw", supports / résistances, "creux ascendants", "zone de rechargement", BOS / CHoCH, where is the stop, buy and sell zones, FVG, liquidity) | `chart <symbol> [--interval 1d|1w] [--lookback 1y] --out <dir>` → read `CHART.md`, answer citing each level with its invalidation, and ALWAYS give the user the absolute path of `<dir>/chart.html` to open (or `/chart/<SYM>` on the URL `ultrastock serve` printed, if it runs) so they see the drawing; a video involved: `--analyst <run>` (next row) | [chart-structure](references/chart-structure.md) |
 | what a YouTube chartist says about an instrument, set against the chart ("que dit cette vidéo sur le Nasdaq") | `analyst <video url> --symbol <SYM> --out <run>` → read `ANALYST.md` and its frames → write `analyst-levels.json` → `analyst --out <run> --levels <file>` → `chart <SYM> --analyst <run> --out <dir>` | [news-and-external-text](references/news-and-external-text.md), [chart-structure](references/chart-structure.md) |
 | ideas: stocks or ETFs matching a style | `screen --list`, then `screen <preset> --market <m>` or `--engine builtin --universe CAC40` | [technicals-screening](references/technicals-screening.md) |
 | what a company is worth, its quality, its scores | `valuation <symbol> --out <dir>` → `VALUATION.md` | [valuation-quant](references/valuation-quant.md) |
