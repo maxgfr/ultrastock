@@ -1,6 +1,18 @@
+import { readFileSync } from "node:fs";
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // The bundle inlines vendored `.txt` assets as strings (tsup `loader: { ".txt": "text" }`); the suite reads them the same way.
+  plugins: [
+    {
+      name: "text-loader",
+      enforce: "pre",
+      load(id) {
+        const file = id.split("?")[0]!;
+        return file.endsWith(".txt") ? `export default ${JSON.stringify(readFileSync(file, "utf8"))};` : null;
+      },
+    },
+  ],
   test: {
     exclude: [...configDefaults.exclude, "tests/fixtures/**", "evals/**"],
     // Pins ULTRASTOCK_HOME and the cache to throwaway directories: the suite

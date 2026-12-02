@@ -1,11 +1,14 @@
 // A self-contained HTML report of a run: the answer (markdown), every [E#] it
 // cites linked to the evidence table with its source, date and delay, and a
-// price chart drawn as inline SVG from the run's bars. One file, no script,
+// price chart drawn as inline SVG — the structure chart (chart-svg.ts) when the
+// run holds a chart.json, else a closing-price line from its bars. One file, no script,
 // no external asset — it can be mailed, archived or opened offline.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { EvidenceStore, formatNumber } from "../core/evidence.js";
+import type { ChartData } from "../analytics/overlays.js";
 import type { Bar } from "../providers/types.js";
+import { chartSvg } from "./chart-svg.js";
 
 /** HTML-escape text for an element or a quoted attribute (either quote). */
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -163,6 +166,9 @@ export function renderReport(runDir: string, answerMd: string, opts: { title?: s
   const rows = store.items.filter((i) => cited.has(i.id));
   const barsFile = join(runDir, "bars.json");
   const bars = existsSync(barsFile) ? (JSON.parse(readFileSync(barsFile, "utf8")) as Bar[]) : [];
+  // A run that drew its structure (chart.json) gets the full chart; otherwise the closing-price line.
+  const chartFile = join(runDir, "chart.json");
+  const chart = existsSync(chartFile) ? chartSvg(JSON.parse(readFileSync(chartFile, "utf8")) as ChartData) : bars.length ? priceSvg(bars) : "";
   const title = opts.title ?? /^#\s+(.+)$/m.exec(answerMd)?.[1] ?? store.subject ?? "ultrastock report";
   const evidenceTable = rows.length
     ? `<h2>Evidence cited</h2><table><thead><tr><th>Id</th><th>What</th><th>Value</th><th>Source</th><th>As of</th></tr></thead><tbody>${rows
@@ -176,7 +182,7 @@ export function renderReport(runDir: string, answerMd: string, opts: { title?: s
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head>
 <body><main>
-${bars.length ? priceSvg(bars) : ""}
+${chart}
 ${markdownToHtml(answerMd)}
 ${decisionHtml(runDir)}
 ${notesHtml(runDir)}
