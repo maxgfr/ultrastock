@@ -3,7 +3,7 @@ name: ultrastock
 description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), indices, crypto, prediction markets — that analyses, screens, values, reads the market regime, and reads and draws charts like a chartist (supports/resistances, higher lows, buy/sell and reload zones, stops, FVG) from public, keyless data; it registers every figure as an evidence [E#] and checks the answer states no number the evidence lacks. Use only when the user explicitly asks for ultrastock or for an investment or chart analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "trouve-moi des actions value éligibles PEA", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "fais-moi le brief du matin", "trace les supports et les zones de rechargement du Nasdaq", "où mettre mon stop sur le CAC", "draw the support and resistance on NVDA", "compare cette vidéo d'analyse au graphique". Decision support, not a licensed adviser; places no order.
 license: MIT
 metadata:
-  version: 1.17.3
+  version: 1.17.4
 ---
 
 # ultrastock — every figure has a source, every answer is checked

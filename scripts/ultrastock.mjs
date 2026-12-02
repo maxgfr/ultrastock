@@ -726,8 +726,8 @@ var init_exec = __esm({
     "use strict";
     init_brand();
     init_process_tree();
-    PDF_INSPECTOR_SPEC = "@firecrawl/pdf-inspector@1";
-    ANYDOC_SPEC = "@firecrawl/anydoc@0.1";
+    PDF_INSPECTOR_SPEC = "@firecrawl/pdf-inspector@1.27.1";
+    ANYDOC_SPEC = "@firecrawl/anydoc@0.1.9";
     MAX_STDOUT_BYTES = 24 * 1024 * 1024;
     STDERR_END_CHARS = 1024;
   }
@@ -10307,7 +10307,7 @@ var init_read = __esm({
     ASK_GRACE_MS = 15e3;
   }
 });
-var ENGINE_VERSION = "1.39.0";
+var ENGINE_VERSION = "1.39.1";
 init_brand();
 init_pdf();
 init_doc();
@@ -12868,7 +12868,7 @@ function readBody(req) {
 }
 
 // src/version.ts
-var VERSION = "1.17.3";
+var VERSION = "1.17.4";
 
 // src/engine.ts
 configure({
