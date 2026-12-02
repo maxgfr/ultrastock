@@ -11,4 +11,6 @@ beforeEach(() => {
   process.env.ULTRASTOCK_CACHE_DIR = join(scratch, "cache");
   // Approval codes must never pop up on the developer's desktop during a test run.
   process.env.ULTRASTOCK_CODE_CHANNELS = "none";
+  // No browser in the suite: chart.png is drawn only where a test injects its own rasterizer.
+  process.env.ULTRASTOCK_NO_CHART_PNG = "1";
 });

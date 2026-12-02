@@ -10,7 +10,8 @@ import { chartRun, citedIds, compareLevels, parseLookback } from "../src/analyze
 import { type ChartData, emptyOverlays, type Overlays } from "../src/analytics/overlays.js";
 import { checkAnswer, NOTE_KINDS } from "../src/check.js";
 import { EvidenceStore, readDocText } from "../src/core/evidence.js";
-import { argvFor, TOOLS } from "../src/mcp.js";
+import { argvFor, mcpAdapter, presentChart, TOOLS } from "../src/mcp.js";
+import { NO_BROWSER_NOTE, PNG_MCP_MAX_BYTES } from "../src/report/chart-png.js";
 import { withFixture } from "./helpers/fixtures.js";
 
 const VIDEO = join(import.meta.dirname, "fixtures", "video", "Pn5tBAm1Kyo");
@@ -114,6 +115,117 @@ describe("chart command", () => {
     expect(bars.length).toBeGreaterThan(200);
   });
 
+  it("prints a price ladder top to bottom with the close among the levels, and the read in one glance, both checked", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "us-chart-ladder-"));
+    const r = await withFixture("chart-ndx", () => chartRun("NDX", dir, { png: false }));
+    const md = readFileSync(r.files.md, "utf8");
+    // the ladder comes right after the title block, then the glance, then the structure
+    const ladderAt = md.indexOf("## Price ladder (top → bottom)");
+    expect(ladderAt).toBeGreaterThan(0);
+    expect(ladderAt).toBeLessThan(md.indexOf("## Read in one glance"));
+    expect(md.indexOf("## Read in one glance")).toBeLessThan(md.indexOf("## Daily structure"));
+    const table = md
+      .slice(ladderAt, md.indexOf("## Read in one glance"))
+      .split("\n")
+      .filter((l) => l.startsWith("| ") && !l.startsWith("| Price"));
+    expect(table.length).toBe(r.ladder.length);
+    const closeLine = table.findIndex((l) => l.includes("◀ close"));
+    expect(table[closeLine]).toContain(`**${r.close}**`);
+    // top to bottom: every level above the close is printed above it, every one below under it
+    r.ladder.forEach((row, k) => {
+      if (row.side === "above") expect(k, row.what).toBeLessThan(closeLine);
+      if (row.side === "below") expect(k, row.what).toBeGreaterThan(closeLine);
+    });
+    const tops = r.ladder.map((x) => x.high);
+    expect(tops).toEqual([...tops].sort((a, b) => b - a));
+    // the essential levels are there: stop, invalidation, targets, the weekly stop and invalidation
+    const items = r.ladder.flatMap((x) => x.items.map((i) => `${i}@${x.timeframes.join("+")}`));
+    for (const k of ["stop@1d", "invalidation@1d", "target@1d", "stop@1w", "invalidation@1w", "close@1d"])
+      expect(
+        items.some((i) => i.startsWith(k.split("@")[0]!) && i.includes(k.split("@")[1]!)),
+        k,
+      ).toBe(true);
+    // each level carries its distance from the close, signed, registered as evidence of its own
+    const store = EvidenceStore.load(dir)!;
+    for (const row of r.ladder.filter((x) => x.kind !== "close")) {
+      expect(row.evidence.length, row.what).toBeGreaterThan(0);
+      const [pct, atr] = row.distanceEvidence!;
+      expect(store.get(pct!)!.value).toBeCloseTo(row.distancePct!, 6);
+      expect(store.get(atr!)!.value).toBeCloseTo(row.distanceAtr!, 6);
+      expect(Math.sign(row.distancePct!)).toBe(row.side === "above" ? 1 : row.side === "below" ? -1 : 0);
+    }
+    expect(table.some((l) => /\| -\d+\.\d\d % \| -\d+\.\d\d ATR \|/.test(l))).toBe(true);
+    expect(table.some((l) => /\| \+\d+\.\d\d % \| \+\d+\.\d\d ATR \|/.test(l))).toBe(true);
+    // the glance: trend, swing count, the close between its nearest levels, the invalidation, the weekly frame
+    expect(r.glance).toMatch(/^Daily: a (downtrend|uptrend|range)[^.]* \[E\d+\]/);
+    expect(r.glance).toMatch(/The close 27523\.77 \[E1\] sits under .*?% away \[E\d+\]; above .*?% away \[E\d+\]\./);
+    expect(r.glance).toMatch(/A close (above|below) [\d.]+ \[E\d+\], [+-][\d.]+ % away \[E\d+\], invalidates/);
+    expect(r.glance).toMatch(/Weekly context: a (downtrend|uptrend|range)[^.]*\[E\d+\] — it (agrees|disagrees) with the daily read\./);
+    expect(md).toContain(r.glance);
+    const glanceOnly = checkAnswer(dir, `${r.glance}\n`);
+    expect("problems" in glanceOnly && glanceOnly.problems.filter((p) => !NOTE_KINDS.has(p.kind))).toEqual([]);
+    const ladderOnly = checkAnswer(dir, md.slice(ladderAt, md.indexOf("## Daily structure")));
+    expect("problems" in ladderOnly && ladderOnly.problems.filter((p) => !NOTE_KINDS.has(p.kind))).toEqual([]);
+    // --no-png: no picture, no note about one
+    expect(r.files.png).toBeUndefined();
+    expect(r.notes.some((n) => n.includes("chart.png"))).toBe(false);
+    // the JSON a harness reads: both reads with the [E#] of each field, the ladder, the glance
+    expect(r.structure.timeframe).toBe("1d");
+    expect(r.structure.evidence.close).toBe("E1");
+    expect(r.structure.read.close).toBe(r.close);
+    expect(r.context!.timeframe).toBe("1w");
+    expect(r.context!.evidence.trend).toMatch(/^E\d+$/);
+    expect(r.atr).toBeGreaterThan(0);
+    const json = JSON.parse(JSON.stringify(r)) as typeof r;
+    expect(json.ladder.length).toBe(r.ladder.length);
+  });
+
+  it("draws chart.png with the browser it finds, and says so when there is none", async () => {
+    process.env.ULTRASTOCK_NO_CHART_PNG = "";
+    const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+    const sizes: number[][] = [];
+    const dir = mkdtempSync(join(tmpdir(), "us-chart-png-"));
+    const drawn = await withFixture("chart-ndx", () =>
+      chartRun("NDX", dir, {
+        pngDeps: {
+          detect: () => ({ kind: "chrome", path: "/x/chrome" }),
+          rasterize: async (html, size) => {
+            sizes.push([size.width, size.height]);
+            expect(html).toMatch(/viewBox="0 0 1400 800"/);
+            return new Uint8Array(pixel);
+          },
+        },
+      }),
+    );
+    expect(drawn.files.png).toBe(join(dir, "chart.png"));
+    expect(existsSync(drawn.files.png!)).toBe(true);
+    expect(sizes).toEqual([[1400, 800]]);
+    const md = readFileSync(drawn.files.md, "utf8");
+    expect(md).toMatch(/Look at chart\.png/);
+    expect(md).toMatch(/- chart\.png — the focus view as a picture/);
+    // the MCP tool returns CHART.md and the picture
+    const out = presentChart(JSON.stringify(drawn));
+    expect(out.text).toContain("## Price ladder (top → bottom)");
+    expect(out.text).toContain(`picture: ${drawn.files.png}`);
+    expect(out.images).toEqual([{ data: pixel.toString("base64"), mimeType: "image/png" }]);
+    // a picture over the cap is not sent, its path still is
+    writeFileSync(drawn.files.png!, Buffer.alloc(PNG_MCP_MAX_BYTES + 1));
+    const big = presentChart(JSON.stringify(drawn));
+    expect(big.images).toBeUndefined();
+    expect(big.text).toMatch(/too large to send here/);
+    // not JSON: the text as it came
+    expect(presentChart("oops")).toEqual({ text: "oops" });
+
+    const none = mkdtempSync(join(tmpdir(), "us-chart-nopng-"));
+    const r = await withFixture("chart-ndx", () => chartRun("NDX", none, { pngDeps: { detect: () => null } }));
+    expect(r.files.png).toBeUndefined();
+    expect(r.notes).toContain(NO_BROWSER_NOTE);
+    const nmd = readFileSync(r.files.md, "utf8");
+    expect(nmd).toContain(`${NO_BROWSER_NOTE}. The ladder lists`);
+    expect(nmd).toMatch(/## Notes[\s\S]*no Chromium-family browser found/);
+    expect(presentChart(JSON.stringify(r)).images).toBeUndefined();
+  });
+
   it("reads weekly bars of an index resampled from its daily ones, the week still forming left out", async () => {
     const dir = mkdtempSync(join(tmpdir(), "us-chart-w-"));
     const { r, intraday } = await withFixture("chart-ndx-weekly", async () => ({
@@ -190,5 +302,27 @@ describe("the chart MCP tool", () => {
     ]);
     expect(() => argvFor(tool, { symbol: "NDX", interval: "1y" })).toThrow(/one of/);
     expect(tool.writes).toMatch(/CHART\.md/);
+    expect(tool.writes).toMatch(/chart\.png/);
+    expect(tool.description).toMatch(/the chart picture/);
+  });
+
+  it("returns CHART.md as text and chart.png as an image block", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "us-chart-mcp-"));
+    writeFileSync(join(dir, "CHART.md"), "# NDX — chart structure\n\n## Price ladder (top → bottom)\n");
+    const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+    writeFileSync(join(dir, "chart.png"), png);
+    const line = JSON.stringify({ dir, files: { md: join(dir, "CHART.md"), html: join(dir, "chart.html"), png: join(dir, "chart.png") } });
+    const argvs: string[][] = [];
+    const adapter = mcpAdapter(async (argv) => {
+      argvs.push(argv);
+      return line;
+    });
+    const out = await adapter.callTool("chart", { symbol: "NDX", out: dir });
+    expect(argvs).toEqual([["chart", "NDX", `--out=${dir}`, "--json"]]);
+    expect(out.text).toMatch(/^# NDX — chart structure/);
+    expect(out.text).toContain(`picture: ${join(dir, "chart.png")}`);
+    expect(out.images).toEqual([{ data: png.toString("base64"), mimeType: "image/png" }]);
+    // another tool's text comes back as it is
+    expect((await adapter.callTool("quote", { symbol: "NDX" })).text).toBe(line);
   });
 });

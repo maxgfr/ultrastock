@@ -3099,7 +3099,7 @@ function makeMatcher(expanded) {
     expanded,
     canonicals: expanded.map((e) => e.canonical),
     patterns: variants.map(({ source: source2, canonical: canonical2 }) => ({ source: source2, canonical: canonical2 })),
-    canonicalOf: (span) => anchored.find(({ re }) => re.test(span))?.canonical,
+    canonicalOf: (span2) => anchored.find(({ re }) => re.test(span2))?.canonical,
     matchLine: (line2) => {
       const hit = /* @__PURE__ */ new Set();
       for (const { re, canonical: canonical2 } of regexes) {
@@ -13900,33 +13900,33 @@ function parseCsvText(text2, delimiter2) {
   const sep3 = delimiter2 ?? sniffDelimiter(src2);
   const rows = [];
   let row = [];
-  let cell3 = "";
+  let cell4 = "";
   let quoted = false;
   for (let i = 0; i < src2.length; i++) {
     const ch = src2[i];
     if (quoted) {
       if (ch === '"') {
         if (src2[i + 1] === '"') {
-          cell3 += '"';
+          cell4 += '"';
           i++;
         } else quoted = false;
-      } else cell3 += ch;
+      } else cell4 += ch;
       continue;
     }
-    if (ch === '"' && cell3 === "") quoted = true;
+    if (ch === '"' && cell4 === "") quoted = true;
     else if (ch === sep3) {
-      row.push(cell3);
-      cell3 = "";
+      row.push(cell4);
+      cell4 = "";
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && src2[i + 1] === "\n") i++;
-      row.push(cell3);
+      row.push(cell4);
       rows.push(row);
       row = [];
-      cell3 = "";
-    } else cell3 += ch;
+      cell4 = "";
+    } else cell4 += ch;
   }
-  if (cell3 !== "" || row.length) {
-    row.push(cell3);
+  if (cell4 !== "" || row.length) {
+    row.push(cell4);
     rows.push(row);
   }
   return rows.filter((r3) => r3.some((c) => c.trim() !== ""));
@@ -13959,11 +13959,11 @@ function parseLooseNumber(raw) {
   return Number.isFinite(n2) ? n2 : void 0;
 }
 function toCsv(rows) {
-  const cell3 = (v) => {
+  const cell4 = (v) => {
     const s = v === void 0 ? "" : String(v);
     return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
-  return `${rows.map((r3) => r3.map(cell3).join(",")).join("\r\n")}\r
+  return `${rows.map((r3) => r3.map(cell4).join(",")).join("\r\n")}\r
 `;
 }
 
@@ -18107,13 +18107,13 @@ var TEMPLATE_FACT_FIELDS = /* @__PURE__ */ new Set(["type", "unit", "fields", "v
 var FACT_FIELDS = /* @__PURE__ */ new Set(["value", "label", "sources", "verifiedAt", "confidence", "expiresAt", "note"]);
 var TEMPLATE_TOP_FIELDS = /* @__PURE__ */ new Set(["_about", "formLines"]);
 function typeProblem(spec, v) {
-  const num18 = (x) => typeof x === "number" && Number.isFinite(x);
+  const num19 = (x) => typeof x === "number" && Number.isFinite(x);
   switch (spec.type) {
     case "rate":
-      return num18(v) && v >= 0 && v <= 1 ? void 0 : "a rate is a number between 0 and 1 (a fraction, not a percent)";
+      return num19(v) && v >= 0 && v <= 1 ? void 0 : "a rate is a number between 0 and 1 (a fraction, not a percent)";
     case "amount":
     case "number":
-      if (!(num18(v) && v >= 0)) return `a ${spec.type} is a number \u2265 0`;
+      if (!(num19(v) && v >= 0)) return `a ${spec.type} is a number \u2265 0`;
       return spec.integer && !Number.isInteger(v) ? `a whole number (${v} is not one)` : void 0;
     case "date":
       return isIsoDate(v) ? void 0 : "a date is written YYYY-MM-DD";
@@ -18128,7 +18128,7 @@ function typeProblem(spec, v) {
       const want = new Set(spec.fields ?? []);
       const missing = [...want].filter((f3) => !(f3 in v));
       const extra = Object.keys(v).filter((f3) => !want.has(f3));
-      const bad = Object.entries(v).filter(([, x]) => !num18(x) || x < 0 || spec.type === "rates" && x > 1);
+      const bad = Object.entries(v).filter(([, x]) => !num19(x) || x < 0 || spec.type === "rates" && x > 1);
       const parts = [
         missing.length ? `missing field(s) ${missing.join(", ")}` : "",
         extra.length ? `unknown field(s) ${extra.join(", ")}` : "",
@@ -21281,12 +21281,12 @@ function emitReport(args, report2, asJson) {
   const registered = registerDatasets(dir2, datasets);
   const ids = /* @__PURE__ */ new Map();
   for (const r3 of registered) r3.dataset.points.forEach((p, i) => r3.ids[i] && ids.set(p.key, r3.ids[i]));
-  const cite2 = (key2) => ids.has(key2) ? ` [${ids.get(key2)}]` : "";
+  const cite3 = (key2) => ids.has(key2) ? ` [${ids.get(key2)}]` : "";
   if (asJson) {
     process.stdout.write(jsonLine({ dir: dir2, ...report2.json ?? {}, datasets: registered.map((r3) => ({ ...r3.dataset, ids: r3.ids, points: r3.items })) }));
     return;
   }
-  const lines = report2.summary(cite2);
+  const lines = report2.summary(cite3);
   process.stdout.write(`${lines.join("\n")}
 
 ${formatDatasets(registered)}`);
@@ -21967,7 +21967,7 @@ function realisedPoints(sym3, bars, out, perYear = 365) {
   const closes = bars.map((b) => b.close);
   const lr = logReturns(closes);
   const last30 = logReturns(closes.slice(-31));
-  const span = `${bars[0].date} \u2192 ${bars[bars.length - 1].date}`;
+  const span2 = `${bars[0].date} \u2192 ${bars[bars.length - 1].date}`;
   const ann = Math.sqrt(perYear);
   out.num(
     `${k}.vol30d`,
@@ -21976,7 +21976,7 @@ function realisedPoints(sym3, bars, out, perYear = 365) {
     "%",
     `stdev(daily log returns) \xD7 \u221A${perYear} \xD7 100`
   );
-  out.num(`${k}.volWindow`, `${sym3} realised volatility (${span}), annualised`, stdev(lr) * ann * 100, "%", `stdev(daily log returns) \xD7 \u221A${perYear} \xD7 100`);
+  out.num(`${k}.volWindow`, `${sym3} realised volatility (${span2}), annualised`, stdev(lr) * ann * 100, "%", `stdev(daily log returns) \xD7 \u221A${perYear} \xD7 100`);
   const pk = bars.slice(-30).filter((b) => b.high > 0 && b.low > 0 && b.high >= b.low);
   if (pk.length >= 10)
     out.num(
@@ -21986,9 +21986,9 @@ function realisedPoints(sym3, bars, out, perYear = 365) {
       "%",
       `\u221A(\u03A3 ln(H/L)\xB2 / (4 ln 2 n)) \xD7 \u221A${perYear} \xD7 100`
     );
-  out.num(`${k}.return`, `${sym3} price return (${span})`, (closes[closes.length - 1] / closes[0] - 1) * 100, "%", "(last close / first close \u2212 1) \xD7 100");
+  out.num(`${k}.return`, `${sym3} price return (${span2})`, (closes[closes.length - 1] / closes[0] - 1) * 100, "%", "(last close / first close \u2212 1) \xD7 100");
   const dd = drawdowns(closes);
-  out.num(`${k}.maxDrawdown`, `${sym3} maximum drawdown (${span})`, dd.maxDrawdown * 100, "%", "min of (close / running peak \u2212 1) \xD7 100");
+  out.num(`${k}.maxDrawdown`, `${sym3} maximum drawdown (${span2})`, dd.maxDrawdown * 100, "%", "min of (close / running peak \u2212 1) \xD7 100");
   out.num(
     `${k}.fromHigh`,
     `${sym3} drawdown from the window high now`,
@@ -22476,9 +22476,9 @@ function ivRankPoints(U, history, current2, out) {
     );
     return;
   }
-  const span = `${dates[0]} \u2192 ${dates[dates.length - 1]}`;
-  out.num(`${U}.quant.ivRank`, `${U} IV rank over the stored history (${span})`, r3.rank, "%", "(IV \u2212 min) / (max \u2212 min) \xD7 100 over stored daily readings");
-  out.num(`${U}.quant.ivPercentile`, `${U} IV percentile over the stored history (${span})`, r3.percentile, "%", "share of stored readings below today's \xD7 100");
+  const span2 = `${dates[0]} \u2192 ${dates[dates.length - 1]}`;
+  out.num(`${U}.quant.ivRank`, `${U} IV rank over the stored history (${span2})`, r3.rank, "%", "(IV \u2212 min) / (max \u2212 min) \xD7 100 over stored daily readings");
+  out.num(`${U}.quant.ivPercentile`, `${U} IV percentile over the stored history (${span2})`, r3.percentile, "%", "share of stored readings below today's \xD7 100");
 }
 var ARITY = {
   "long-call": 1,
@@ -22808,9 +22808,9 @@ function singleStatsPoints(sym3, bars, perYear, out) {
   const closes = bars.map((b) => b.close);
   const lr = logReturns(closes);
   const last2 = bars[bars.length - 1];
-  const span = `${bars[0].date} \u2192 ${last2.date}, ${lr.length} returns`;
+  const span2 = `${bars[0].date} \u2192 ${last2.date}, ${lr.length} returns`;
   const ann = Math.sqrt(perYear);
-  out.num(`${k}.returns.count`, `${sym3} daily returns in the sample (${span})`, lr.length, "count");
+  out.num(`${k}.returns.count`, `${sym3} daily returns in the sample (${span2})`, lr.length, "count");
   out.num(`${k}.returns.meanAnnual`, `${sym3} mean daily log return, annualised`, mean(lr) * perYear * 100, "%", `mean(log returns) \xD7 ${perYear} \xD7 100`);
   out.num(`${k}.returns.skew`, `${sym3} skewness of daily log returns`, skewness(lr), "ratio", "adjusted Fisher\u2013Pearson sample skewness");
   out.num(
@@ -22832,7 +22832,7 @@ function singleStatsPoints(sym3, bars, perYear, out) {
   );
   out.num(
     `${k}.vol.closeToClose.full`,
-    `${sym3} close-to-close volatility (${span}), annualised`,
+    `${sym3} close-to-close volatility (${span2}), annualised`,
     stdev(lr) * ann * 100,
     "%",
     `stdev(log returns) \xD7 \u221A${perYear} \xD7 100`
@@ -22934,7 +22934,7 @@ function singleStatsPoints(sym3, bars, perYear, out) {
   }
   const eq = closes.map((c) => c / closes[0]);
   const dd = drawdowns(eq);
-  out.num(`${k}.maxDrawdown`, `${sym3} maximum drawdown (${span})`, dd.maxDrawdown * 100, "%", "min of (close / running peak \u2212 1) \xD7 100");
+  out.num(`${k}.maxDrawdown`, `${sym3} maximum drawdown (${span2})`, dd.maxDrawdown * 100, "%", "min of (close / running peak \u2212 1) \xD7 100");
   out.text(`${k}.maxDrawdown.window`, `${sym3} maximum drawdown window`, `${bars[dd.peakIndex].date} \u2192 ${bars[dd.troughIndex].date}`);
   out.num(
     `${k}.drawdownNow`,
@@ -23010,8 +23010,8 @@ function multiStatsPoints(syms, aligned, out) {
   const notes = [];
   const rets = aligned.closes.map((c) => logReturns(c));
   const logs = aligned.closes.map((c) => c.map((x) => Math.log(x)));
-  const span = `${aligned.dates[0]} \u2192 ${aligned.dates[aligned.dates.length - 1]}, ${rets[0]?.length ?? 0} aligned daily log returns`;
-  out.num("MULTI.stats.aligned.returns", `Aligned daily log returns used (${span})`, rets[0]?.length ?? 0, "count", "dates on which every symbol has a close");
+  const span2 = `${aligned.dates[0]} \u2192 ${aligned.dates[aligned.dates.length - 1]}, ${rets[0]?.length ?? 0} aligned daily log returns`;
+  out.num("MULTI.stats.aligned.returns", `Aligned daily log returns used (${span2})`, rets[0]?.length ?? 0, "count", "dates on which every symbol has a close");
   for (let i = 0; i < syms.length; i++)
     for (let j = i + 1; j < syms.length; j++) {
       const a = syms[i];
@@ -24122,8 +24122,8 @@ function extractFigures(text2) {
     const plain3 = !suffix && !curPre && !curPost && decimals === 0;
     if (plain3 && Math.abs(value2) < 10) continue;
     if (plain3 && !sign2 && value2 >= 1900 && value2 <= 2100) continue;
-    const signed2 = /[-−–]/.test(sign2 ?? "") ? -value2 : value2;
-    out.push({ raw: `${raw.trim()}${glued ?? ""}`, value: signed2 * scale, percent, decimals, scale, ...glued ? { unit: glued } : {} });
+    const signed3 = /[-−–]/.test(sign2 ?? "") ? -value2 : value2;
+    out.push({ raw: `${raw.trim()}${glued ?? ""}`, value: signed3 * scale, percent, decimals, scale, ...glued ? { unit: glued } : {} });
   }
   return out;
 }
@@ -28633,16 +28633,16 @@ function rvi(bars, n2 = 10) {
   const sym3 = (xs, i) => (xs[i] + 2 * xs[i - 1] + 2 * xs[i - 2] + xs[i - 3]) / 6;
   const co = bars.map((b) => b.close - b.open);
   const hl = bars.map((b) => b.high - b.low);
-  const num18 = new Array(bars.length).fill(0);
+  const num19 = new Array(bars.length).fill(0);
   const den = new Array(bars.length).fill(0);
   for (let i = 3; i < bars.length; i++) {
-    num18[i] = sym3(co, i);
+    num19[i] = sym3(co, i);
     den[i] = sym3(hl, i);
   }
   const line2 = blank(bars.length);
   for (let i = n2 + 2; i < bars.length; i++) {
     const d = windowSum(den, i, n2);
-    line2[i] = d === 0 ? 0 : windowSum(num18, i, n2) / d;
+    line2[i] = d === 0 ? 0 : windowSum(num19, i, n2) / d;
   }
   const out = blank(bars.length);
   for (let i = n2 + 5; i < bars.length; i++) {
@@ -28824,7 +28824,7 @@ function supertrend(bars, n2 = 10, multiplier = 3) {
   }
   return out;
 }
-function ichimoku(bars, conversion = 9, base3 = 26, span = 52, displacement = 26) {
+function ichimoku(bars, conversion = 9, base3 = 26, span2 = 52, displacement = 26) {
   const h = highsOf(bars);
   const l = lowsOf(bars);
   const mid2 = (n2) => {
@@ -28834,7 +28834,7 @@ function ichimoku(bars, conversion = 9, base3 = 26, span = 52, displacement = 26
   };
   const tenkan = mid2(conversion);
   const kijun = mid2(base3);
-  const senkouB = mid2(span);
+  const senkouB = mid2(span2);
   const leadA = tenkan.map((t, i) => t === void 0 || kijun[i] === void 0 ? void 0 : (t + kijun[i]) / 2);
   const out = blank(bars.length);
   for (let i = displacement; i < bars.length; i++) {
@@ -30142,11 +30142,11 @@ var arxivDoi = (id) => `10.48550/arxiv.${id.toLowerCase()}`;
 function paperIdentifier(url, text2) {
   const fromUrl = doiFromUrl(url) ?? (arxivIdFromUrl(url) ? arxivDoi(arxivIdFromUrl(url)) : void 0);
   if (fromUrl) return fromUrl;
-  const cite2 = deriveCitableUrl(text2);
-  if (!cite2) return void 0;
-  const doi = doiFromUrl(cite2);
+  const cite3 = deriveCitableUrl(text2);
+  if (!cite3) return void 0;
+  const doi = doiFromUrl(cite3);
   if (doi) return cleanDoi(doi);
-  const arxiv = arxivIdFromUrl(cite2);
+  const arxiv = arxivIdFromUrl(cite3);
   return arxiv ? arxivDoi(arxiv) : void 0;
 }
 function citedDois(text2, max = 3) {
@@ -33681,7 +33681,7 @@ async function etfRun(raw, dir2, opts = {}) {
     if (r3.length) sections.push(...title2 ? [`## ${title2}`, ""] : [], formatDatasets(r3));
     return r3;
   };
-  const cite2 = (key2) => {
+  const cite3 = (key2) => {
     const id = store.byKey(key2)?.id;
     return id ? ` [${id}]` : "";
   };
@@ -33705,7 +33705,7 @@ async function etfRun(raw, dir2, opts = {}) {
   const usEtf = j ? ruleFact(j, "us-domiciled-etf") : void 0;
   const priipsRestricted = !!usEtf && usEtf.status !== "allowed";
   const domicileUS = p.domicile.code === "US";
-  const domLines = [`- Domicile: ${p.domicile.code ?? "unknown"}${cite2(`${S}.etf.domicile`)} \u2014 ${withholdingNote(p.domicile.code)}`];
+  const domLines = [`- Domicile: ${p.domicile.code ?? "unknown"}${cite3(`${S}.etf.domicile`)} \u2014 ${withholdingNote(p.domicile.code)}`];
   if (domicileUS && priipsRestricted) {
     const id = store.addDerived(
       `${S}.etf.priips`,
@@ -33861,9 +33861,9 @@ Search the ISIN at the broker for a listing in the account's currency; confirm t
   store.save();
   const title = `# ${S}${inst.name ? ` \u2014 ${inst.name}` : ""} \u2014 ETF`;
   const summary = [
-    `- Replication: ${p.replication.value}${cite2(`${S}.etf.replication`)} (${p.replication.basis})`,
-    `- PEA: ${p.pea.value}${cite2(`${S}.etf.pea`)} (${p.pea.basis})`,
-    `- Domicile: ${p.domicile.code ?? "unknown"}${cite2(`${S}.etf.domicile`)} (${p.domicile.basis})`,
+    `- Replication: ${p.replication.value}${cite3(`${S}.etf.replication`)} (${p.replication.basis})`,
+    `- PEA: ${p.pea.value}${cite3(`${S}.etf.pea`)} (${p.pea.basis})`,
+    `- Domicile: ${p.domicile.code ?? "unknown"}${cite3(`${S}.etf.domicile`)} (${p.domicile.basis})`,
     ...tv ? [
       `- TER ${show(`${tv.ticker}.tv.expense_ratio`)}, AUM ${show(`${tv.ticker}.tv.aum`)}, dividends ${show(`${tv.ticker}.tv.dividend_treatment`)}, UCITS flag ${show(`${tv.ticker}.tv.ucits_compliant_flag`)}, fund currency ${show(`${tv.ticker}.tv.etf_fund_currency`)}, holdings ${show(`${tv.ticker}.tv.etf_holdings_count`)}`
     ] : []
@@ -34526,7 +34526,7 @@ function parseNasdaqDividends2(rows) {
   return rows.flatMap((r3) => {
     const symbol = clean2(r3.symbol);
     if (!symbol) return [];
-    const num18 = (v) => typeof v === "number" ? v : parseLooseNumber(clean2(v));
+    const num19 = (v) => typeof v === "number" ? v : parseLooseNumber(clean2(v));
     return [
       {
         symbol,
@@ -34535,8 +34535,8 @@ function parseNasdaqDividends2(rows) {
         payDate: mdyToIso(clean2(r3.payment_Date)),
         recordDate: mdyToIso(clean2(r3.record_Date)),
         announced: mdyToIso(clean2(r3.announcement_Date)),
-        amount: num18(r3.dividend_Rate),
-        annual: num18(r3.indicated_Annual_Dividend)
+        amount: num19(r3.dividend_Rate),
+        annual: num19(r3.indicated_Annual_Dividend)
       }
     ];
   });
@@ -35380,13 +35380,13 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
   return {
     datasets,
     json: { symbol: sym3, window: { from: today2, to: end }, timeline, clusters, recent },
-    summary: (cite2) => [
+    summary: (cite3) => [
       `# ${sym3}${inst.name ? ` \u2014 ${inst.name}` : ""}: catalysts ${today2} \u2192 ${end} (${days} days)`,
-      `event cluster: ${clusters.length ? "yes" : "no"}${cite2(`${ns}.cluster`)}${clusters.map((c, i) => ` \xB7 ${c[0].date} \u2192 ${c[c.length - 1].date} (${c.map((x) => x.kind).join(" + ")})${cite2(`${ns}.cluster.${i + 1}`)}`).join("")}`,
+      `event cluster: ${clusters.length ? "yes" : "no"}${cite3(`${ns}.cluster`)}${clusters.map((c, i) => ` \xB7 ${c[0].date} \u2192 ${c[c.length - 1].date} (${c.map((x) => x.kind).join(" + ")})${cite3(`${ns}.cluster.${i + 1}`)}`).join("")}`,
       "timeline:",
-      ...timeline.length ? timeline.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite2).join("")}`) : ["  nothing dated in the window"],
-      ...recent.length ? ["recent (context):", ...recent.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite2).join("")}`)] : [],
-      ...past.map((l) => l.replace(/\{([^}]+)\}/g, (_, k) => cite2(k))),
+      ...timeline.length ? timeline.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite3).join("")}`) : ["  nothing dated in the window"],
+      ...recent.length ? ["recent (context):", ...recent.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite3).join("")}`)] : [],
+      ...past.map((l) => l.replace(/\{([^}]+)\}/g, (_, k) => cite3(k))),
       ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
     ]
   };
@@ -36122,12 +36122,12 @@ function componentPoints(ns, components, asOf) {
   }
   return { points, missing };
 }
-function adviceSummary(ns, a, cite2) {
+function adviceSummary(ns, a, cite3) {
   return [
-    `zone: ${a.zone}${cite2(`${ns}.coach.zone`)} \xB7 score ${fmt3(a.score, 1)}/100${cite2(`${ns}.coach.score`)} on ${fmt3(a.coverage * 100, 0)} % of the weights${cite2(`${ns}.coach.coverage`)}`,
-    `max exposure: ${a.maxExposurePct === void 0 ? "n/a (coverage under 50 %)" : `${a.maxExposurePct} %`}${cite2(`${ns}.coach.maxExposure`)} \xB7 new entries: ${a.newEntries}${cite2(`${ns}.coach.newEntries`)}`,
+    `zone: ${a.zone}${cite3(`${ns}.coach.zone`)} \xB7 score ${fmt3(a.score, 1)}/100${cite3(`${ns}.coach.score`)} on ${fmt3(a.coverage * 100, 0)} % of the weights${cite3(`${ns}.coach.coverage`)}`,
+    `max exposure: ${a.maxExposurePct === void 0 ? "n/a (coverage under 50 %)" : `${a.maxExposurePct} %`}${cite3(`${ns}.coach.maxExposure`)} \xB7 new entries: ${a.newEntries}${cite3(`${ns}.coach.newEntries`)}`,
     `components: ${a.components.map(
-      (c) => `${c.id} ${c.score === void 0 ? "n/a" : fmt3(c.score, 0)}${c.score === void 0 ? "" : cite2(`${ns}.coach.${c.id}.score`)} (w ${c.weight})`
+      (c) => `${c.id} ${c.score === void 0 ? "n/a" : fmt3(c.score, 0)}${c.score === void 0 ? "" : cite3(`${ns}.coach.${c.id}.score`)} (w ${c.weight})`
     ).join(", ") || "none"}`
   ];
 }
@@ -36182,7 +36182,7 @@ var meanOf = (xs) => {
   const v = xs.filter((x) => x !== void 0 && Number.isFinite(x));
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : void 0;
 };
-var signalLine = (ns, s, cite2) => `  - ${s.label}: ${s.value === void 0 ? "n/a" : (s.value >= 0 ? "+" : "") + fmt3(s.value)}${cite2(`${ns}.signal.${s.id}`)} \u2014 ${s.reason}`;
+var signalLine = (ns, s, cite3) => `  - ${s.label}: ${s.value === void 0 ? "n/a" : (s.value >= 0 ? "+" : "") + fmt3(s.value)}${cite3(`${ns}.signal.${s.id}`)} \u2014 ${s.reason}`;
 async function usRegime(now = clockNow()) {
   const ns = "US.regime";
   const [hist, side2] = await Promise.all([
@@ -36347,19 +36347,19 @@ async function usRegime(now = clockNow()) {
   return {
     datasets: sec.list(),
     json: { market: "us", asOf, advice },
-    summary: (cite2) => [
+    summary: (cite3) => [
       `# US market regime \u2014 as of ${asOf}`,
-      ...adviceSummary(ns, advice, cite2),
+      ...adviceSummary(ns, advice, cite3),
       "signals (scored):",
-      ...signals.map((s) => signalLine(ns, s, cite2)),
+      ...signals.map((s) => signalLine(ns, s, cite3)),
       ...Object.keys(tape).length ? [
-        `tape: ${Object.entries(tape).map(([s, t]) => `${s} ${t.count} distribution day(s)${cite2(`${ns}.dist.${s}.count`)}, ${t.ftd}${cite2(`${ns}.ftd.${s}.state`)}`).join(" \xB7 ")}`
+        `tape: ${Object.entries(tape).map(([s, t]) => `${s} ${t.count} distribution day(s)${cite3(`${ns}.dist.${s}.count`)}, ${t.ftd}${cite3(`${ns}.ftd.${s}.state`)}`).join(" \xB7 ")}`
       ] : [],
       "context (not scored):",
-      ...context.map((s) => signalLine(ns, s, cite2)),
+      ...context.map((s) => signalLine(ns, s, cite3)),
       ...spreads.map(({ spread: spread2, r: r3 }) => {
         const k = `${ns}.credit.oas.${spread2.id}`;
-        return `  - ${spread2.label}: ${fmt3(r3.level)} %${cite2(k)}${r3.changeBp !== void 0 ? `, ${r3.changeBp >= 0 ? "+" : ""}${fmt3(r3.changeBp, 0)} bp over ${SPREAD_LOOKBACK} observations${cite2(`${k}.chg${SPREAD_LOOKBACK}`)}` : ""}${r3.widening ? ` \u2014 WIDENING${cite2(`${k}.widening`)}: credit is pricing more risk` : ""}`;
+        return `  - ${spread2.label}: ${fmt3(r3.level)} %${cite3(k)}${r3.changeBp !== void 0 ? `, ${r3.changeBp >= 0 ? "+" : ""}${fmt3(r3.changeBp, 0)} bp over ${SPREAD_LOOKBACK} observations${cite3(`${k}.chg${SPREAD_LOOKBACK}`)}` : ""}${r3.widening ? ` \u2014 WIDENING${cite3(`${k}.widening`)}: credit is pricing more risk` : ""}`;
       }),
       ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
     ]
@@ -36497,13 +36497,13 @@ async function euRegime(now = clockNow()) {
   return {
     datasets: sec.list(),
     json: { market: "eu", asOf, advice },
-    summary: (cite2) => [
+    summary: (cite3) => [
       `# Euro-area market regime \u2014 as of ${asOf}`,
-      ...adviceSummary(ns, advice, cite2),
+      ...adviceSummary(ns, advice, cite3),
       "signals (scored):",
-      ...signals.map((s) => signalLine(ns, s, cite2)),
+      ...signals.map((s) => signalLine(ns, s, cite3)),
       "context (not scored):",
-      ...context.map((s) => s.id === "curve.2s10s" ? `  - ${s.label}: ${s.reason}${cite2("EA.rates.aaa.spread.2s10s")}` : signalLine(ns, s, cite2)),
+      ...context.map((s) => s.id === "curve.2s10s" ? `  - ${s.label}: ${s.reason}${cite3("EA.rates.aaa.spread.2s10s")}` : signalLine(ns, s, cite3)),
       ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
     ]
   };
@@ -36690,15 +36690,15 @@ async function cryptoRegimeReport(now = clockNow()) {
   return {
     datasets: sec.list(),
     json: { market: "crypto", asOf, regime: r3 },
-    summary: (cite2) => [
+    summary: (cite3) => [
       `# Crypto market regime \u2014 as of ${asOf}`,
-      `regime: ${r3.label}${cite2(`${ns}.label`)} \xB7 score ${fmt3(r3.score, 1)}/100${cite2(`${ns}.score`)} on ${fmt3(r3.coverage * 100, 0)} % of the weights${cite2(`${ns}.coverage`)}`,
-      `components: ${r3.components.map((c) => `${c.id} ${c.score === void 0 ? "n/a" : fmt3(c.score, 0) + cite2(`${ns}.coach.${c.id}.score`)} (w ${c.weight})`).join(", ")}`,
+      `regime: ${r3.label}${cite3(`${ns}.label`)} \xB7 score ${fmt3(r3.score, 1)}/100${cite3(`${ns}.score`)} on ${fmt3(r3.coverage * 100, 0)} % of the weights${cite3(`${ns}.coverage`)}`,
+      `components: ${r3.components.map((c) => `${c.id} ${c.score === void 0 ? "n/a" : fmt3(c.score, 0) + cite3(`${ns}.coach.${c.id}.score`)} (w ${c.weight})`).join(", ")}`,
       "inputs:",
-      ...signals.map((s) => signalLine(ns, s, cite2)),
-      `  - BTC 30-day return: ${fmt3(inputs.btcReturn30dPct)} %${cite2(`${ns}.btc.return30d`)} \xB7 drawdown from ATH: ${fmt3(inputs.btcDrawdownPct)} %${cite2("BTC.market.ath.change")}`,
-      `  - alt breadth (30-day change > 0, proxy for above the 50-day): ${fmt3(inputs.altBreadthPct, 1)} %${cite2(`${ns}.altBreadth.pct`)}`,
-      `  - funding annualised: ${fmt3(inputs.fundingAnnualizedPct, 1)} %${cite2(fundingKey)}`,
+      ...signals.map((s) => signalLine(ns, s, cite3)),
+      `  - BTC 30-day return: ${fmt3(inputs.btcReturn30dPct)} %${cite3(`${ns}.btc.return30d`)} \xB7 drawdown from ATH: ${fmt3(inputs.btcDrawdownPct)} %${cite3("BTC.market.ath.change")}`,
+      `  - alt breadth (30-day change > 0, proxy for above the 50-day): ${fmt3(inputs.altBreadthPct, 1)} %${cite3(`${ns}.altBreadth.pct`)}`,
+      `  - funding annualised: ${fmt3(inputs.fundingAnnualizedPct, 1)} %${cite3(fundingKey)}`,
       ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
     ]
   };
@@ -36843,7 +36843,7 @@ function sectorPoints(ns, s, bench, asOf) {
     out.push({ key: `${k}.members`, label: `${s.name} large caps in the screen`, value: s.members, unit: "count", ...asOf ? { asOf } : {} });
   return out;
 }
-var tableLine = (s, cite2, ns, extra) => `  ${String(s.rank ?? "\u2013").padStart(2)}. ${s.name.padEnd(24)} rel 1m ${fmt3(s.rel["1m"], 1).padStart(6)} \xB7 3m ${fmt3(s.rel["3m"], 1).padStart(6)} \xB7 6m ${fmt3(s.rel["6m"], 1).padStart(6)}${cite2(`${ns}.${s.id}.rs.composite`)}  ${extra}`;
+var tableLine = (s, cite3, ns, extra) => `  ${String(s.rank ?? "\u2013").padStart(2)}. ${s.name.padEnd(24)} rel 1m ${fmt3(s.rel["1m"], 1).padStart(6)} \xB7 3m ${fmt3(s.rel["3m"], 1).padStart(6)} \xB7 6m ${fmt3(s.rel["6m"], 1).padStart(6)}${cite3(`${ns}.${s.id}.rs.composite`)}  ${extra}`;
 async function usSectors(now = clockNow()) {
   const ns = "US.sector";
   const ids = Object.keys(SECTOR_ETFS);
@@ -36907,12 +36907,12 @@ async function usSectors(now = clockNow()) {
   return {
     datasets,
     json: { market: "us", asOf: derived.asOf, rotation: rot, ranked },
-    summary: (cite2) => [
+    summary: (cite3) => [
       `# US sectors vs SPY \u2014 as of ${derived.asOf ?? "n/a"}`,
-      `rotation: ${rot.reading}${cite2(`${ns}.rotation`)} \u2014 ${rot.reason}`,
-      `leaders: ${leaders.map((s) => s.id).join(", ")}${cite2(`${ns}.leaders`)} \xB7 laggards: ${laggards.map((s) => s.id).join(", ")}${cite2(`${ns}.laggards`)}`,
+      `rotation: ${rot.reading}${cite3(`${ns}.rotation`)} \u2014 ${rot.reason}`,
+      `leaders: ${leaders.map((s) => s.id).join(", ")}${cite3(`${ns}.leaders`)} \xB7 laggards: ${laggards.map((s) => s.id).join(", ")}${cite3(`${ns}.laggards`)}`,
       "relative strength (relative performance in %, rank 1 = strongest):",
-      ...ranked.map((s) => tableLine(s, cite2, ns, `${s.id} ${s.above50 ? "> 50d" : "< 50d"} ${s.above200 ? "> 200d" : "< 200d"}`)),
+      ...ranked.map((s) => tableLine(s, cite3, ns, `${s.id} ${s.above50 ? "> 50d" : "< 50d"} ${s.above200 ? "> 200d" : "< 200d"}`)),
       ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
     ]
   };
@@ -36951,12 +36951,12 @@ async function euSectors() {
   return {
     datasets: [{ kind: "sectors", title: "Euro-area sectors (TradingView screener, unofficial)", subject: "EU", points, provenance: prov5, notes }],
     json: { market: "eu", asOf: prov5.asOf, rotation: rot, ranked },
-    summary: (cite2) => [
+    summary: (cite3) => [
       `# Euro-area sectors \u2014 as of ${prov5.asOf ?? "n/a"}`,
-      `rotation: ${rot.reading}${cite2(`${ns}.rotation`)} \u2014 ${rot.reason}`,
-      `leaders: ${leaders.map((s) => s.name).join(", ")}${cite2(`${ns}.leaders`)} \xB7 laggards: ${laggards.map((s) => s.name).join(", ")}${cite2(`${ns}.laggards`)}`,
+      `rotation: ${rot.reading}${cite3(`${ns}.rotation`)} \u2014 ${rot.reason}`,
+      `leaders: ${leaders.map((s) => s.name).join(", ")}${cite3(`${ns}.leaders`)} \xB7 laggards: ${laggards.map((s) => s.name).join(", ")}${cite3(`${ns}.laggards`)}`,
       "relative strength (median performance relative to all large caps, in %; rank 1 = strongest):",
-      ...ranked.map((s) => tableLine(s, cite2, ns, `${s.members} stocks, ${fmt3(s.pctAbove200, 0)} % > 200d${cite2(`${ns}.${s.id}.above200.pct`)}`)),
+      ...ranked.map((s) => tableLine(s, cite3, ns, `${s.members} stocks, ${fmt3(s.pctAbove200, 0)} % > 200d${cite3(`${ns}.${s.id}.above200.pct`)}`)),
       ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
     ]
   };
@@ -38124,6 +38124,22 @@ function targets(bars, stop, opts = {}) {
   }
   return out.sort((x, y) => long ? x.price - y.price : y.price - x.price);
 }
+var TARGET_MERGE_ATR = 0.5;
+function spacedTargets(sorted, atr2, opts = {}) {
+  const max = opts.max ?? 3;
+  const gap2 = (opts.minGapAtr ?? TARGET_MERGE_ATR) * atr2;
+  const kept = [];
+  for (const t of sorted) {
+    const into = kept.find((k) => Math.abs(k.price - t.price) < gap2);
+    if (into) {
+      const merged = `merged within ${opts.minGapAtr ?? TARGET_MERGE_ATR} ATR: ${t.kind} ${fmt5(t.price)}`;
+      into.reasons = [...into.reasons, merged];
+      if (t.kind !== into.kind && !into.merged?.includes(t.kind)) into.merged = [...into.merged ?? [], t.kind];
+    } else if (kept.length < max) kept.push({ ...t, reasons: [...t.reasons] });
+    else break;
+  }
+  return kept;
+}
 
 // src/analytics/smc.ts
 function fairValueGaps(bars, opts = {}) {
@@ -38795,11 +38811,7 @@ function analyzeStructure(bars, opts) {
   const bestReload = reloads[0];
   const lastSweep = liq?.sweeps[liq.sweeps.length - 1];
   const count = (dir2, state) => fvgs.filter((g) => g.direction === dir2 && g.state === state && inWindow(g.index)).length;
-  const topTargets = [];
-  for (const t of tgts) {
-    if (topTargets.length === 3) break;
-    if (!topTargets.some((k) => Math.abs(k.price - t.price) < 0.1 * a)) topTargets.push(t);
-  }
+  const topTargets = spacedTargets(tgts, a, { max: 3 });
   const brk = (x) => x ? { direction: x.direction, date: x.date, level: x.level } : void 0;
   const zoneRead = (z) => z ? { low: z.low, high: z.high, state: z.state, date: z.baseDate } : void 0;
   const read3 = {
@@ -38823,7 +38835,7 @@ function analyzeStructure(bars, opts) {
     reload: bestReload && { side: bestReload.side, low: bestReload.low, high: bestReload.high, score: bestReload.score, confluences: bestReload.confluences },
     supplyAbove: zoneRead(supplyAbove),
     demandBelow: zoneRead(demandBelow),
-    targets: topTargets.map((t) => ({ kind: t.kind, price: t.price, r: t.r })),
+    targets: topTargets.map((t) => ({ kind: t.kind, price: t.price, r: t.r, ...t.merged?.length ? { merged: t.merged } : {} })),
     sma200,
     aboveSma200: sma200 === void 0 ? void 0 : close > sma200,
     fvg: {
@@ -38863,6 +38875,8 @@ function analyzeStructure(bars, opts) {
     live.filter((z) => z.side === "supply" && z.high > close),
     (z) => (z.low + z.high) / 2
   ).slice(0, 2);
+  if (demandBelow && !demands.includes(demandBelow)) demands.push(demandBelow);
+  if (supplyAbove && !supplies.includes(supplyAbove)) supplies.push(supplyAbove);
   for (const z of [...demands, ...supplies]) {
     zones.push({
       id: `${z.side}-${z.baseIndex}`,
@@ -41362,8 +41376,8 @@ async function analyzeFull(raw, dir2, opts = {}) {
       datasets.filter((d) => d.points.length)
     );
     store2.save();
-    const cite2 = reportCites(reg);
-    sections.push(`## ${title}`, "", ...summary ? [...summary(cite2), ""] : [], formatDatasets(reg));
+    const cite3 = reportCites(reg);
+    sections.push(`## ${title}`, "", ...summary ? [...summary(cite3), ""] : [], formatDatasets(reg));
     return reg.reduce((a, x) => a + x.ids.length, 0);
   };
   const company = inst.kind === "equity";
@@ -41786,10 +41800,10 @@ function tokenize2(src2) {
       i++;
       continue;
     }
-    const num18 = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(src2.slice(i));
-    if (num18) {
-      out.push({ k: "num", v: Number(num18[0]) });
-      i += num18[0].length;
+    const num19 = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(src2.slice(i));
+    if (num19) {
+      out.push({ k: "num", v: Number(num19[0]) });
+      i += num19[0].length;
       continue;
     }
     const id = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(src2.slice(i));
@@ -42417,8 +42431,8 @@ function floorIndex(dates, date) {
   }
   return ans;
 }
-function niceStep(span, target) {
-  const raw = span / target;
+function niceStep(span2, target) {
+  const raw = span2 / target;
   const p = 10 ** Math.floor(Math.log10(raw));
   const m = raw / p;
   return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p;
@@ -42494,9 +42508,9 @@ function chartSvg(data, opts = {}) {
     lo -= half;
     hi += half;
   }
-  const span = hi - lo;
-  const nearLo = lo - 0.15 * span;
-  const nearHi = hi + 0.15 * span;
+  const span2 = hi - lo;
+  const nearLo = lo - 0.15 * span2;
+  const nearHi = hi + 0.15 * span2;
   const candidates2 = [
     ...zones.flatMap(({ z }) => [z.low, z.high]),
     ...lines.flatMap(({ l }) => l.points.map((p) => p.price)),
@@ -44137,16 +44151,16 @@ async function studyEvent(e, f3, c) {
 }
 function eventsMarkdown(ctx, f3, emitted, store) {
   const id = (key2) => store.byKey(key2);
-  const cite2 = (key2, digits = 1) => {
+  const cite3 = (key2, digits = 1) => {
     const it = id(key2);
     return it && typeof it.value === "number" ? `${Number(it.value.toFixed(digits))} ${it.unit === "%" || it.unit === "% of the book" ? "%" : it.unit ?? ""} [${it.id}]`.replace(/ %/, " %") : "\u2014";
   };
   const row = (e) => {
     const E = `EVENTS.${e.id}`;
     const xs = eventExposure(e, ctx.byCountry, ctx.byCurrency);
-    const expo = xs.length ? xs.map((x) => `${x.iso} ${cite2(x.key)}`).join(", ") : "none";
+    const expo = xs.length ? xs.map((x) => `${x.iso} ${cite3(x.key)}`).join(", ") : "none";
     const title = sanitizeExternalText(e.title, 90).replace(/\|/g, "/");
-    return `| ${e.date}${e.endDate ? `\u2013${e.endDate.slice(5)}` : ""} | ${title} [${id(`EVENT.${e.id}`)?.id ?? "?"}] | ${expo} | ${cite2(`${E}.study.median1d`)} / ${cite2(`${E}.study.worst1d`)} | ${cite2(`${E}.study.stress1d`)} | ${cite2(`${E}.impact.worst`, 2)} / ${cite2(`${E}.impact.stress`, 2)} |`;
+    return `| ${e.date}${e.endDate ? `\u2013${e.endDate.slice(5)}` : ""} | ${title} [${id(`EVENT.${e.id}`)?.id ?? "?"}] | ${expo} | ${cite3(`${E}.study.median1d`)} / ${cite3(`${E}.study.worst1d`)} | ${cite3(`${E}.study.stress1d`)} | ${cite3(`${E}.impact.worst`, 2)} / ${cite3(`${E}.impact.stress`, 2)} |`;
   };
   const lines = [
     `# Market-moving events \u2014 the next ${ctx.days} days, and the last ${ctx.since}`,
@@ -44165,8 +44179,8 @@ function eventsMarkdown(ctx, f3, emitted, store) {
     "",
     ...ctx.past.length ? ctx.past.map((e) => {
       const E = `EVENTS.${e.id}`;
-      const mine = (ctx.byCountry.get(e.iso)?.symbols ?? []).map((s) => `${s} ${cite2(`${E}.realized.${s}.move`)}`).join(", ");
-      return `- ${e.date} ${sanitizeExternalText(e.title, 90)} [${id(`EVENT.${e.id}`)?.id ?? "?"}]: index ${cite2(`${E}.realized.indexMove`)}, currency ${cite2(`${E}.realized.fxMove`)}, in ${ctx.base} ${cite2(`${E}.realized.baseMove`)}${mine ? `; your lines: ${mine}` : ""}. Past events like it: median ${cite2(`${E}.study.median1d`)}, worst ${cite2(`${E}.study.worst1d`)}; the index's worst session ever read: ${cite2(`${E}.study.stress1d`)}.`;
+      const mine = (ctx.byCountry.get(e.iso)?.symbols ?? []).map((s) => `${s} ${cite3(`${E}.realized.${s}.move`)}`).join(", ");
+      return `- ${e.date} ${sanitizeExternalText(e.title, 90)} [${id(`EVENT.${e.id}`)?.id ?? "?"}]: index ${cite3(`${E}.realized.indexMove`)}, currency ${cite3(`${E}.realized.fxMove`)}, in ${ctx.base} ${cite3(`${E}.realized.baseMove`)}${mine ? `; your lines: ${mine}` : ""}. Past events like it: median ${cite3(`${E}.study.median1d`)}, worst ${cite3(`${E}.study.worst1d`)}; the index's worst session ever read: ${cite3(`${E}.study.stress1d`)}.`;
     }) : ["Nothing in the window."],
     "",
     "## How to use it",
@@ -44961,7 +44975,7 @@ function analystLevelsRun(dir2, levelsFile) {
 `);
   const ok = checked.filter((c) => c.ok);
   const ko = checked.filter((c) => !c.ok);
-  const span = (l) => l.high !== void 0 && l.high !== l.low ? `${l.low}\u2013${l.high}` : `${l.low}`;
+  const span2 = (l) => l.high !== void 0 && l.high !== l.low ? `${l.low}\u2013${l.high}` : `${l.low}`;
   const md = [
     `# ${todo.channel} on ${todo.symbol} \u2014 analyst levels`,
     "",
@@ -44971,11 +44985,11 @@ function analystLevelsRun(dir2, levelsFile) {
     "",
     `## Accepted (${ok.length})`,
     "",
-    ...ok.length ? ok.map((c) => `- ${c.level.kind} ${span(c.level)} \u2014 ${c.level.label || "\u2014"} [${c.level.evidence}] at ${c.level.stamp}: ${c.reasons.join("; ")}`) : ["- none"],
+    ...ok.length ? ok.map((c) => `- ${c.level.kind} ${span2(c.level)} \u2014 ${c.level.label || "\u2014"} [${c.level.evidence}] at ${c.level.stamp}: ${c.reasons.join("; ")}`) : ["- none"],
     "",
     `## Rejected (${ko.length})`,
     "",
-    ...ko.length ? ko.map((c) => `- ${c.level.kind ?? "?"} ${Number.isFinite(c.level.low) ? span(c.level) : "?"} \u2014 ${c.level.label || "\u2014"}: ${c.reasons.join("; ")}`) : ["- none"],
+    ...ko.length ? ko.map((c) => `- ${c.level.kind ?? "?"} ${Number.isFinite(c.level.low) ? span2(c.level) : "?"} \u2014 ${c.level.label || "\u2014"}: ${c.reasons.join("; ")}`) : ["- none"],
     "",
     ...todo.notes.length ? ["## Notes", "", ...todo.notes.map((n2) => `- ${n2}`), ""] : [],
     `Next: \`ultrastock chart ${todo.symbol} --analyst ${dir2}\`.`,
@@ -45758,6 +45772,372 @@ function chartHtml(data, opts = {}) {
 `;
 }
 
+// src/report/chart-png.ts
+var PNG_SIZE = { width: 1400, height: 800 };
+var PNG_TIMEOUT_MS = 2e4;
+var PNG_MCP_MAX_BYTES = 15e5;
+var NO_BROWSER_NOTE = "no Chromium-family browser found: chart.png not drawn \u2014 read the price ladder";
+var PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+var isPng = (bytes) => bytes.length > PNG_SIGNATURE.length && PNG_SIGNATURE.every((b, i) => bytes[i] === b);
+function pngPage(svg, size = PNG_SIZE) {
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="color-scheme" content="light"><style>html,body{margin:0;padding:0;background:#ffffff;overflow:hidden}svg{display:block;width:${size.width}px;height:${size.height}px}</style></head><body>${svg}</body></html>`;
+}
+var browserRasterizer = async (html, size, timeoutMs) => {
+  let session;
+  let done = false;
+  const close = async () => {
+    if (!session) return;
+    const s = session;
+    session = void 0;
+    await s.shutdown().catch(() => void 0);
+  };
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      done = true;
+      void close();
+      reject(new Error(`the browser took over ${Math.round(timeoutMs / 1e3)} s`));
+    }, timeoutMs);
+  });
+  const work = (async () => {
+    try {
+      session = await openBrowserSession({ headless: true, profile: "chart", ownOnly: true, scratch: true });
+      if (done) throw new Error("timed out");
+      const page = session.page;
+      await page.send("Page.enable");
+      await page.send("Emulation.setDeviceMetricsOverride", { width: size.width, height: size.height, deviceScaleFactor: 1, mobile: false });
+      await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+      const tree = await page.send("Page.getFrameTree");
+      await page.send("Page.setDocumentContent", { frameId: tree.frameTree.frame.id, html });
+      await page.send("Runtime.evaluate", {
+        expression: "document.fonts.ready.then(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))",
+        awaitPromise: true
+      });
+      const shot = await page.send("Page.captureScreenshot", {
+        format: "png",
+        clip: { x: 0, y: 0, width: size.width, height: size.height, scale: 1 },
+        captureBeyondViewport: false
+      });
+      return new Uint8Array(Buffer.from(shot.data, "base64"));
+    } finally {
+      await close();
+    }
+  })();
+  try {
+    return await Promise.race([work, timeout]);
+  } finally {
+    clearTimeout(timer);
+    work.catch(() => void 0);
+  }
+};
+async function drawChartPng(svg, path2, deps = {}) {
+  if (isNoWrite()) return { note: "no-write mode: chart.png not drawn \u2014 read the price ladder" };
+  if (envFlag("NO_CHART_PNG")) return { note: "chart.png skipped (ULTRASTOCK_NO_CHART_PNG) \u2014 read the price ladder" };
+  let found;
+  try {
+    found = (deps.detect ?? detectBrowserBinary)();
+  } catch (e) {
+    return { note: `chart.png not drawn (${e.message}) \u2014 read the price ladder` };
+  }
+  if (!found) return { note: NO_BROWSER_NOTE };
+  try {
+    const bytes = await (deps.rasterize ?? browserRasterizer)(pngPage(svg, PNG_SIZE), PNG_SIZE, deps.timeoutMs ?? PNG_TIMEOUT_MS);
+    if (!isPng(bytes)) throw new Error("the browser returned no PNG");
+    writeFileAtomic(path2, bytes);
+    return { png: path2 };
+  } catch (e) {
+    const why2 = (e.message ?? String(e)).split("\n")[0].slice(0, 200);
+    return { note: `chart.png not drawn (${why2}) \u2014 read the price ladder` };
+  }
+}
+
+// src/analyze/chart-ladder.ts
+var num12 = (x) => formatNumber(Number(x.toPrecision(10)));
+var two = (x) => x.toFixed(2);
+var signed = (x) => `${x > 0 ? "+" : ""}${two(Math.abs(x) < 5e-3 ? 0 : x)}`;
+var split = (ev) => ev ? ev.split(", ").filter(Boolean) : [];
+var cite = (ids) => [...new Set(ids)].map((x) => `[${x}]`).join("");
+var cell2 = (s) => s.replace(/\|/g, "/").replace(/\s+/g, " ").trim();
+var r10 = (x) => Number(x.toPrecision(10));
+function ladderRows(input) {
+  const { read: read3, ids, overlays } = input.main;
+  const close = read3.close;
+  const atr2 = read3.atr;
+  if (!Number.isFinite(close)) return [];
+  const tf = read3.timeframe;
+  const id = (f3) => split(ids.get(f3));
+  const items = [];
+  const add2 = (it) => {
+    if (!it.evidence.length || !Number.isFinite(it.low) || !Number.isFinite(it.high)) return;
+    items.push({ ...it, low: r10(Math.min(it.low, it.high)), high: r10(Math.max(it.low, it.high)) });
+  };
+  const pr = layerPriorities(overlays, close);
+  overlays.zones.forEach((z, k) => {
+    if (pr.zones[k] !== 1 || z.timeframe) return;
+    const ev = split(z.evidence);
+    let what;
+    let extra = [];
+    switch (z.kind) {
+      case "reload-long":
+      case "reload-short": {
+        const side2 = z.kind === "reload-long" ? "long" : "short";
+        what = read3.reload && read3.reload.low === z.low ? `Reload zone ${side2}, ${read3.reload.score} confluences` : `Reload zone ${side2}`;
+        if (read3.reload && read3.reload.low === z.low) extra = id("reload.score");
+        break;
+      }
+      case "demand":
+        what = `Demand${z.state ? ` (${z.state})` : ""}`;
+        break;
+      case "supply":
+        what = `Supply${z.state ? ` (${z.state})` : ""}`;
+        break;
+      case "fvg-bull":
+      case "fvg-bear":
+        what = `FVG ${z.kind === "fvg-bull" ? "bullish" : "bearish"}${z.state === "partial" ? " (partly filled)" : z.state === "unfilled" ? " (unfilled)" : ""}`;
+        break;
+      default:
+        what = z.label;
+    }
+    add2({ low: z.low, high: z.high, what, item: z.kind, layer: "engine", tf, evidence: [...ev, ...extra] });
+  });
+  const ctxTf = input.context?.read.timeframe;
+  overlays.lines.forEach((l, k) => {
+    const ctx = l.timeframe !== void 0 && l.timeframe !== tf;
+    if (ctx ? !/-(stop-structural|invalidation)$/.test(l.id) : pr.lines[k] !== 1) return;
+    const ps = l.points.map((p) => p.price);
+    if (!ps.length || Math.max(...ps) !== Math.min(...ps)) return;
+    const r3 = ctx && input.context ? input.context.read : read3;
+    const lineTf = ctx ? l.timeframe ?? ctxTf ?? tf : tf;
+    let what;
+    let item = l.kind;
+    let extra = [];
+    if (l.kind === "stop") what = `Structural stop${r3.structuralStop ? ` (${r3.structuralStop.side})` : ""}`;
+    else if (l.kind === "target") {
+      const n2 = Number(/^target-([123])$/.exec(l.id)?.[1] ?? 0);
+      const t = r3.targets[n2 - 1];
+      what = t ? `T${n2} (${[t.kind, ...t.merged ?? []].join(" + ")}) at ${two(t.r)} R` : `T${n2}`;
+      if (t && !ctx) extra = id(`target.${n2}.r`);
+    } else if (/(^|-)invalidation$/.test(l.id)) {
+      what = `Invalidation (a close ${r3.trend === "down" ? "above" : "below"})`;
+      item = "invalidation";
+    } else if (l.kind === "bos" || l.kind === "choch") {
+      const b = l.kind === "bos" ? r3.bos : r3.choch;
+      what = `${l.kind === "bos" ? "BOS" : "CHoCH"}${b ? ` ${b.direction}` : ""}`;
+    } else what = l.label;
+    add2({ low: ps[0], high: ps[0], what, item, layer: "engine", tf: lineTf, evidence: [...split(l.evidence), ...extra] });
+  });
+  overlays.markers.forEach((m, k) => {
+    if (pr.markers[k] !== 1) return;
+    const what = m.kind === "HL" ? "Last higher low (HL)" : m.kind === "BOS" || m.kind === "CHoCH" ? m.kind : m.text;
+    add2({ low: m.price, high: m.price, what, item: m.kind, layer: "engine", tf, evidence: split(m.evidence) });
+  });
+  if (read3.lastSwingHigh)
+    add2({
+      low: read3.lastSwingHigh.price,
+      high: read3.lastSwingHigh.price,
+      what: "Last swing high",
+      item: "swing-high",
+      layer: "engine",
+      tf,
+      evidence: id("lastSwingHigh")
+    });
+  if (read3.lastSwingLow)
+    add2({
+      low: read3.lastSwingLow.price,
+      high: read3.lastSwingLow.price,
+      what: "Last swing low",
+      item: "swing-low",
+      layer: "engine",
+      tf,
+      evidence: id("lastSwingLow")
+    });
+  if (read3.sma200 !== void 0) add2({ low: read3.sma200, high: read3.sma200, what: "SMA 200", item: "sma200", layer: "engine", tf, evidence: id("sma200") });
+  for (const o of input.analysts ?? []) {
+    const ch = sanitizeExternalText(analystChannel(o.source) ?? "analyst", 60);
+    const given = (s) => /^analyst-\d+-([a-z-]+?)(?:-high)?$/.exec(s)?.[1];
+    for (const z of o.zones)
+      add2({
+        low: z.low,
+        high: z.high,
+        what: `analyst ${ch}: ${sanitizeExternalText(z.label, 80)}`,
+        item: `analyst:${given(z.id) ?? z.kind}`,
+        layer: o.source,
+        tf: z.timeframe ?? tf,
+        evidence: split(z.evidence)
+      });
+    for (const l of o.lines) {
+      const ps = l.points.map((p) => p.price);
+      if (!ps.length || Math.max(...ps) !== Math.min(...ps)) continue;
+      add2({
+        low: ps[0],
+        high: ps[0],
+        what: `analyst ${ch}: ${sanitizeExternalText(l.label, 80)}`,
+        item: `analyst:${given(l.id) ?? l.kind}`,
+        layer: o.source,
+        tf: l.timeframe ?? tf,
+        evidence: split(l.evidence)
+      });
+    }
+  }
+  const rows = /* @__PURE__ */ new Map();
+  for (const it of items) {
+    const key2 = `${it.low}|${it.high}`;
+    const row = rows.get(key2);
+    if (row) {
+      if (!row.what.split(" \xB7 ").includes(it.what)) row.what += ` \xB7 ${it.what}`;
+      for (const x of it.evidence) if (!row.evidence.includes(x)) row.evidence.push(x);
+      if (!row.items.includes(it.item)) row.items.push(it.item);
+      if (!row.layers.includes(it.layer)) row.layers.push(it.layer);
+      if (!row.timeframes.includes(it.tf)) row.timeframes.push(it.tf);
+      continue;
+    }
+    const side2 = it.low > close ? "above" : it.high < close ? "below" : "at";
+    const edge = side2 === "above" ? it.low : side2 === "below" ? it.high : close;
+    const d = edge - close;
+    rows.set(key2, {
+      kind: it.low === it.high ? "level" : "zone",
+      low: it.low,
+      high: it.high,
+      what: it.what,
+      items: [it.item],
+      layers: [it.layer],
+      timeframes: [it.tf],
+      side: side2,
+      distancePct: d / close * 100,
+      distanceAtr: atr2 > 0 ? d / atr2 : void 0,
+      evidence: [...it.evidence]
+    });
+  }
+  const closeRow = {
+    kind: "close",
+    low: close,
+    high: close,
+    what: "close",
+    items: ["close"],
+    layers: ["engine"],
+    timeframes: [tf],
+    side: "at",
+    evidence: id("close")
+  };
+  return [...rows.values(), closeRow].sort((a, b) => b.high - a.high || (a.kind === "close" ? -1 : b.kind === "close" ? 1 : 0) || b.low - a.low);
+}
+function registerLadder(dir2, rows, opts) {
+  const tf = timeframeWords(opts.read.timeframe);
+  const points = [];
+  const owners = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const r3 of rows) {
+    if (r3.kind === "close" || r3.distancePct === void 0) continue;
+    let slug2 = `${r3.items[0]}.${r3.timeframes[0]}.${r10(r3.low)}${r3.high !== r3.low ? `-${r10(r3.high)}` : ""}`.replace(/[^A-Za-z0-9.:_-]/g, "_");
+    while (seen.has(slug2)) slug2 += "_";
+    seen.add(slug2);
+    const span2 = r3.low === r3.high ? num12(r3.low) : `${num12(r3.low)}\u2013${num12(r3.high)}`;
+    const what = `${opts.symbol} ${tf} price ladder: ${cell2(r3.what)} (${span2})`;
+    const edge = r3.side === "above" ? "its low edge" : r3.side === "below" ? "its high edge" : "the close inside it";
+    points.push({
+      key: `${opts.symbol}.chart.ladder.${slug2}.pct`,
+      label: `${what}, distance from the close in %`,
+      value: r63(r3.distancePct),
+      unit: "%",
+      formula: `(level \u2212 close) / close \xD7 100, to ${r3.kind === "zone" ? edge : "the level"}`
+    });
+    owners.push([r3, "pct"]);
+    if (r3.distanceAtr !== void 0) {
+      points.push({
+        key: `${opts.symbol}.chart.ladder.${slug2}.atr`,
+        label: `${what}, distance from the close in ATR(14)`,
+        value: r63(r3.distanceAtr),
+        unit: "ATR",
+        formula: `(level \u2212 close) / ATR(14) ${num12(opts.read.atr)}`
+      });
+      owners.push([r3, "atr"]);
+    }
+  }
+  if (!points.length) return void 0;
+  const [reg] = registerDatasets(dir2, [
+    {
+      kind: "chart",
+      title: `${opts.symbol} \u2014 price ladder: each level's distance from the close ${num12(opts.read.close)} (${tf}, ${opts.read.asOf})`,
+      subject: opts.symbol,
+      points,
+      provenance: { ...opts.provenance, asOf: opts.read.asOf.slice(0, 10) },
+      notes: ["derived by the engine from the cited levels and the close: (level \u2212 close) / close, and / ATR(14)"]
+    }
+  ]);
+  owners.forEach(([r3], k) => {
+    const ev = reg?.ids[k];
+    if (ev) r3.distanceEvidence = [...r3.distanceEvidence ?? [], ev];
+  });
+  return reg;
+}
+var r63 = (x) => Number(x.toPrecision(10));
+var span = (r3) => r3.low === r3.high ? num12(r3.low) : `${num12(r3.low)}\u2013${num12(r3.high)}`;
+var tfWords = (tfs) => tfs.map(timeframeWords).join(", ");
+function ladderMarkdown(rows, currency) {
+  if (!rows.length) return ["- no ladder: not enough bars"];
+  const L = [`| Price (${currency}) | What | From the close | In ATR | Timeframe | Evidence |`, "|---:|---|---:|---:|---|---|"];
+  for (const r3 of rows) {
+    if (r3.kind === "close") {
+      L.push(`| **${num12(r3.low)}** | **\u25C0 close** | \u2014 | \u2014 | ${tfWords(r3.timeframes)} | ${cite(r3.evidence)} |`);
+      continue;
+    }
+    const [pctId, atrId] = r3.distanceEvidence ?? [];
+    const pct14 = r3.distancePct === void 0 ? "\u2014" : `${signed(r3.distancePct)} %`;
+    const atr2 = r3.distanceAtr === void 0 ? "\u2014" : `${signed(r3.distanceAtr)} ATR`;
+    L.push(
+      `| ${span(r3)} | ${cell2(r3.what)} | ${pct14} | ${atr2} | ${tfWords(r3.timeframes)} | ${cite([...r3.evidence, ...pctId ? [pctId] : [], ...atrId ? [atrId] : []])} |`
+    );
+  }
+  return L;
+}
+var trendWords = (t) => t === "up" ? "an uptrend" : t === "down" ? "a downtrend" : "a range (no break of structure yet)";
+function swingCount(read3, ids) {
+  const c = (f3) => cite(split(ids.get(f3)));
+  const parts = [];
+  if (read3.trend !== "down" && read3.higherLowsInRow) parts.push(`${read3.higherLowsInRow} higher lows in a row ${c("higherLowsInRow")}`);
+  if (read3.trend !== "up" && read3.lowerHighsInRow) parts.push(`${read3.lowerHighsInRow} lower highs in a row ${c("lowerHighsInRow")}`);
+  if (!parts.length && read3.trend === "up" && read3.higherHighsInRow) parts.push(`${read3.higherHighsInRow} higher highs in a row ${c("higherHighsInRow")}`);
+  if (!parts.length && read3.trend === "down" && read3.lowerLowsInRow) parts.push(`${read3.lowerLowsInRow} lower lows in a row ${c("lowerLowsInRow")}`);
+  return parts.join(" and ");
+}
+function glanceParagraph(rows, input) {
+  const { read: read3, ids } = input.main;
+  if (!Number.isFinite(read3.close)) return "No read: not enough bars.";
+  const c = (...fs) => cite(fs.flatMap((f3) => split(ids.get(f3))));
+  const words4 = timeframeWords(read3.timeframe);
+  const S = [];
+  const count = swingCount(read3, ids);
+  const brk = [read3.bos && { ...read3.bos, kind: "BOS", f: "bos" }, read3.choch && { ...read3.choch, kind: "CHoCH", f: "choch" }].filter((x) => !!x).sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0)[0];
+  S.push(
+    `${words4[0].toUpperCase()}${words4.slice(1)}: ${trendWords(read3.trend)} ${c("trend")}${count ? `, ${count}` : ""}${brk ? `; the last break is a ${brk.kind} ${brk.direction}, a close through ${num12(brk.level)} on ${brk.date} ${c(brk.f)}` : ""}.`
+  );
+  const levels = rows.filter((r3) => r3.kind !== "close" && r3.layers.includes("engine"));
+  const inside = levels.filter((r3) => r3.side === "at" && r3.kind === "zone");
+  const above = levels.filter((r3) => r3.side === "above").sort((a, b) => a.low - b.low)[0];
+  const below = levels.filter((r3) => r3.side === "below").sort((a, b) => b.high - a.high)[0];
+  const at = (r3) => `${cell2(r3.what)}: ${span(r3)} ${cite(r3.evidence)}`;
+  const away = (r3) => r3.distanceEvidence?.[0] && r3.distancePct !== void 0 ? `, ${signed(r3.distancePct)} % away ${cite([r3.distanceEvidence[0]])}` : "";
+  const where = [];
+  if (inside.length) where.push(`inside ${inside.map(at).join("; and inside ")}`);
+  if (above) where.push(`under ${at(above)}${away(above)}`);
+  if (below) where.push(`above ${at(below)}${away(below)}`);
+  S.push(`The close ${num12(read3.close)} ${c("close")} sits ${where.length ? where.join("; ") : "with no cited level near it"}.`);
+  if (read3.invalidation !== void 0) {
+    const inv = levels.find((r3) => r3.items.includes("invalidation") && r3.timeframes.includes(read3.timeframe) && r3.low === r10(read3.invalidation));
+    S.push(
+      `A close ${read3.trend === "down" ? "above" : "below"} ${num12(read3.invalidation)} ${c("invalidation")}${inv ? `${away(inv)},` : ""} invalidates the ${read3.trend} structure${read3.structuralStop ? `; the structural stop sits at ${num12(read3.structuralStop.price)} ${c("stop")}` : ""}.`
+    );
+  } else S.push("No invalidation while the structure is a range: a close out of it sets the trend.");
+  const ctx = input.context;
+  if (ctx && Number.isFinite(ctx.read.close)) {
+    const cw = timeframeWords(ctx.read.timeframe);
+    const cc = (f3) => cite(split(ctx.ids.get(f3)));
+    const agree = ctx.read.trend === read3.trend ? `agrees with the ${words4} read` : `disagrees with the ${words4} read`;
+    S.push(`${cw[0].toUpperCase()}${cw.slice(1)} context: ${trendWords(ctx.read.trend)} ${cc("trend")} \u2014 it ${agree}.`);
+  }
+  return S.join(" ");
+}
+
 // src/analyze/chart.ts
 var CHART_INTERVALS = ["1d", "1w", "4h", "1h", "15m"];
 var DEFAULT_LOOKBACK_DAYS = { "1d": 365, "1w": 3 * 365, "4h": 90, "1h": 30, "15m": 7 };
@@ -45979,8 +46359,8 @@ function compareLevels(engine, analyst, atr2, tolerance = 1) {
   const engineOnly = eng.filter((e) => e.evidence && !matched.has(e) && e.kind !== "premium" && e.kind !== "discount");
   return { channel: analyst.source.slice("analyst:".length), agreed, analystOnly, engineOnly };
 }
-var num12 = (x) => formatNumber(Number(x.toPrecision(10)));
-var two = (x) => x.toFixed(2);
+var num13 = (x) => formatNumber(Number(x.toPrecision(10)));
+var two2 = (x) => x.toFixed(2);
 function registerRead(store, tf, opts) {
   const sp = structurePoints(tf.read, { prefix: opts.prefix, currency: opts.currency });
   const fv = fvgZonePoints(tf.overlays, { prefix: opts.prefix, currency: opts.currency, symbol: tf.read.symbol, limit: 4 });
@@ -46012,7 +46392,7 @@ function readMarkdown(tf, ids, currency) {
   const words4 = timeframeWords(tf.timeframe);
   if (!Number.isFinite(r3.close)) return [`- no ${words4} read: not enough bars`];
   const when = tf.timeframe === "1w" ? `the week of ${r3.asOf.slice(0, 10)}` : tf.timeframe === "1M" ? `the month of ${r3.asOf.slice(0, 7)}` : r3.asOf;
-  L.push(`- Close ${num12(r3.close)} ${currency} on ${when} ${c("close")}; ATR(14) ${num12(r3.atr)} ${c("atr")}.`);
+  L.push(`- Close ${num13(r3.close)} ${currency} on ${when} ${c("close")}; ATR(14) ${num13(r3.atr)} ${c("atr")}.`);
   const trendWord = r3.trend === "up" ? "an uptrend" : r3.trend === "down" ? "a downtrend" : "a range (no break of structure yet)";
   L.push(`- Trend: ${trendWord} ${c("trend")}.`);
   const counts = [];
@@ -46023,40 +46403,40 @@ function readMarkdown(tf, ids, currency) {
   if (counts.length) L.push(`- Swings: ${counts.join(", ")}.`);
   if (r3.lastHigherLow)
     L.push(
-      `- Last higher low ${num12(r3.lastHigherLow.price)} on ${r3.lastHigherLow.date} ${c("lastHigherLow")}${r3.trend === "down" ? " \u2014 broken since: the structure turned down" : ""}.`
+      `- Last higher low ${num13(r3.lastHigherLow.price)} on ${r3.lastHigherLow.date} ${c("lastHigherLow")}${r3.trend === "down" ? " \u2014 broken since: the structure turned down" : ""}.`
     );
   const sw = [];
-  if (r3.lastSwingHigh) sw.push(`swing high ${num12(r3.lastSwingHigh.price)} (${r3.lastSwingHigh.date}) ${c("lastSwingHigh")}`);
-  if (r3.lastSwingLow) sw.push(`swing low ${num12(r3.lastSwingLow.price)} (${r3.lastSwingLow.date}) ${c("lastSwingLow")}`);
+  if (r3.lastSwingHigh) sw.push(`swing high ${num13(r3.lastSwingHigh.price)} (${r3.lastSwingHigh.date}) ${c("lastSwingHigh")}`);
+  if (r3.lastSwingLow) sw.push(`swing low ${num13(r3.lastSwingLow.price)} (${r3.lastSwingLow.date}) ${c("lastSwingLow")}`);
   if (sw.length) L.push(`- Last ${sw.join(", last ")}.`);
-  if (r3.bos) L.push(`- Last BOS: ${r3.bos.direction}, a close through ${num12(r3.bos.level)} on ${r3.bos.date} ${c("bos")}.`);
-  if (r3.choch) L.push(`- Last CHoCH: ${r3.choch.direction}, a close through ${num12(r3.choch.level)} on ${r3.choch.date} ${c("choch")}.`);
+  if (r3.bos) L.push(`- Last BOS: ${r3.bos.direction}, a close through ${num13(r3.bos.level)} on ${r3.bos.date} ${c("bos")}.`);
+  if (r3.choch) L.push(`- Last CHoCH: ${r3.choch.direction}, a close through ${num13(r3.choch.level)} on ${r3.choch.date} ${c("choch")}.`);
   if (r3.invalidation !== void 0)
     L.push(
-      `- **Invalidation**: a close ${r3.trend === "down" ? "above" : "below"} ${num12(r3.invalidation)} ${c("invalidation")} prints a change of character and ends the ${r3.trend} structure.`
+      `- **Invalidation**: a close ${r3.trend === "down" ? "above" : "below"} ${num13(r3.invalidation)} ${c("invalidation")} prints a change of character and ends the ${r3.trend} structure.`
     );
   else L.push("- Invalidation: none while the structure is a range \u2014 a close out of it sets the trend.");
   if (r3.structuralStop)
     L.push(
-      `- Structural stop (${r3.structuralStop.side}): ${num12(r3.structuralStop.price)} ${c("stop")}, ${two(r3.structuralStop.distancePct)} % from the close ${c("stopDistancePct")}.`
+      `- Structural stop (${r3.structuralStop.side}): ${num13(r3.structuralStop.price)} ${c("stop")}, ${two2(r3.structuralStop.distancePct)} % from the close ${c("stopDistancePct")}.`
     );
   else L.push("- Structural stop: none \u2014 no swing on the protective side of the close.");
   if (r3.targets.length)
     L.push(
-      `- Targets: ${r3.targets.map((t, k) => `T${k + 1} ${num12(t.price)} (${t.kind}) ${c(`target.${k + 1}`)} at ${two(t.r)} R ${c(`target.${k + 1}.r`)}`).join("; ")}.`
+      `- Targets: ${r3.targets.map((t, k) => `T${k + 1} ${num13(t.price)} (${t.kind}) ${c(`target.${k + 1}`)} at ${two2(t.r)} R ${c(`target.${k + 1}.r`)}`).join("; ")}.`
     );
   if (r3.reload)
     L.push(
-      `- Reload zone (${r3.reload.side}): ${num12(r3.reload.low)}\u2013${num12(r3.reload.high)} ${c("reload.low", "reload.high")}, ${r3.reload.score} confluences ${c("reload.score")} (${r3.reload.confluences.join(", ")}).`
+      `- Reload zone (${r3.reload.side}): ${num13(r3.reload.low)}\u2013${num13(r3.reload.high)} ${c("reload.low", "reload.high")}, ${r3.reload.score} confluences ${c("reload.score")} (${r3.reload.confluences.join(", ")}).`
     );
   else L.push("- Reload zone: none \u2014 fewer than two confluences overlap on the trend's side.");
   if (r3.demandBelow)
     L.push(
-      `- Buy zone (demand, ${r3.demandBelow.state}) below: ${num12(r3.demandBelow.low)}\u2013${num12(r3.demandBelow.high)} ${c("demandBelow.low", "demandBelow.high")}.`
+      `- Buy zone (demand, ${r3.demandBelow.state}) below: ${num13(r3.demandBelow.low)}\u2013${num13(r3.demandBelow.high)} ${c("demandBelow.low", "demandBelow.high")}.`
     );
   if (r3.supplyAbove)
     L.push(
-      `- Sell zone (supply, ${r3.supplyAbove.state}) above: ${num12(r3.supplyAbove.low)}\u2013${num12(r3.supplyAbove.high)} ${c("supplyAbove.low", "supplyAbove.high")}.`
+      `- Sell zone (supply, ${r3.supplyAbove.state}) above: ${num13(r3.supplyAbove.low)}\u2013${num13(r3.supplyAbove.high)} ${c("supplyAbove.low", "supplyAbove.high")}.`
     );
   const f3 = r3.fvg;
   L.push(
@@ -46064,29 +46444,29 @@ function readMarkdown(tf, ids, currency) {
   );
   for (const z of tf.overlays.zones.filter((x) => (x.kind === "fvg-bull" || x.kind === "fvg-bear") && x.evidence && !x.timeframe))
     L.push(
-      `  - ${z.kind === "fvg-bull" ? "bullish" : "bearish"} FVG of ${z.from}: ${num12(z.low)}\u2013${num12(z.high)}${z.state ? `, ${z.state}` : ""} ${c(`fvg.${z.id}`)}`
+      `  - ${z.kind === "fvg-bull" ? "bullish" : "bearish"} FVG of ${z.from}: ${num13(z.low)}\u2013${num13(z.high)}${z.state ? `, ${z.state}` : ""} ${c(`fvg.${z.id}`)}`
     );
   if (r3.lastSweep)
     L.push(
-      `- Last liquidity sweep: ${r3.lastSweep.side === "buy" ? "buy-side (a wick above a high, close back under)" : "sell-side (a wick below a low, close back above)"} at ${num12(r3.lastSweep.level)} on ${r3.lastSweep.date} ${c("sweep")}.`
+      `- Last liquidity sweep: ${r3.lastSweep.side === "buy" ? "buy-side (a wick above a high, close back under)" : "sell-side (a wick below a low, close back above)"} at ${num13(r3.lastSweep.level)} on ${r3.lastSweep.date} ${c("sweep")}.`
     );
   if (r3.premiumDiscount) {
     const pd = r3.premiumDiscount;
     L.push(
-      pd.zone === "above" || pd.zone === "below" ? `- The close sits ${pd.zone} the last ${pd.impulse} impulse ${c("premiumDiscount")}, at ${two(pd.position * 100)} % of its range ${c("premiumDiscount.position")}: beyond the impulse, neither premium nor discount.` : `- The close sits in the ${pd.zone} ${c("premiumDiscount")} of the last ${pd.impulse} impulse, at ${two(pd.position * 100)} % of its range ${c("premiumDiscount.position")}.`
+      pd.zone === "above" || pd.zone === "below" ? `- The close sits ${pd.zone} the last ${pd.impulse} impulse ${c("premiumDiscount")}, at ${two2(pd.position * 100)} % of its range ${c("premiumDiscount.position")}: beyond the impulse, neither premium nor discount.` : `- The close sits in the ${pd.zone} ${c("premiumDiscount")} of the last ${pd.impulse} impulse, at ${two2(pd.position * 100)} % of its range ${c("premiumDiscount.position")}.`
     );
   }
   L.push(`- PO3 (consolidation, manipulation, expansion): ${r3.po3.phase}${r3.po3.direction ? `, ${r3.po3.direction}` : ""} ${c("po3")}.`);
-  if (r3.doubleBottom) L.push(`- Double bottom (${r3.doubleBottom.status}), neckline ${num12(r3.doubleBottom.neckline)} ${c("doubleBottom.neckline")}.`);
-  if (r3.doubleTop) L.push(`- Double top (${r3.doubleTop.status}), neckline ${num12(r3.doubleTop.neckline)} ${c("doubleTop.neckline")}.`);
-  if (r3.range) L.push(`- Range ${num12(r3.range.bottom)}\u2013${num12(r3.range.top)} ${c("range.bottom", "range.top")}: ${r3.range.status}.`);
-  if (r3.sma200 !== void 0) L.push(`- SMA 200 ${num12(r3.sma200)} ${c("sma200")}: the close is ${r3.aboveSma200 ? "above" : "below"} it ${c("aboveSma200")}.`);
+  if (r3.doubleBottom) L.push(`- Double bottom (${r3.doubleBottom.status}), neckline ${num13(r3.doubleBottom.neckline)} ${c("doubleBottom.neckline")}.`);
+  if (r3.doubleTop) L.push(`- Double top (${r3.doubleTop.status}), neckline ${num13(r3.doubleTop.neckline)} ${c("doubleTop.neckline")}.`);
+  if (r3.range) L.push(`- Range ${num13(r3.range.bottom)}\u2013${num13(r3.range.top)} ${c("range.bottom", "range.top")}: ${r3.range.status}.`);
+  if (r3.sma200 !== void 0) L.push(`- SMA 200 ${num13(r3.sma200)} ${c("sma200")}: the close is ${r3.aboveSma200 ? "above" : "below"} it ${c("aboveSma200")}.`);
   else L.push("- SMA 200: not enough bars.");
   return L;
 }
 function comparisonMarkdown(cmp, layer, atrCite, symbol) {
-  const cite2 = (ev) => ev ? ev.split(", ").map((x) => `[${x}]`).join("") : "";
-  const span = (l) => l.low === l.high ? num12(l.low) : `${num12(l.low)}\u2013${num12(l.high)}`;
+  const cite3 = (ev) => ev ? ev.split(", ").map((x) => `[${x}]`).join("") : "";
+  const span2 = (l) => l.low === l.high ? num13(l.low) : `${num13(l.low)}\u2013${num13(l.high)}`;
   const L = [`### ${sanitizeExternalText(layer.channel, 80)} (analyst run ${layer.run})`, ""];
   L.push(
     `What the analyst says is an opinion, cited as "${sanitizeExternalText(layer.channel, 80)} says\u2026 [E#]" \u2014 the [E#] is the transcript passage, never evidence of a price. A level read from a frame is unverified.`,
@@ -46100,14 +46480,14 @@ function comparisonMarkdown(cmp, layer, atrCite, symbol) {
   if (!cmp.agreed.length) L.push("- none");
   for (const a of cmp.agreed)
     L.push(
-      `- ${sanitizeExternalText(a.analyst.label, 160)}: ${span(a.analyst)} ${cite2(a.analyst.evidence)} \u2194 engine ${a.engine.label}: ${span(a.engine)} ${cite2(a.engine.evidence)} (${a.distanceAtr === 0 ? "overlapping" : "under 1 ATR apart"})`
+      `- ${sanitizeExternalText(a.analyst.label, 160)}: ${span2(a.analyst)} ${cite3(a.analyst.evidence)} \u2194 engine ${a.engine.label}: ${span2(a.engine)} ${cite3(a.engine.evidence)} (${a.distanceAtr === 0 ? "overlapping" : "under 1 ATR apart"})`
     );
   L.push("", "Analyst only (no engine level of a compatible kind within 1 ATR):");
   if (!cmp.analystOnly.length) L.push("- none");
-  for (const a of cmp.analystOnly) L.push(`- ${sanitizeExternalText(a.label, 160)}: ${span(a)} ${cite2(a.evidence)}`);
+  for (const a of cmp.analystOnly) L.push(`- ${sanitizeExternalText(a.label, 160)}: ${span2(a)} ${cite3(a.evidence)}`);
   L.push("", "Engine only (cited engine levels no analyst level came near):");
   if (!cmp.engineOnly.length) L.push("- none");
-  for (const e of cmp.engineOnly) L.push(`- ${e.label}: ${span(e)} ${cite2(e.evidence)}`);
+  for (const e of cmp.engineOnly) L.push(`- ${e.label}: ${span2(e)} ${cite3(e.evidence)}`);
   L.push("");
   return L;
 }
@@ -46156,41 +46536,18 @@ async function chartRun(raw, dir2, opts = {}) {
     svg: join44(dir2, "chart.svg"),
     html: join44(dir2, "chart.html")
   };
-  const md = [
-    `# ${sym3} \u2014 chart structure (${timeframeWords(b.main.timeframe)}, as of ${b.main.read.asOf})`,
-    "",
-    "Every figure is an [E#] of this run: a deterministic read of the swings (fractal pivots three bars either side, swings smaller than half an ATR ignored), closed bars only. A description of the chart, not a forecast \u2014 and every level is stated with the close that invalidates it.",
-    "",
-    `## ${timeframeWords(b.main.timeframe)[0].toUpperCase()}${timeframeWords(b.main.timeframe).slice(1)} structure`,
-    "",
-    ...readMarkdown(b.main, main2.ids, cur),
-    ""
-  ];
-  if (b.context && ctx)
-    md.push(
-      `## ${timeframeWords(b.context.timeframe)[0].toUpperCase()}${timeframeWords(b.context.timeframe).slice(1)} context`,
-      "",
-      ...readMarkdown(b.context, ctx.ids, cur),
-      ""
-    );
-  if (layers.length) {
-    md.push("## Analysts", "");
-    layers.forEach((l, k) => {
-      const cmp = compareLevels(b.main.overlays, analystOverlays2[k], b.main.read.atr);
-      md.push(...comparisonMarkdown(cmp, { ...l, overlays: analystOverlays2[k] }, citeOf(main2.ids)("atr"), sym3));
-    });
-  }
-  md.push(
-    "## Files",
-    "",
-    "- chart.html \u2014 the interactive chart (zoom, layers, tooltips with each level's [E#]); chart.svg \u2014 the same, static",
-    "- chart.json \u2014 the chart data (bars, weekly and monthly inset, layers); overlays.json \u2014 the engine's drawings; bars.json \u2014 the bars shown",
-    "",
-    "## Evidence",
-    "",
-    formatDatasets(regs)
-  );
-  if (b.notes.length) md.push("## Notes", "", ...b.notes.map((n2) => `- ${n2}`), "");
+  const ladderIn = {
+    symbol: sym3,
+    currency: cur,
+    main: { read: b.main.read, ids: main2.ids, overlays: b.main.overlays },
+    context: b.context && ctx ? { read: b.context.read, ids: ctx.ids } : void 0,
+    analysts: analystOverlays2
+  };
+  const ladder = ladderRows(ladderIn);
+  const ladderReg = registerLadder(dir2, ladder, { symbol: sym3, read: b.main.read, provenance: prov5 });
+  if (ladderReg) regs.push(ladderReg);
+  const glance = glanceParagraph(ladder, ladderIn);
+  const comparisons = layers.map((_, k) => compareLevels(b.main.overlays, analystOverlays2[k], b.main.read.atr));
   writeArtifact(files.bars, `${JSON.stringify(b.window)}
 `);
   writeArtifact(files.chart, `${JSON.stringify(data)}
@@ -46200,6 +46557,53 @@ async function chartRun(raw, dir2, opts = {}) {
   writeArtifact(files.svg, `${chartSvg(data)}
 `);
   writeArtifact(files.html, chartHtml(data));
+  const notes = [...b.notes];
+  if (opts.png !== false) {
+    const drawn = await drawChartPng(chartSvg(data, { width: PNG_SIZE.width, height: PNG_SIZE.height }), join44(dir2, "chart.png"), opts.pngDeps);
+    if (drawn.png) files.png = drawn.png;
+    if (drawn.note) notes.push(drawn.note);
+  }
+  const tfTitle = (tf) => `${timeframeWords(tf)[0].toUpperCase()}${timeframeWords(tf).slice(1)}`;
+  const pngNote = notes.find((n2) => n2.includes("chart.png"));
+  const md = [
+    `# ${sym3} \u2014 chart structure (${timeframeWords(b.main.timeframe)}, as of ${b.main.read.asOf})`,
+    "",
+    "Every figure is an [E#] of this run: a deterministic read of the swings (fractal pivots three bars either side, swings smaller than half an ATR ignored), closed bars only. A description of the chart, not a forecast \u2014 and every level is stated with the close that invalidates it.",
+    "",
+    files.png ? "Look at chart.png (the focus view as a picture), then read the ladder: the same levels, top to bottom, the close among them." : `${pngNote ?? "chart.png not drawn"}. The ladder lists the chart's levels, top to bottom, the close among them.`,
+    "",
+    "## Price ladder (top \u2192 bottom)",
+    "",
+    ...ladderMarkdown(ladder, cur),
+    "",
+    "## Read in one glance",
+    "",
+    glance,
+    "",
+    `## ${tfTitle(b.main.timeframe)} structure`,
+    "",
+    ...readMarkdown(b.main, main2.ids, cur),
+    ""
+  ];
+  if (b.context && ctx) md.push(`## ${tfTitle(b.context.timeframe)} context`, "", ...readMarkdown(b.context, ctx.ids, cur), "");
+  if (layers.length) {
+    md.push("## Analysts", "");
+    layers.forEach((l, k) => {
+      md.push(...comparisonMarkdown(comparisons[k], { ...l, overlays: analystOverlays2[k] }, citeOf(main2.ids)("atr"), sym3));
+    });
+  }
+  md.push(
+    "## Files",
+    "",
+    files.png ? "- chart.png \u2014 the focus view as a picture (light theme): look at it before answering" : "- chart.png \u2014 not drawn (see the notes): read the price ladder",
+    "- chart.html \u2014 the interactive chart (zoom, layers, tooltips with each level's [E#]); chart.svg \u2014 the same, static",
+    "- chart.json \u2014 the chart data (bars, weekly and monthly inset, layers); overlays.json \u2014 the engine's drawings; bars.json \u2014 the bars shown",
+    "",
+    "## Evidence",
+    "",
+    formatDatasets(regs)
+  );
+  if (notes.length) md.push("## Notes", "", ...notes.map((n2) => `- ${n2}`), "");
   writeArtifact(files.md, `${md.join("\n").trimEnd()}
 `);
   const store = EvidenceStore.load(dir2);
@@ -46208,17 +46612,25 @@ async function chartRun(raw, dir2, opts = {}) {
     symbol: sym3,
     timeframe: b.main.timeframe,
     asOf: b.main.read.asOf,
+    close: b.main.read.close,
+    atr: b.main.read.atr,
+    currency: cur,
     evidence: store?.items.length ?? 0,
     trend: b.main.read.trend,
     higherLowsInRow: b.main.read.higherLowsInRow,
+    structure: { timeframe: b.main.timeframe, read: b.main.read, evidence: Object.fromEntries(main2.ids) },
+    context: b.context && ctx ? { timeframe: b.context.timeframe, read: b.context.read, evidence: Object.fromEntries(ctx.ids) } : void 0,
+    ladder,
+    glance,
+    comparisons,
     files,
     analysts: layers.map((l) => l.run),
-    notes: b.notes
+    notes
   };
 }
 
 // src/commands/chart.ts
-var CHART_USAGE = "usage: ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|26w|6m|1y|2y>] [--analyst <run>[,<run>\u2026]] [--out <run>] [--json]";
+var CHART_USAGE = "usage: ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|26w|6m|1y|2y>] [--analyst <run>[,<run>\u2026]] [--no-png] [--out <run>] [--json]";
 var slug = (s) => s.toUpperCase().replace(/[^A-Z0-9.-]/g, "_");
 async function chartCommand(args, asJson) {
   const sym3 = args.positional[0];
@@ -46231,12 +46643,14 @@ async function chartCommand(args, asJson) {
     throw new UsageError("--lookback is a number of days (180), or 26w, 6m, 1y, 2y \u2014 between 5 days and 20 years");
   const dir2 = argValue(args, "out") ? resolve15(argValue(args, "out")) : runDirFor(void 0, `${slug(sym3)}-chart-${runId()}`);
   const analysts = argList(args, "analyst").map((r4) => resolve15(r4));
-  const r3 = await chartRun(sym3, dir2, { interval, lookbackDays, analysts });
-  if (asJson) process.stdout.write(jsonLine(r3));
+  const r3 = await chartRun(sym3, dir2, { interval, lookbackDays, analysts, png: !argBool(args, "no-png") });
+  if (asJson) process.stdout.write(`${JSON.stringify(r3)}
+`);
   else process.stdout.write(`${readFileSync36(r3.files.md, "utf8")}
 run: ${dir2}
 chart: ${r3.files.html}
-`);
+${r3.files.png ? `picture: ${r3.files.png}
+` : ""}`);
 }
 var ANALYST_VIDEO_USAGE = [
   "usage: ultrastock analyst <video url> --symbol <SYM> [--out <run>] [--lang fr] [--frames low|med|high|none] [--json]",
@@ -46776,14 +47190,14 @@ function splitTop(s, sep3) {
   let depth = 0;
   let cur = "";
   for (let i = 0; i < s.length; i++) {
-    const two2 = s.slice(i, i + 2);
-    if (two2 === "[[" || two2 === "{{") {
+    const two3 = s.slice(i, i + 2);
+    if (two3 === "[[" || two3 === "{{") {
       depth++;
-      cur += two2;
+      cur += two3;
       i++;
-    } else if ((two2 === "]]" || two2 === "}}") && depth > 0) {
+    } else if ((two3 === "]]" || two3 === "}}") && depth > 0) {
       depth--;
-      cur += two2;
+      cur += two3;
       i++;
     } else if (depth === 0 && s.startsWith(sep3, i)) {
       out.push(cur);
@@ -46807,9 +47221,9 @@ function cleanWikitext(raw) {
   s = s.replace(/\[\[(?:File|Image|Fichier):[^\]]*\]\]/gi, "").replace(/\[\[([^\]|]*)\|([^\]]*)\]\]/g, "$2").replace(/\[\[([^\]]*)\]\]/g, "$1").replace(/\[https?:\/\/\S+\s+([^\]]*)\]/g, "$1").replace(/'{2,}/g, "").replace(/<[^>]+>/g, "");
   return decodeEntities(s).replace(/[↑↓†‡*]/g, "").replace(/\s+/g, " ").trim();
 }
-function cellContent(cell3) {
-  const parts = splitTop(cell3, "|");
-  return parts.length > 1 ? parts.slice(1).join("|") : cell3;
+function cellContent(cell4) {
+  const parts = splitTop(cell4, "|");
+  return parts.length > 1 ? parts.slice(1).join("|") : cell4;
 }
 function wikiTables(wikitext) {
   const tables = [];
@@ -47559,8 +47973,8 @@ function portfolioReturns(weights, returns) {
 function diversificationRatio(weights, returns) {
   const p = portfolioReturns(weights, returns);
   const sp = stdev(p);
-  const num18 = returns.reduce((s, r3, i) => s + weights[i] * stdev(r3), 0);
-  return sp > 0 ? num18 / sp : Number.NaN;
+  const num19 = returns.reduce((s, r3, i) => s + weights[i] * stdev(r3), 0);
+  return sp > 0 ? num19 / sp : Number.NaN;
 }
 function pairwiseCorrelations(names2, returns) {
   const m = correlationMatrix(returns);
@@ -48038,8 +48452,8 @@ async function riskAnalysis(m, f3, opts = {}) {
     const r3 = portfolioReturns(w, assetR);
     const histKeys = withHist.flatMap((h) => [series.get(h.symbol).key, ...series.get(h.symbol).fxKey ? [series.get(h.symbol).fxKey] : []]);
     const from = [...histKeys, ...withHist.map((h) => h.keys.weight)];
-    const span = aligned.dates.length ? `${aligned.dates[0]}\u2026${aligned.dates[aligned.dates.length - 1]}` : "";
-    const how = `daily returns of today's weights over ${r3.length} aligned weekdays (${span}), in ${m.base} at ECB daily rates; cash earns 0`;
+    const span2 = aligned.dates.length ? `${aligned.dates[0]}\u2026${aligned.dates[aligned.dates.length - 1]}` : "";
+    const how = `daily returns of today's weights over ${r3.length} aligned weekdays (${span2}), in ${m.base} at ECB daily rates; cash earns 0`;
     if (r3.length < 60) f3.note(`only ${r3.length} aligned daily returns: the risk figures are not computed (60 at least)`);
     else {
       result.days = r3.length;
@@ -50735,7 +51149,7 @@ var day2 = (v, flag) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`))) throw new UsageError(`--${flag} is a date like 2021-01-31`);
   return /* @__PURE__ */ new Date(`${v}T00:00:00Z`);
 };
-var num13 = (args, flag, lo, hi) => {
+var num14 = (args, flag, lo, hi) => {
   const v = argValue(args, flag);
   if (v === void 0) return void 0;
   const n2 = Number(v);
@@ -50745,19 +51159,19 @@ var num13 = (args, flag, lo, hi) => {
 function marketOptions(args) {
   const now = clockNow();
   const to = argValue(args, "to") ? day2(argValue(args, "to"), "to") : now;
-  const years = num13(args, "years", 0.25, 30) ?? 5;
+  const years = num14(args, "years", 0.25, 30) ?? 5;
   const from = argValue(args, "from") ? day2(argValue(args, "from"), "from") : new Date(to.getTime() - Math.round(years * 365.25) * 864e5);
   if (from >= to) throw new UsageError("--from must be before --to");
   const interval = argValue(args, "interval") ?? "1d";
   if (!INTERVALS2.includes(interval)) throw new UsageError(`--interval must be one of ${INTERVALS2.join(", ")}`);
   const costs = {};
-  const fee = num13(args, "fee", 0, 5);
+  const fee = num14(args, "fee", 0, 5);
   if (fee !== void 0) costs.makerPct = costs.takerPct = fee;
-  const maker = num13(args, "maker", 0, 5);
+  const maker = num14(args, "maker", 0, 5);
   if (maker !== void 0) costs.makerPct = maker;
-  const taker = num13(args, "taker", 0, 5);
+  const taker = num14(args, "taker", 0, 5);
   if (taker !== void 0) costs.takerPct = taker;
-  const slip = num13(args, "slippage", 0, 5);
+  const slip = num14(args, "slippage", 0, 5);
   if (slip !== void 0) costs.slippagePct = slip;
   const bench = argValue(args, "benchmark");
   const universe = argValue(args, "universe");
@@ -50766,9 +51180,9 @@ function marketOptions(args) {
     from,
     to,
     interval,
-    capital: num13(args, "capital", 1, 1e12) ?? 1e4,
+    capital: num14(args, "capital", 1, 1e12) ?? 1e4,
     costs,
-    leverage: num13(args, "leverage", 1, 125),
+    leverage: num14(args, "leverage", 1, 125),
     perp: argBool(args, "perp"),
     benchmark: bench === void 0 ? void 0 : bench.toLowerCase() === "none" ? null : bench,
     universe: universe ? indexId(universe) : void 0
@@ -50779,11 +51193,11 @@ function overrides(args) {
   const set = (k, v) => {
     if (v !== void 0) risk[k] = v;
   };
-  set("stopLossPct", num13(args, "stop", 0.01, 100));
-  set("takeProfitPct", num13(args, "target", 0.01, 1e4));
-  set("trailingStopPct", num13(args, "trail", 0.01, 100));
-  set("riskPerTradePct", num13(args, "risk", 0.01, 100));
-  set("maxDrawdownPct", num13(args, "max-dd", 0.01, 100));
+  set("stopLossPct", num14(args, "stop", 0.01, 100));
+  set("takeProfitPct", num14(args, "target", 0.01, 1e4));
+  set("trailingStopPct", num14(args, "trail", 0.01, 100));
+  set("riskPerTradePct", num14(args, "risk", 0.01, 100));
+  set("maxDrawdownPct", num14(args, "max-dd", 0.01, 100));
   set("timeStopBars", argInt(args, "time-stop", { min: 1, max: 1e5 }));
   const atr2 = argValue(args, "atr-stop");
   if (atr2 !== void 0) {
@@ -50797,7 +51211,7 @@ function overrides(args) {
     if (entry2 !== "market" && entry2 !== "limit") throw new UsageError("--entry is market or limit");
     execution.entry = entry2;
   }
-  const off = num13(args, "limit-offset", 0, 50);
+  const off = num14(args, "limit-offset", 0, 50);
   if (off !== void 0) execution.limitOffsetPct = off;
   return { risk: Object.keys(risk).length ? risk : void 0, execution: Object.keys(execution).length ? execution : void 0 };
 }
@@ -51061,7 +51475,7 @@ async function allocationCommand(kind, args, asJson) {
     ...opts,
     rebalance: rebalance2,
     lookbackMonths: argInt(args, "lookback", { min: 1, max: 36 }),
-    cashRatePct: num13(args, "cash-rate", -5, 20)
+    cashRatePct: num14(args, "cash-rate", -5, 20)
   });
   const dir2 = runDir(args, `${r3.symbols.join("+")}-backtest-${kind}`);
   const rebal = [
@@ -51426,13 +51840,13 @@ function gridRefusals(r3, o) {
     });
   return out;
 }
-var num14 = (v) => {
+var num15 = (v) => {
   if (v === null || v === void 0 || v === "") return void 0;
   const n2 = typeof v === "number" ? v : Number(String(v));
   return Number.isFinite(n2) ? n2 : void 0;
 };
 var positive = (v) => {
-  const n2 = num14(v);
+  const n2 = num15(v);
   return n2 !== void 0 && n2 > 0 ? n2 : void 0;
 };
 var json2 = (body) => {
@@ -51482,8 +51896,8 @@ function parseKrakenRules(body, symbol, source2, at) {
   const hit = entries.find(([k, v]) => k === symbol || v.altname === symbol) ?? (entries.length === 1 ? entries[0] : void 0);
   if (!hit) return fail("kraken", `AssetPairs lists no ${symbol}`);
   const p = hit[1];
-  const pairDecimals = num14(p.pair_decimals);
-  const lotDecimals = num14(p.lot_decimals);
+  const pairDecimals = num15(p.pair_decimals);
+  const lotDecimals = num15(p.lot_decimals);
   const tick = positive(p.tick_size) ?? (pairDecimals !== void 0 ? 10 ** -pairDecimals : void 0);
   const status2 = typeof p.status === "string" ? p.status : void 0;
   return {
@@ -51537,7 +51951,7 @@ function parseIbkrRules(body, conid, source2, at) {
   const rules = b?.rules ?? b;
   if (!rules || typeof rules !== "object") return fail("ibkr", `no contract rules for conid ${conid}`);
   if (typeof rules.error === "string" && rules.error) fail("ibkr", `contract rules for conid ${conid}: ${rules.error}`);
-  const bands = Array.isArray(rules.incrementRules) ? rules.incrementRules.map((x) => ({ from: num14(x.lowerEdge) ?? 0, tick: positive(x.increment) })).filter((x) => x.tick !== void 0) : [];
+  const bands = Array.isArray(rules.incrementRules) ? rules.incrementRules.map((x) => ({ from: num15(x.lowerEdge) ?? 0, tick: positive(x.increment) })).filter((x) => x.tick !== void 0) : [];
   const flat = positive(rules.increment);
   const ticks = bands.length ? bands : flat ? [{ from: 0, tick: flat }] : [];
   const step = positive(rules.sizeIncrement);
@@ -51559,7 +51973,7 @@ function parseKalshiRules(body, symbol, source2, at) {
   const m = body?.market;
   if (!m) return fail("kalshi", `no market for ${symbol}`);
   const outcome = /:NO$/i.test(symbol) ? "no" : "yes";
-  const ranges = Array.isArray(m.price_ranges) ? m.price_ranges.map((x) => ({ start: num14(x.start), end: num14(x.end), step: positive(x.step) })).filter((x) => x.start !== void 0 && x.end !== void 0 && x.step !== void 0) : [];
+  const ranges = Array.isArray(m.price_ranges) ? m.price_ranges.map((x) => ({ start: num15(x.start), end: num15(x.end), step: positive(x.step) })).filter((x) => x.start !== void 0 && x.end !== void 0 && x.step !== void 0) : [];
   const legacy = positive(m.tick_size);
   let ticks;
   if (ranges.length)
@@ -51643,7 +52057,7 @@ function binanceAdapter(opts) {
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS4;
   const base3 = opts.env === "live" ? BINANCE_LIVE : BINANCE_TEST;
   const secrets = credentialStrings(opts.creds);
-  async function signed2(method, path2, params) {
+  async function signed3(method, path2, params) {
     const query2 = new URLSearchParams({ ...params, recvWindow: "5000", timestamp: String(now()) }).toString();
     const signature = binanceSign(query2, opts.creds.secret);
     const res = await http3({ method, url: `${base3}${path2}?${query2}&signature=${signature}`, headers: { "X-MBX-APIKEY": opts.creds.key }, timeoutMs });
@@ -51682,20 +52096,20 @@ function binanceAdapter(opts) {
     },
     async permissions() {
       if (opts.env === "test") return { canTrade: true, canWithdraw: false, source: "testnet" };
-      const { status: status2, body } = await signed2("GET", "/sapi/v1/account/apiRestrictions", {});
+      const { status: status2, body } = await signed3("GET", "/sapi/v1/account/apiRestrictions", {});
       if (status2 !== 200) throw new BrokerError("binance", `apiRestrictions refused: ${venueError(status2, body).message}`, status2);
       const b = body;
       return { canTrade: b.enableSpotAndMarginTrading === true, canWithdraw: b.enableWithdrawals !== false, source: "apiRestrictions" };
     },
     async balances() {
-      const { status: status2, body } = await signed2("GET", "/api/v3/account", {});
+      const { status: status2, body } = await signed3("GET", "/api/v3/account", {});
       if (status2 !== 200) throw new BrokerError("binance", `account refused: ${venueError(status2, body).message}`, status2);
       const rows = body.balances ?? [];
       return rows.map((b) => ({ asset: b.asset, free: Number(b.free), locked: Number(b.locked) })).filter((b) => b.free > 0 || b.locked > 0);
     },
     async preview(o) {
       if (o.timeInForce === "DAY") return { ok: false, message: "Binance has no DAY time in force (GTC or IOC)" };
-      const { status: status2, body } = await signed2("POST", "/api/v3/order/test", orderParams(o));
+      const { status: status2, body } = await signed3("POST", "/api/v3/order/test", orderParams(o));
       if (status2 === 200) return { ok: true, raw: body };
       return { ok: false, message: venueError(status2, body).message, raw: body };
     },
@@ -51703,7 +52117,7 @@ function binanceAdapter(opts) {
       if (o.timeInForce === "DAY") return notSent(o.clientOrderId, "Binance has no DAY time in force (GTC or IOC)");
       let res;
       try {
-        res = await signed2("POST", "/api/v3/order", { ...orderParams(o), newOrderRespType: "FULL" });
+        res = await signed3("POST", "/api/v3/order", { ...orderParams(o), newOrderRespType: "FULL" });
       } catch (e) {
         return { state: "unknown", clientOrderId: o.clientOrderId, message: e.message };
       }
@@ -51713,19 +52127,19 @@ function binanceAdapter(opts) {
       return { state: unknown2 ? "unknown" : "rejected", clientOrderId: o.clientOrderId, message: err.message, raw: res.body };
     },
     async query(symbol, clientOrderId) {
-      const { status: status2, body } = await signed2("GET", "/api/v3/order", { symbol, origClientOrderId: clientOrderId });
+      const { status: status2, body } = await signed3("GET", "/api/v3/order", { symbol, origClientOrderId: clientOrderId });
       if (status2 === 200) return parseBinanceOrder(body, clientOrderId);
       const err = venueError(status2, body);
       if (err.code === -2013) return void 0;
       throw new BrokerError("binance", `order query refused: ${err.message}`, status2);
     },
     async cancel(symbol, clientOrderId) {
-      const { status: status2, body } = await signed2("DELETE", "/api/v3/order", { symbol, origClientOrderId: clientOrderId });
+      const { status: status2, body } = await signed3("DELETE", "/api/v3/order", { symbol, origClientOrderId: clientOrderId });
       if (status2 === 200) return parseBinanceOrder(body, clientOrderId);
       return { state: "rejected", clientOrderId, message: venueError(status2, body).message, raw: body };
     },
     async openOrders() {
-      const { status: status2, body } = await signed2("GET", "/api/v3/openOrders", {});
+      const { status: status2, body } = await signed3("GET", "/api/v3/openOrders", {});
       if (status2 !== 200) throw new BrokerError("binance", `openOrders refused: ${venueError(status2, body).message}`, status2);
       return body.map((o) => parseBinanceOrder(o, o.clientOrderId ?? ""));
     }
@@ -54524,7 +54938,7 @@ function adapterFor(venue, env2) {
   });
 }
 function limitChange(args) {
-  const num18 = (f3) => {
+  const num19 = (f3) => {
     const v = argValue(args, f3);
     if (v === void 0) return void 0;
     const n2 = Number(v);
@@ -54539,8 +54953,8 @@ function limitChange(args) {
     return l;
   };
   const change = {
-    maxOrder: num18("max-order"),
-    maxDaily: num18("max-daily"),
+    maxOrder: num19("max-order"),
+    maxDaily: num19("max-daily"),
     venues: venues("venues"),
     attestedNoWithdraw: venues("attest")
   };
@@ -54831,6 +55245,35 @@ import { mkdtempSync as mkdtempSync5, readFileSync as readFileSync43, realpathSy
 import { homedir as homedir5, tmpdir as tmpdir6 } from "os";
 import { basename, dirname as dirname8, isAbsolute as isAbsolute4, join as join54, relative as relative4, resolve as resolve17 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
+function presentChart(stdout) {
+  let r3;
+  try {
+    r3 = JSON.parse(stdout);
+  } catch {
+    return { text: stdout };
+  }
+  let md;
+  try {
+    md = r3.files?.md ? readFileSync43(r3.files.md, "utf8") : "";
+  } catch {
+    return { text: stdout };
+  }
+  const tail = [`run: ${r3.dir ?? ""}`, `chart (interactive): ${r3.files?.html ?? ""}`];
+  const images = [];
+  if (r3.files?.png) {
+    try {
+      const bytes = readFileSync43(r3.files.png);
+      if (bytes.length <= PNG_MCP_MAX_BYTES) images.push({ data: bytes.toString("base64"), mimeType: "image/png" });
+      tail.push(`picture: ${r3.files.png}${bytes.length > PNG_MCP_MAX_BYTES ? " (too large to send here: open the file)" : ""}`);
+    } catch {
+      tail.push("picture: chart.png could not be read");
+    }
+  }
+  return { text: `${md.trimEnd()}
+
+${tail.join("\n")}
+`, ...images.length ? { images } : {} };
+}
 var OUT = { kind: "string", description: "absolute run directory: figures become [E#] evidence there, to cite and to check" };
 var sym2 = (d = "instrument: MC.PA, NVDA, CW8.PA, an EU ISIN, BTCUSDT") => ({ kind: "string", description: d, positional: 0, required: true });
 var TOOLS = [
@@ -54871,7 +55314,7 @@ var TOOLS = [
   },
   {
     name: "chart",
-    description: "The chart read the way a chartist reads it, every figure an [E#] (CHART.md): swing structure (HH/HL/LH/LL, higher lows in a row, the last BOS / CHoCH), the invalidation level, the structural stop, reload zones, buy and sell zones, targets with their R, fair value gaps, liquidity sweeps, premium/discount, PO3, double bottoms and tops, the SMA 200, and the weekly context \u2014 drawn in chart.html (interactive) and chart.svg. analyst draws a video analyst's checked levels (runs of the analyst tool) and compares them with the engine's.",
+    description: "The chart read the way a chartist reads it, every figure an [E#] (CHART.md): swing structure (HH/HL/LH/LL, higher lows in a row, the last BOS / CHoCH), the invalidation level, the structural stop, reload zones, buy and sell zones, targets with their R, fair value gaps, liquidity sweeps, premium/discount, PO3, double bottoms and tops, the SMA 200, and the weekly context \u2014 drawn in chart.html (interactive) and chart.svg. Returns CHART.md \u2014 a price ladder (the levels top to bottom, the close among them, each distance from the close in % and ATR) and the read in one glance \u2014 and the chart picture (chart.png, when a Chromium-family browser is installed): look at it, then read the ladder. analyst draws a video analyst's checked levels (runs of the analyst tool) and compares them with the engine's.",
     command: ["chart"],
     params: {
       symbol: sym2("instrument: NVDA, MC.PA, an index (NDX, SPX, ^GDAXI, CAC40), BTCUSDT"),
@@ -54884,7 +55327,8 @@ var TOOLS = [
       analyst: { kind: "string[]", description: "absolute run directories of the analyst tool, after its levels were checked" },
       out: OUT
     },
-    writes: "a run directory: CHART.md, chart.html, chart.svg, chart.json, overlays.json, bars.json and the evidence"
+    writes: "a run directory: CHART.md, chart.html, chart.svg, chart.png, chart.json, overlays.json, bars.json and the evidence",
+    present: presentChart
   },
   {
     name: "analyst",
@@ -55454,7 +55898,10 @@ function mcpAdapter(run3 = runBundle) {
       const hits = hitsKey ? given[hitsKey] : void 0;
       if (hitsKey) delete given[hitsKey];
       const opts = { readOnly: readOnly(t) };
-      if (hits === void 0) return { text: await run3(argvFor(t, given), ctx?.signal, opts) };
+      if (hits === void 0) {
+        const out = await run3(argvFor(t, given), ctx?.signal, opts);
+        return t.present ? t.present(out) : { text: out };
+      }
       if (!Array.isArray(hits)) throw new ToolError(`${t.name}: ${hitsKey} is an array of search hits`);
       if (given["web-results"] !== void 0) throw new ToolError(`${t.name}: give ${hitsKey} or web-results, not both`);
       const dir2 = mkdtempSync5(join54(tmpdir6(), "ultrastock-hits-"));
@@ -55720,8 +56167,8 @@ function sellTaxContext(m) {
   const year = m.now.getUTCFullYear();
   try {
     const facts = loadRules(residence, year).rules.facts;
-    const num18 = (k) => typeof facts[k]?.value === "number" ? facts[k].value : void 0;
-    return { residence, year, pfuIr: num18("pfu.ir"), psCapital: num18("ps.capital") };
+    const num19 = (k) => typeof facts[k]?.value === "number" ? facts[k].value : void 0;
+    return { residence, year, pfuIr: num19("pfu.ir"), psCapital: num19("ps.capital") };
   } catch {
     return { residence, year };
   }
@@ -57421,44 +57868,44 @@ function csvRowsWithLines(text2, delimiter2) {
   const sep3 = delimiter2 ?? sniffSeparator(src2);
   const rows = [];
   let row = [];
-  let cell3 = "";
+  let cell4 = "";
   let quoted = false;
   let line2 = 1;
   let start = 1;
   const flush = () => {
-    row.push(cell3);
+    row.push(cell4);
     if (row.some((c) => c.trim() !== "")) rows.push({ line: start, cells: row });
     row = [];
-    cell3 = "";
+    cell4 = "";
   };
   for (let i = 0; i < src2.length; i++) {
     const ch = src2[i];
     if (quoted) {
       if (ch === '"') {
         if (src2[i + 1] === '"') {
-          cell3 += '"';
+          cell4 += '"';
           i++;
         } else quoted = false;
       } else {
         if (ch === "\n") line2++;
-        cell3 += ch;
+        cell4 += ch;
       }
       continue;
     }
-    if (ch === '"' && cell3.trim() === "") {
+    if (ch === '"' && cell4.trim() === "") {
       quoted = true;
-      cell3 = "";
+      cell4 = "";
     } else if (ch === sep3) {
-      row.push(cell3);
-      cell3 = "";
+      row.push(cell4);
+      cell4 = "";
     } else if (ch === "\n" || ch === "\r") {
       if (ch === "\r" && src2[i + 1] === "\n") i++;
       flush();
       line2++;
       start = line2;
-    } else cell3 += ch;
+    } else cell4 += ch;
   }
-  if (cell3 !== "" || row.length) flush();
+  if (cell4 !== "" || row.length) flush();
   return rows;
 }
 function sniffSeparator(text2) {
@@ -57634,8 +58081,8 @@ var round3 = (n2, dp = 10) => Number(n2.toFixed(dp));
 
 // src/portfolio/import/binance.ts
 var ORIGIN = "import:binance";
-function amountWithUnit(cell3, units = []) {
-  const s = (cell3 ?? "").trim();
+function amountWithUnit(cell4, units = []) {
+  const s = (cell4 ?? "").trim();
   for (const u of [...units].sort((a, b) => b.length - a.length)) {
     if (!u || s.length <= u.length || s.slice(-u.length).toUpperCase() !== u.toUpperCase()) continue;
     const head = s.slice(0, -u.length).trim();
@@ -58073,25 +58520,25 @@ function parseGeneric(text2, opts) {
     return -Math.abs(amount2);
   };
   for (const r3 of rows.slice(h + 1)) {
-    const cell3 = (k) => {
+    const cell4 = (k) => {
       const i = col[k];
       return i === void 0 ? void 0 : (r3.cells[i] ?? "").trim() || void 0;
     };
-    const n2 = (k) => statementNumber(cell3(k), decimal);
-    const date = statementDate(cell3("date"), map.dateOrder ?? "DMY");
-    const legacyDate = legacyStatementDate(cell3("date"), map.dateOrder ?? "DMY");
+    const n2 = (k) => statementNumber(cell4(k), decimal);
+    const date = statementDate(cell4("date"), map.dateOrder ?? "DMY");
+    const legacyDate = legacyStatementDate(cell4("date"), map.dateOrder ?? "DMY");
     if (!date) {
-      res.skipped.push({ line: r3.line, reason: `unreadable date "${cell3("date") ?? ""}"` });
+      res.skipped.push({ line: r3.line, reason: `unreadable date "${cell4("date") ?? ""}"` });
       continue;
     }
-    const word = cell3("type");
+    const word = cell4("type");
     const type = word !== void 0 ? typeFromWord(word, map.types) : map.defaultType;
     if (!type) {
       res.skipped.push({ line: r3.line, reason: `type "${word ?? ""}" is not a known operation (add it to "types" in the map)` });
       continue;
     }
-    const isin = cell3("isin")?.toUpperCase();
-    let symbol = cell3("symbol")?.toUpperCase();
+    const isin = cell4("isin")?.toUpperCase();
+    let symbol = cell4("symbol")?.toUpperCase();
     if (!symbol && isin && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) && !["deposit", "withdrawal", "interest", "fee"].includes(type)) {
       symbol = isin;
       isinAsSymbol++;
@@ -58100,7 +58547,7 @@ function parseGeneric(text2, opts) {
     let price = n2("price");
     const fee = n2("fee");
     let amount2 = n2("amount");
-    const currency = (cell3("currency") ?? defaultCurrency).toUpperCase();
+    const currency = (cell4("currency") ?? defaultCurrency).toUpperCase();
     if ((type === "buy" || type === "sell") && price === void 0 && amount2 !== void 0 && quantity) {
       const f3 = Math.abs(fee ?? 0);
       price = round3((type === "buy" ? Math.abs(amount2) - f3 : Math.abs(amount2) + f3) / Math.abs(quantity));
@@ -58124,7 +58571,7 @@ function parseGeneric(text2, opts) {
         amount: cashType ? amount2 : void 0,
         fee: !cashType && fee ? Math.abs(fee) : void 0,
         currency,
-        note: cell3("note"),
+        note: cell4("note"),
         origin: ORIGIN3
       },
       [legacyDate ? { date: legacyDate } : void 0]
@@ -59729,13 +60176,13 @@ async function historyCommand(args, asJson) {
       });
     store.save();
   }
-  const cite2 = (k) => ids[k] ? ` [${ids[k]}]` : "";
+  const cite3 = (k) => ids[k] ? ` [${ids[k]}]` : "";
   const lines = h.points.length ? [
     `${symbol ? `${symbol} \u2014 ` : ""}${book2} book, ${h.points.length} snapshot day(s) since ${from}`,
     ...h.points.map(
       (p) => `  ${p.date}  ${p.valueBase.toFixed(2).padStart(14)} ${base3}  P&L vs cost ${p.pnlBase >= 0 ? "+" : ""}${p.pnlBase.toFixed(2)}  drawdown ${p.drawdownPct === void 0 ? "n/a" : `${p.drawdownPct.toFixed(2)} %`}${p.complete ? "" : `  (incomplete: ${p.missing} row(s) without a price)`}`
     ),
-    `  last ${fmt6(h.last?.valueBase)} ${base3}${cite2("last")}, gain vs cost ${fmt6(h.last?.pnlBase)}${cite2("pnl")}, change ${fmt6(h.changePct)} %${cite2("changePct")} (deposits included), max drawdown ${fmt6(h.maxDrawdownPct)} %${cite2("maxDrawdownPct")}`
+    `  last ${fmt6(h.last?.valueBase)} ${base3}${cite3("last")}, gain vs cost ${fmt6(h.last?.pnlBase)}${cite3("pnl")}, change ${fmt6(h.changePct)} %${cite3("changePct")} (deposits included), max drawdown ${fmt6(h.maxDrawdownPct)} %${cite3("maxDrawdownPct")}`
   ] : [`no snapshot for the ${book2} book since ${from}${symbol ? ` (${symbol})` : ""}: run \`ultrastock portfolio track\` (once a day)`];
   return printResult(asJson, { ...h, base: base3, evidence: ids }, lines.join("\n"));
 }
@@ -60187,7 +60634,7 @@ async function currentPrices(symbols) {
 }
 
 // src/commands/trading.ts
-var num15 = (v, flag) => {
+var num16 = (v, flag) => {
   if (v === void 0) return void 0;
   const n2 = Number(v);
   if (!Number.isFinite(n2)) throw new UsageError(`--${flag} takes a number, not "${v}"`);
@@ -60303,7 +60750,7 @@ async function portfolioCommand(args, asJson) {
   if (PORTFOLIO_ANALYTICS_ACTIONS.includes(sub)) return portfolioAnalyticsCommand(args, asJson);
   if (sub === "deposit" || sub === "withdraw") {
     const [account, amountRaw] = rest;
-    const amount2 = num15(amountRaw, "amount");
+    const amount2 = num16(amountRaw, "amount");
     if (!account || amount2 === void 0 || amount2 <= 0)
       throw new UsageError(`usage: ultrastock portfolio ${sub} <account> <amount> [--currency EUR] [--date YYYY-MM-DD] [--book real|paper]`);
     const r3 = await appendTransactions(
@@ -60337,10 +60784,10 @@ async function portfolioCommand(args, asJson) {
           type,
           account,
           symbol: argValue(args, "symbol")?.toUpperCase(),
-          quantity: num15(argValue(args, "quantity"), "quantity"),
-          price: num15(argValue(args, "price"), "price"),
-          amount: num15(argValue(args, "amount"), "amount"),
-          fee: num15(argValue(args, "fee"), "fee"),
+          quantity: num16(argValue(args, "quantity"), "quantity"),
+          price: num16(argValue(args, "price"), "price"),
+          amount: num16(argValue(args, "amount"), "amount"),
+          fee: num16(argValue(args, "fee"), "fee"),
           currency: (argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR").toUpperCase(),
           origin: "manual"
         }
@@ -60442,12 +60889,12 @@ async function planCommand(args, asJson) {
     throw new UsageError("usage: ultrastock plan <symbol> --account <id> [--entry n] [--stop n] [--target a,b] [--venue paper] [--ticket] [--out <dir>]");
   const account = argValue(args, "account");
   if (!account) throw new UsageError("--account names the envelope the order would go to (a profile envelope id, e.g. pea or ibkr)");
-  const targets2 = argList(args, "target").map((t) => num15(t, "target"));
+  const targets2 = argList(args, "target").map((t) => num16(t, "target"));
   const p = await planTrade({
     symbol: sym3,
     account,
-    entry: num15(argValue(args, "entry"), "entry"),
-    stop: num15(argValue(args, "stop"), "stop"),
+    entry: num16(argValue(args, "entry"), "entry"),
+    stop: num16(argValue(args, "stop"), "stop"),
     targets: targets2.length ? targets2 : void 0,
     venue: argValue(args, "venue") ?? "paper"
   });
@@ -60762,7 +61209,7 @@ function fmt7(n2, decimals = 2) {
   const s = Math.abs(n2).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   return n2 < 0 && Number(s.replace(/,/g, "")) !== 0 ? `${MINUS}${s}` : s;
 }
-function signed(n2, decimals = 2, unit = "") {
+function signed2(n2, decimals = 2, unit = "") {
   if (n2 === void 0 || !Number.isFinite(n2)) return "n/a";
   const s = fmt7(n2, decimals);
   const zero = !/[1-9]/.test(s);
@@ -60771,8 +61218,8 @@ function signed(n2, decimals = 2, unit = "") {
 }
 var value = (v) => typeof v === "number" ? formatNumber(v) : String(v);
 var opt = (s) => esc2(s ?? "");
-var num16 = (html) => `<td class="num">${html}</td>`;
-var cell2 = (s) => `<td>${opt(s)}</td>`;
+var num17 = (html) => `<td class="num">${html}</td>`;
+var cell3 = (s) => `<td>${opt(s)}</td>`;
 var time = (iso5) => `<time datetime="${esc2(iso5)}">${esc2(
   iso5.replace("T", " ").replace(/\.\d+Z$/, " UTC").replace(/Z$/, " UTC")
 )}</time>`;
@@ -60816,7 +61263,7 @@ function sourcesHtml(sources) {
     "Every input this page read, with its source and delay",
     ["Input", "Source", "As of", "Delay", "Read at"],
     sources.map(
-      (s) => `<tr><th scope="row">${esc2(s.title)}</th><td>${esc2(s.source)}${s.official ? "" : " (unofficial)"}${s.fallbackFrom ? ` \u2014 stood in for ${esc2(s.fallbackFrom)}` : ""}</td>${cell2(s.asOf)}${cell2(s.delay)}<td>${time(s.fetchedAt)}</td></tr>`
+      (s) => `<tr><th scope="row">${esc2(s.title)}</th><td>${esc2(s.source)}${s.official ? "" : " (unofficial)"}${s.fallbackFrom ? ` \u2014 stood in for ${esc2(s.fallbackFrom)}` : ""}</td>${cell3(s.asOf)}${cell3(s.delay)}<td>${time(s.fetchedAt)}</td></tr>`
     )
   )}`;
 }
@@ -60829,21 +61276,21 @@ function portfolioPage(v) {
 <div><dt>Total</dt><dd>${fmt7(v.total)} ${b}</dd></div>
 <div><dt>Cash</dt><dd>${fmt7(v.cash)} ${b}</dd></div>
 <div><dt>Invested</dt><dd>${fmt7(v.total - v.cash)} ${b}</dd></div>
-<div><dt>Money-weighted return (XIRR)</dt><dd>${perf.xirr === void 0 ? "n/a" : `${signed(perf.xirr * 100, 2, " %")} a year`}</dd></div>
+<div><dt>Money-weighted return (XIRR)</dt><dd>${perf.xirr === void 0 ? "n/a" : `${signed2(perf.xirr * 100, 2, " %")} a year`}</dd></div>
 <div><dt>Circuit breaker</dt><dd>${br.tripped ? `<span class="flag">TRIPPED</span>` : "not tripped"}</dd></div>
 </dl>${perf.xirrNotes.length ? `<p class="meta" role="note">XIRR: ${perf.xirrNotes.map(esc2).join("; ")}.</p>` : ""}`;
   const positions = v.positions.length ? table(
     `Positions, marked to market; P&L against the average cost (PMP, fees included), in ${v.base}`,
     ["Symbol", "Class", "Accounts", "Quantity", "Average cost", "Price", "Day", `Value (${v.base})`, "Weight", `P&L (${v.base})`, "P&L", "Source"],
     v.positions.map(
-      (p) => `<tr><th scope="row">${esc2(p.symbol)}</th>${cell2(p.assetClass)}${cell2(p.accounts.join(", "))}${num16(esc2(value(p.quantity)))}${num16(`${fmt7(p.averageCost, 4)} ${esc2(p.currency)}`)}${num16(p.price === void 0 ? "n/a" : `${esc2(value(p.price))} ${esc2(p.currency)}`)}${num16(signed(p.changePct, 2, " %"))}${num16(fmt7(p.valueBase))}${num16(p.weightPct === void 0 ? "n/a" : `${fmt7(p.weightPct)} %`)}${num16(signed(p.pnlBase))}${num16(signed(p.pnlPct, 2, " %"))}<td>${opt(p.source)}${p.delay ? `, ${esc2(p.delay)}` : ""}${p.quoteAsOf ? ` (${esc2(p.quoteAsOf)})` : ""}</td></tr>`
+      (p) => `<tr><th scope="row">${esc2(p.symbol)}</th>${cell3(p.assetClass)}${cell3(p.accounts.join(", "))}${num17(esc2(value(p.quantity)))}${num17(`${fmt7(p.averageCost, 4)} ${esc2(p.currency)}`)}${num17(p.price === void 0 ? "n/a" : `${esc2(value(p.price))} ${esc2(p.currency)}`)}${num17(signed2(p.changePct, 2, " %"))}${num17(fmt7(p.valueBase))}${num17(p.weightPct === void 0 ? "n/a" : `${fmt7(p.weightPct)} %`)}${num17(signed2(p.pnlBase))}${num17(signed2(p.pnlPct, 2, " %"))}<td>${opt(p.source)}${p.delay ? `, ${esc2(p.delay)}` : ""}${p.quoteAsOf ? ` (${esc2(p.quoteAsOf)})` : ""}</td></tr>`
     ),
     [3, 4, 5, 6, 7, 8, 9, 10]
   ) : "<p>No open position.</p>";
   const cash = v.cashByAccount.length ? table(
     "Cash by account",
     ["Account", "Currency", "Amount", `In ${v.base}`],
-    v.cashByAccount.map((c) => `<tr><th scope="row">${esc2(c.account)}</th>${cell2(c.currency)}${num16(fmt7(c.amount))}${num16(fmt7(c.amountBase))}</tr>`),
+    v.cashByAccount.map((c) => `<tr><th scope="row">${esc2(c.account)}</th>${cell3(c.currency)}${num17(fmt7(c.amount))}${num17(fmt7(c.amountBase))}</tr>`),
     [2, 3]
   ) : "<p>No cash recorded.</p>";
   const unpriced = v.unpriced.length ? `<p class="hint" role="note"><strong>Unpriced lines, left out of the total:</strong> ${v.unpriced.map(esc2).join(", ")} (see the notes).</p>` : "";
@@ -60851,7 +61298,7 @@ function portfolioPage(v) {
   const results = currencies.length ? table(
     "Realised P&L (average cost) and dividends received, in each position's currency",
     ["Currency", "Realised", "Dividends"],
-    currencies.map(([c, x]) => `<tr><th scope="row">${esc2(c)}</th>${num16(signed(x.realized))}${num16(fmt7(x.dividends))}</tr>`),
+    currencies.map(([c, x]) => `<tr><th scope="row">${esc2(c)}</th>${num17(signed2(x.realized))}${num17(fmt7(x.dividends))}</tr>`),
     [1, 2]
   ) : "";
   const breaker = `<p>Circuit breaker: ${br.tripped ? `<span class="flag">TRIPPED</span> \u2014 ${esc2(br.reason ?? "")}${br.until ? ` (until ${esc2(br.until)})` : ""}` : "not tripped"}; drawdown ${br.drawdownPct === void 0 ? "n/a" : `${fmt7(br.drawdownPct)} %`}, size multiplier ${esc2(String(br.sizeMultiplier))}, losing streak ${esc2(String(br.losingStreak))}. Read on the recorded equity curve plus today's value (not recorded).</p>`;
@@ -60861,7 +61308,7 @@ function portfolioPage(v) {
     720,
     220,
     `Portfolio value in ${v.base}`
-  )}<p class="meta">${h.points.length} daily snapshot(s) from the local store; change ${signed(h.changePct, 2, " %")} (deposits and withdrawals included), maximum drawdown ${h.maxDrawdownPct === void 0 ? "n/a" : `${fmt7(h.maxDrawdownPct)} %`}.</p>`;
+  )}<p class="meta">${h.points.length} daily snapshot(s) from the local store; change ${signed2(h.changePct, 2, " %")} (deposits and withdrawals included), maximum drawdown ${h.maxDrawdownPct === void 0 ? "n/a" : `${fmt7(h.maxDrawdownPct)} %`}.</p>`;
   return layout({
     title: `${v.book} book`,
     page: "portfolio",
@@ -60885,7 +61332,7 @@ function analysisPage(v) {
       s.section,
       ["Figure", "Value", "How"],
       s.figures.map(
-        (x) => `<tr><th scope="row">${esc2(x.label)}</th>${num16(`${esc2(value(x.value))}${x.unit ? ` ${esc2(x.unit)}` : ""}`)}<td class="meta">${esc2(x.formula)}</td></tr>`
+        (x) => `<tr><th scope="row">${esc2(x.label)}</th>${num17(`${esc2(value(x.value))}${x.unit ? ` ${esc2(x.unit)}` : ""}`)}<td class="meta">${esc2(x.formula)}</td></tr>`
       ),
       [1]
     )}`
@@ -60903,7 +61350,7 @@ function ledgerPage(v) {
   const select = (name, label2, options, current2) => `<label>${esc2(label2)}<select name="${name}"><option value="">all</option>${options.map((o) => `<option value="${esc2(o)}"${o === current2 ? " selected" : ""}>${esc2(o)}</option>`).join("")}</select></label>`;
   const form = `<form class="filter" method="get" action="/ledger"><input type="hidden" name="book" value="${esc2(v.book)}">${select("account", "Account", v.accounts, v.filter.account)}${select("symbol", "Symbol", v.symbols, v.filter.symbol)}<button type="submit">Filter</button></form>`;
   const rows = v.transactions.map(
-    (t) => `<tr><td>${esc2(t.date)}</td><th scope="row">${esc2(t.type)}</th>${cell2(t.account)}${cell2(t.symbol)}${num16(t.quantity === void 0 ? "" : esc2(value(t.quantity)))}${num16(t.price === void 0 ? "" : esc2(value(t.price)))}${num16(t.amount === void 0 ? "" : signed(t.amount))}${num16(t.fee === void 0 ? "" : fmt7(t.fee))}${cell2(t.currency)}${cell2(t.note)}${cell2(t.origin)}</tr>`
+    (t) => `<tr><td>${esc2(t.date)}</td><th scope="row">${esc2(t.type)}</th>${cell3(t.account)}${cell3(t.symbol)}${num17(t.quantity === void 0 ? "" : esc2(value(t.quantity)))}${num17(t.price === void 0 ? "" : esc2(value(t.price)))}${num17(t.amount === void 0 ? "" : signed2(t.amount))}${num17(t.fee === void 0 ? "" : fmt7(t.fee))}${cell3(t.currency)}${cell3(t.note)}${cell3(t.origin)}</tr>`
   );
   return layout({
     title: `${v.book} book \u2014 ledger`,
@@ -60924,7 +61371,7 @@ function journalPage(v, book2) {
     "Decisions, newest first",
     ["Decided", "Symbol", "Rating", "Horizon", "Conviction", "Thesis"],
     v.decisions.map(
-      (d) => `<tr><td>${esc2(d.decidedAt)}</td><th scope="row">${esc2(d.symbol)}</th>${cell2(d.rating)}${num16(`${esc2(String(d.horizon))} sessions`)}${num16(`${esc2(String(d.conviction))}/5`)}${cell2(d.thesis)}</tr>`
+      (d) => `<tr><td>${esc2(d.decidedAt)}</td><th scope="row">${esc2(d.symbol)}</th>${cell3(d.rating)}${num17(`${esc2(String(d.horizon))} sessions`)}${num17(`${esc2(String(d.conviction))}/5`)}${cell3(d.thesis)}</tr>`
     ),
     [3, 4]
   ) : "<p>No decision recorded (<code>ultrastock decide</code>).</p>";
@@ -60932,7 +61379,7 @@ function journalPage(v, book2) {
     "Hit rates by rating and horizon",
     ["Rating", "Horizon", "Settled", "Hit rate", "Mean alpha"],
     v.hitRates.map(
-      (h) => `<tr><th scope="row">${esc2(h.rating)}</th>${num16(`${esc2(String(h.horizon))} sessions`)}${num16(esc2(String(h.n)))}${num16(`${fmt7(h.hitRate * 100, 0)} %`)}${num16(signed(h.meanAlphaPct, 2, " %"))}</tr>`
+      (h) => `<tr><th scope="row">${esc2(h.rating)}</th>${num17(`${esc2(String(h.horizon))} sessions`)}${num17(esc2(String(h.n)))}${num17(`${fmt7(h.hitRate * 100, 0)} %`)}${num17(signed2(h.meanAlphaPct, 2, " %"))}</tr>`
     ),
     [1, 2, 3, 4]
   ) : "<p>No settled decision yet (<code>ultrastock journal settle</code>).</p>";
@@ -60940,7 +61387,7 @@ function journalPage(v, book2) {
     "Settlements, newest first",
     ["Symbol", "Rating", "Horizon", "Decided", "Ended", "Return", "Alpha", "Hit"],
     v.settlements.map(
-      (s) => `<tr><th scope="row">${esc2(s.symbol)}</th>${cell2(s.rating)}${num16(`${esc2(String(s.horizon))} sessions`)}${cell2(s.decidedAt.slice(0, 10))}${cell2(s.endDate)}${num16(signed(s.returnPct, 2, " %"))}${num16(signed(s.alphaPct, 2, " %"))}<td>${s.hit === void 0 ? "n/a" : s.hit ? "yes" : "no"}</td></tr>`
+      (s) => `<tr><th scope="row">${esc2(s.symbol)}</th>${cell3(s.rating)}${num17(`${esc2(String(s.horizon))} sessions`)}${cell3(s.decidedAt.slice(0, 10))}${cell3(s.endDate)}${num17(signed2(s.returnPct, 2, " %"))}${num17(signed2(s.alphaPct, 2, " %"))}<td>${s.hit === void 0 ? "n/a" : s.hit ? "yes" : "no"}</td></tr>`
     ),
     [2, 5, 6]
   ) : "";
@@ -60948,7 +61395,7 @@ function journalPage(v, book2) {
     "Theses, most recently updated first",
     ["Symbol", "State", "Review by", "Thesis", "Invalidation", "Id"],
     v.theses.map(
-      (t) => `<tr><th scope="row">${esc2(t.symbol)}</th>${cell2(t.state)}<td>${opt(t.reviewBy)}${t.overdue ? ' <span class="flag">OVERDUE</span>' : ""}</td>${cell2(t.thesis)}${cell2(t.invalidation)}<td><code>${esc2(t.id)}</code></td></tr>`
+      (t) => `<tr><th scope="row">${esc2(t.symbol)}</th>${cell3(t.state)}<td>${opt(t.reviewBy)}${t.overdue ? ' <span class="flag">OVERDUE</span>' : ""}</td>${cell3(t.thesis)}${cell3(t.invalidation)}<td><code>${esc2(t.id)}</code></td></tr>`
     )
   ) : "<p>No thesis (<code>ultrastock journal thesis add</code>).</p>";
   const lessons = v.lessons.length ? `<ul>${v.lessons.map((l) => `<li>${esc2(l)}</li>`).join("")}</ul>` : "<p>No lesson recorded.</p>";
@@ -60966,13 +61413,13 @@ function watchPage(v, book2) {
   const list = v.watchlist.length ? table(
     "Names followed without holding them",
     ["Symbol", "Note", "Added"],
-    v.watchlist.map((w) => `<tr><th scope="row">${esc2(w.symbol)}</th>${cell2(w.note)}${cell2(w.addedAt.slice(0, 10))}</tr>`)
+    v.watchlist.map((w) => `<tr><th scope="row">${esc2(w.symbol)}</th>${cell3(w.note)}${cell3(w.addedAt.slice(0, 10))}</tr>`)
   ) : "<p>The watchlist is empty (<code>ultrastock watchlist add</code>).</p>";
   const rules = v.rules.length ? table(
     "Alert rules \u2014 listed here, not evaluated (ultrastock watch run evaluates them)",
     ["Id", "Kind", "Symbol", "Condition", "Message", "Created", "Last fired"],
     v.rules.map(
-      (r3) => `<tr><th scope="row"><code>${esc2(r3.id)}</code></th>${cell2(r3.kind)}${cell2(r3.symbol)}<td>${r3.expr ? `<code>${esc2(r3.expr)}</code>` : r3.kind === "events" ? `next ${esc2(String(r3.days ?? ""))} days, \u2265 ${esc2(String(r3.minWeight ?? ""))} % of the book` : ""}</td>${cell2(r3.message)}${cell2(r3.createdAt.slice(0, 10))}${cell2(r3.firedAt)}</tr>`
+      (r3) => `<tr><th scope="row"><code>${esc2(r3.id)}</code></th>${cell3(r3.kind)}${cell3(r3.symbol)}<td>${r3.expr ? `<code>${esc2(r3.expr)}</code>` : r3.kind === "events" ? `next ${esc2(String(r3.days ?? ""))} days, \u2265 ${esc2(String(r3.minWeight ?? ""))} % of the book` : ""}</td>${cell3(r3.message)}${cell3(r3.createdAt.slice(0, 10))}${cell3(r3.firedAt)}</tr>`
     )
   ) : "<p>No alert rule (<code>ultrastock watch add</code>).</p>";
   return layout({ title: "Watch", page: "watch", book: book2, asOf: v.asOf, body: `<h2>Watchlist</h2>${list}<h2>Alert rules</h2>${rules}` });
@@ -60982,7 +61429,7 @@ function ticketsPage(v, book2) {
     "Tickets, newest first",
     ["Id", "Status", "Side", "Quantity", "Symbol", "Price", "Stop", "Venue", "Account", "Risk check", "Created"],
     v.tickets.map(
-      (t) => `<tr><th scope="row"><code>${esc2(t.id)}</code></th><td class="flag">${esc2(t.status)}</td>${cell2(t.order.side)}${num16(esc2(value(t.order.quantity)))}${cell2(t.order.symbol)}${num16(`${esc2(value(t.order.price))} ${esc2(t.order.currency)}`)}${num16(t.order.stop === void 0 ? "" : esc2(value(t.order.stop)))}${cell2(t.order.venue)}${cell2(t.order.account)}${cell2(t.check?.verdict)}${cell2(t.createdAt)}</tr>`
+      (t) => `<tr><th scope="row"><code>${esc2(t.id)}</code></th><td class="flag">${esc2(t.status)}</td>${cell3(t.order.side)}${num17(esc2(value(t.order.quantity)))}${cell3(t.order.symbol)}${num17(`${esc2(value(t.order.price))} ${esc2(t.order.currency)}`)}${num17(t.order.stop === void 0 ? "" : esc2(value(t.order.stop)))}${cell3(t.order.venue)}${cell3(t.order.account)}${cell3(t.check?.verdict)}${cell3(t.createdAt)}</tr>`
     ),
     [3, 5, 6]
   ) : "<p>No ticket (<code>ultrastock plan \u2026 --ticket</code>).</p>";
@@ -60994,7 +61441,7 @@ function ticketsPage(v, book2) {
     `Order audit trail, newest first${v.auditCount > v.audit.length ? ` (the latest ${v.audit.length} of ${v.auditCount} lines)` : ""}`,
     ["At", "Event", "Ticket", "Transition", "Venue", "Order state", "Why"],
     v.audit.map(
-      (a) => `<tr><td>${esc2(str6(a.at))}</td><th scope="row">${esc2(str6(a.event))}</th><td><code>${esc2(str6(a.ticket ?? a.id))}</code></td><td>${a.from !== void 0 || a.to !== void 0 ? `${esc2(str6(a.from))} \u2192 ${esc2(str6(a.to))}` : ""}</td><td>${esc2([a.venue, a.env].map(str6).filter(Boolean).join(" "))}${a.clientOrderId !== void 0 ? ` <code>${esc2(str6(a.clientOrderId))}</code>` : ""}</td>${cell2(str6(a.state))}${cell2(why2(a))}</tr>`
+      (a) => `<tr><td>${esc2(str6(a.at))}</td><th scope="row">${esc2(str6(a.event))}</th><td><code>${esc2(str6(a.ticket ?? a.id))}</code></td><td>${a.from !== void 0 || a.to !== void 0 ? `${esc2(str6(a.from))} \u2192 ${esc2(str6(a.to))}` : ""}</td><td>${esc2([a.venue, a.env].map(str6).filter(Boolean).join(" "))}${a.clientOrderId !== void 0 ? ` <code>${esc2(str6(a.clientOrderId))}</code>` : ""}</td>${cell3(str6(a.state))}${cell3(why2(a))}</tr>`
     )
   ) : "<p>The audit trail is empty.</p>";
   return layout({ title: "Tickets", page: "tickets", book: book2, asOf: v.asOf, body: `<h2>Tickets</h2>${tickets}<h2>Audit trail</h2>${audit2}` });
@@ -62292,11 +62739,11 @@ function morningMarkdown(c, f3, emitted, store) {
     const id = store.byKey(key2)?.id;
     return id ? ` [${id}]` : "";
   };
-  const num18 = (key2, digits = 2, signed2 = false) => {
+  const num19 = (key2, digits = 2, signed3 = false) => {
     const it = key2 ? store.byKey(key2) : void 0;
     if (!it || typeof it.value !== "number") return "\u2014";
     const v = Number(it.value.toFixed(digits));
-    return `${signed2 && v > 0 ? "+" : ""}${v}${it.unit === "%" ? " %" : it.unit ? ` ${it.unit}` : ""} [${it.id}]`;
+    return `${signed3 && v > 0 ? "+" : ""}${v}${it.unit === "%" ? " %" : it.unit ? ` ${it.unit}` : ""} [${it.id}]`;
   };
   const nextEvent = (s) => {
     const d = c.dates.find((x) => x.symbol === s);
@@ -62321,9 +62768,9 @@ function morningMarkdown(c, f3, emitted, store) {
       lines.push("| Line | Price | Last session | Against average cost | Weight | Next dated event |", "|---|---|---|---|---|---|");
       for (const h of held)
         lines.push(
-          `| ${h.symbol} | ${num18(h.keys.price, 4)} | ${num18(h.keys.change, 2, true)} | ${num18(`${P}.${h.symbol}.unrealizedPct`, 1, true)} | ${num18(h.keys.weight, 1)} | ${nextEvent(h.symbol.toUpperCase())} |`
+          `| ${h.symbol} | ${num19(h.keys.price, 4)} | ${num19(h.keys.change, 2, true)} | ${num19(`${P}.${h.symbol}.unrealizedPct`, 1, true)} | ${num19(h.keys.weight, 1)} | ${nextEvent(h.symbol.toUpperCase())} |`
         );
-      lines.push("", `Total ${num18(c.marked.keys.total, 2)}, of which cash ${num18(c.marked.keys.cash, 2)}.`, "");
+      lines.push("", `Total ${num19(c.marked.keys.total, 2)}, of which cash ${num19(c.marked.keys.cash, 2)}.`, "");
     } else lines.push("No open position: cash only.", "");
   }
   const followed = c.universe.filter((s) => !c.origins[s]?.includes("held"));
@@ -62336,7 +62783,7 @@ function morningMarkdown(c, f3, emitted, store) {
     lines.push("## Watchlist and ideas", "", "| Name | Why it is here | Price | Last session | Next dated event | Note |", "|---|---|---|---|---|---|");
     for (const s of followed)
       lines.push(
-        `| ${s} | ${c.origins[s].join(", ")} | ${num18(`${s}.quote.price`, 4)} | ${num18(`${s}.quote.changePct`, 2, true)} | ${nextEvent(s)} | ${note(s) || ""} |`
+        `| ${s} | ${c.origins[s].join(", ")} | ${num19(`${s}.quote.price`, 4)} | ${num19(`${s}.quote.changePct`, 2, true)} | ${nextEvent(s)} | ${note(s) || ""} |`
       );
     lines.push("");
   }
@@ -62344,9 +62791,9 @@ function morningMarkdown(c, f3, emitted, store) {
     lines.push("## Orders and stops", "");
     for (const t of c.openTickets)
       lines.push(
-        `- ticket ${t.id}: ${t.order.side} ${t.order.quantity} ${t.order.symbol} at ${num18(`TICKET.${t.id}.price`, 4)}, status ${t.status}${ref(`TICKET.${t.id}.status`)}${t.order.stop !== void 0 ? `, planned stop ${num18(`TICKET.${t.id}.plannedStop`, 4)}` : ""}`
+        `- ticket ${t.id}: ${t.order.side} ${t.order.quantity} ${t.order.symbol} at ${num19(`TICKET.${t.id}.price`, 4)}, status ${t.status}${ref(`TICKET.${t.id}.status`)}${t.order.stop !== void 0 ? `, planned stop ${num19(`TICKET.${t.id}.plannedStop`, 4)}` : ""}`
       );
-    for (const s of c.stops) lines.push(`- ${s.symbol}: stop ${num18(`TICKET.${s.ticket}.stop`, 4)}, ${num18(s.keys[0], 1)} below the latest price`);
+    for (const s of c.stops) lines.push(`- ${s.symbol}: stop ${num19(`TICKET.${s.ticket}.stop`, 4)}, ${num19(s.keys[0], 1)} below the latest price`);
     for (const u of c.unprotected)
       lines.push(`- ${u.symbol} (${u.account}): no stop on record since the line was last opened on ${u.since} \u2014 the stop on file was set before it`);
     lines.push("");
@@ -62381,7 +62828,7 @@ function morningMarkdown(c, f3, emitted, store) {
   lines.push("### Rate decisions and elections in the window", "");
   lines.push(
     ...c.events.length ? c.events.map(
-      (e) => `- ${e.event.date} ${sanitizeExternalText(e.event.title, 90)}${ref(e.key)}${e.exposureKeys.length ? ` \u2014 book exposure ${e.exposureKeys.map((k) => `${k.split(".").pop()} ${num18(k, 1)}`).join(", ")}` : ""}`
+      (e) => `- ${e.event.date} ${sanitizeExternalText(e.event.title, 90)}${ref(e.key)}${e.exposureKeys.length ? ` \u2014 book exposure ${e.exposureKeys.map((k) => `${k.split(".").pop()} ${num19(k, 1)}`).join(", ")}` : ""}`
     ) : ["None in the window."],
     ""
   );
@@ -65459,10 +65906,10 @@ function factsPeriod(fd, year, now = clockNow()) {
     if (year) throw new UsageError(`${name} facts are dated by the day they were researched: --year does not apply`);
     return now.toISOString().slice(0, 10);
   }
-  const span = fd.years ?? { default: lastYear, latest: thisYear };
-  const y = year === void 0 ? span.default(now) : Number(year);
-  if (!Number.isInteger(y) || y < 2e3 || y > span.latest(now))
-    throw new UsageError(`--year ${year} is not a year ${name} facts are kept for (2000\u2013${span.latest(now)})`);
+  const span2 = fd.years ?? { default: lastYear, latest: thisYear };
+  const y = year === void 0 ? span2.default(now) : Number(year);
+  if (!Number.isInteger(y) || y < 2e3 || y > span2.latest(now))
+    throw new UsageError(`--year ${year} is not a year ${name} facts are kept for (2000\u2013${span2.latest(now)})`);
   return y;
 }
 
@@ -66568,10 +67015,10 @@ function etfRoundWeights(raw) {
 }
 function etfAllocation(o) {
   const equityPct = etfEquityShare(o.risk, o.goal);
-  const split = ETF_GOAL_SPLITS[o.goal];
+  const split2 = ETF_GOAL_SPLITS[o.goal];
   const make = (parts, sleevePct) => sleevePct > 0 ? parts.map(([id, share]) => ({ id, w: sleevePct * share / 100, sleeveHead: parts[0][0], merged: [] })) : [];
-  const eq = make(split.equity, equityPct);
-  const rest = make(split.rest, 100 - equityPct);
+  const eq = make(split2.equity, equityPct);
+  const rest = make(split2.rest, 100 - equityPct);
   let lines = [eq[0], rest[0], ...eq.slice(1), ...rest.slice(1)].filter((x) => !!x);
   const fold4 = (keep, why2) => {
     const out = [];
@@ -67320,13 +67767,13 @@ ${USAGE7}`);
     const out = argValue(args, "out");
     const registered = registerDatasets(out ? resolve25(out) : void 0, r3.datasets);
     const byKey = new Map(registered.flatMap((x) => x.items.map((i) => [i.key, i])));
-    const cell3 = (key2) => {
+    const cell4 = (key2) => {
       const i = key2 ? byKey.get(key2) : void 0;
       if (!i) return { text: "n/a" };
       const v = typeof i.value === "number" ? `${formatNumber(i.value)}${i.unit ? i.unit === "%" ? " %" : ` ${i.unit}` : ""}` : String(i.value);
       return { text: i.untrusted ? "(see below)" : `${v}${i.id ? ` [${i.id}]` : ""}`, id: i.id || void 0, value: i.value, unit: i.unit };
     };
-    const rows = r3.table.rows.map((row) => ({ label: row.label, cells: row.keys.map(cell3) }));
+    const rows = r3.table.rows.map((row) => ({ label: row.label, cells: row.keys.map(cell4) }));
     if (asJson) {
       process.stdout.write(
         jsonLine({
@@ -67437,7 +67884,7 @@ import { join as join65 } from "path";
 import { join as join64 } from "path";
 
 // src/analyze/value/gates.ts
-var num17 = (row, f3) => {
+var num18 = (row, f3) => {
   const v = row[f3];
   return typeof v === "number" && Number.isFinite(v) ? v : void 0;
 };
@@ -67459,7 +67906,7 @@ var VALUE_GATES = [
     label: `Beneish M-score above ${BENEISH_LIMIT} (an earnings-manipulation profile)`,
     fields: ["beneish_m"],
     check: (row) => {
-      const m = num17(row, "beneish_m");
+      const m = num18(row, "beneish_m");
       if (m === void 0) return unknown("Beneish M-score", ["beneish_m"]);
       return m > BENEISH_LIMIT ? { status: "fail", reason: `Beneish M-score ${fmt8(m)} > ${BENEISH_LIMIT}: earnings look managed` } : { status: "pass", reason: `Beneish M-score ${fmt8(m)} \u2264 ${BENEISH_LIMIT}` };
     }
@@ -67470,9 +67917,9 @@ var VALUE_GATES = [
     fields: ["interest_coverage_ratio", "total_debt"],
     check: (row) => {
       if (isFinancial(row)) return { status: "skipped", reason: "interest coverage does not apply to a financial (interest is its business)" };
-      const c = num17(row, "interest_coverage_ratio");
+      const c = num18(row, "interest_coverage_ratio");
       if (c === void 0) {
-        const debt = num17(row, "total_debt");
+        const debt = num18(row, "total_debt");
         if (debt !== void 0 && debt <= 0) return { status: "pass", reason: "no interest-bearing debt" };
         return unknown("interest coverage", ["interest_coverage_ratio"]);
       }
@@ -67484,8 +67931,8 @@ var VALUE_GATES = [
     label: `share count up more than ${DILUTION_MAX * 100} % in a year (the cheapness is diluted away)`,
     fields: ["shares_outstanding_growth", "net_share_issuance"],
     check: (row) => {
-      const g = num17(row, "shares_outstanding_growth");
-      const n2 = num17(row, "net_share_issuance");
+      const g = num18(row, "shares_outstanding_growth");
+      const n2 = num18(row, "net_share_issuance");
       if (g === void 0 && n2 === void 0) return unknown("dilution", ["shares_outstanding_growth", "net_share_issuance"]);
       const worst = Math.max(g ?? Number.NEGATIVE_INFINITY, n2 ?? Number.NEGATIVE_INFINITY);
       const which = worst === g ? "share count growth" : "net share issuance";
@@ -67498,8 +67945,8 @@ var VALUE_GATES = [
     fields: ["positive_fcf_years_5y", "ttm_free_cash_flow"],
     check: (row) => {
       if (isFinancial(row)) return { status: "skipped", reason: "free cash flow is not meaningful for a financial" };
-      const years = num17(row, "positive_fcf_years_5y");
-      const ttm = num17(row, "ttm_free_cash_flow");
+      const years = num18(row, "positive_fcf_years_5y");
+      const ttm = num18(row, "ttm_free_cash_flow");
       if (years === void 0 && ttm === void 0) return unknown("cash generation", ["positive_fcf_years_5y", "ttm_free_cash_flow"]);
       if (ttm !== void 0 && ttm < 0) return { status: "fail", reason: "free cash flow negative over the last 12 months" };
       if (years !== void 0 && years < FCF_YEARS_MIN)
@@ -67515,7 +67962,7 @@ var VALUE_GATES = [
     label: `Montier C-score above ${MONTIER_MAX} of 6 (accounts that flatter the earnings)`,
     fields: ["montier_c"],
     check: (row) => {
-      const c = num17(row, "montier_c");
+      const c = num18(row, "montier_c");
       if (c === void 0) return unknown("Montier C-score", ["montier_c"]);
       return c > MONTIER_MAX ? { status: "fail", reason: `Montier C-score ${c} of 6 > ${MONTIER_MAX}` } : { status: "pass", reason: `Montier C-score ${c} of 6 \u2264 ${MONTIER_MAX}` };
     }
@@ -67525,7 +67972,7 @@ var VALUE_GATES = [
     label: "Ohlson O-score above 0 (a bankruptcy probability above 50 %)",
     fields: ["ohlson_o"],
     check: (row) => {
-      const o = num17(row, "ohlson_o");
+      const o = num18(row, "ohlson_o");
       if (o === void 0) return unknown("Ohlson O-score", ["ohlson_o"]);
       const p = 1 / (1 + Math.exp(-o));
       return o > 0 ? { status: "fail", reason: `Ohlson O-score ${fmt8(o)} > 0 (bankruptcy probability ${pct13(p)})` } : { status: "pass", reason: `Ohlson O-score ${fmt8(o)} \u2264 0 (bankruptcy probability ${pct13(p)})` };
@@ -67537,7 +67984,7 @@ var VALUE_GATES = [
     fields: ["altman_z_double_prime"],
     check: (row) => {
       if (isFinancial(row)) return { status: "skipped", reason: "Altman Z\u2033 is not built for a financial's balance sheet" };
-      const z = num17(row, "altman_z_double_prime");
+      const z = num18(row, "altman_z_double_prime");
       if (z === void 0) return unknown("Altman Z\u2033", ["altman_z_double_prime"]);
       return z < ALTMAN_ZPP_MIN ? { status: "fail", reason: `Altman Z\u2033 ${fmt8(z)} < ${ALTMAN_ZPP_MIN}: distress zone` } : { status: "pass", reason: `Altman Z\u2033 ${fmt8(z)} \u2265 ${ALTMAN_ZPP_MIN}` };
     }
@@ -67547,8 +67994,8 @@ var VALUE_GATES = [
     label: `a falling knife: below ${KNIFE_PROXIMITY * 100} % of the 52-week high AND bottom-${KNIFE_MOMENTUM} momentum in its peer group`,
     fields: ["high_52w_proximity", "momentum_rank"],
     check: (row) => {
-      const p = num17(row, "high_52w_proximity");
-      const m = num17(row, "momentum_rank");
+      const p = num18(row, "high_52w_proximity");
+      const m = num18(row, "momentum_rank");
       if (p === void 0 && m === void 0) return unknown("price momentum", ["high_52w_proximity", "momentum_rank"]);
       if (p !== void 0 && m !== void 0 && p < KNIFE_PROXIMITY && m < KNIFE_MOMENTUM)
         return { status: "fail", reason: `at ${pct13(p)} of its 52-week high with momentum rank ${fmt8(m, 0)} / 100: a falling knife` };
@@ -67663,11 +68110,11 @@ function valueHygieneReason(row, opts) {
   if (countries && !(typeof row.country === "string" && countries.includes(row.country))) return "outside the region";
   if (opts.region.pea && !peaEligible(row)) return "not PEA-eligible on country and ISIN (both must be EU / EEA)";
   if (opts.style.excludeSectors?.includes(String(row.sector))) return `sector left out of the style (${opts.style.excludeSectors.join(", ")})`;
-  const ey = num17(row, "earnings_yield");
+  const ey = num18(row, "earnings_yield");
   if (ey === void 0) return "earnings yield unknown";
   if (ey <= 0) return "earnings yield not positive (a loss)";
   if (ey >= 0.5) return "earnings yield at or above 50 % (an impossible multiple: a one-off gain or a bad price)";
-  const pb = num17(row, "price_to_book_ratio");
+  const pb = num18(row, "price_to_book_ratio");
   if (pb !== void 0 && pb <= 0.05) return "price-to-book at or below 0.05 (negative or absurd equity)";
   const end = periodEnd(row.period);
   if (!end) return "fiscal period unknown";
@@ -67681,7 +68128,7 @@ function valueHygieneReason(row, opts) {
   }
   return void 0;
 }
-var cap = (row) => num17(row, "cap_eur") ?? 0;
+var cap = (row) => num18(row, "cap_eur") ?? 0;
 function valueHygiene(rows, opts) {
   const dropped = /* @__PURE__ */ new Map();
   const drop = (reason, row) => {
@@ -68178,7 +68625,7 @@ function topNames(store, runs) {
         names2.set(s.symbol, shellSafe(String(store.byKey(`${s.symbol}.crible.name`)?.value ?? s.symbol)) || s.symbol);
   return names2;
 }
-var cite = (i) => i ? `${typeof i.value === "number" ? formatNumber(i.value) : String(i.value)} [${i.id}]` : "n/a";
+var cite2 = (i) => i ? `${typeof i.value === "number" ? formatNumber(i.value) : String(i.value)} [${i.id}]` : "n/a";
 var shellSafe = (s) => sanitizeExternalText(s, 60).replace(/[^\p{L}\p{N} .&-]/gu, "").trim();
 function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
   const by = (key2) => store.byKey(key2);
@@ -68212,7 +68659,7 @@ function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
     L.push(`## ${st.id} \u2014 ${st.title}`, "");
     L.push(`Looking for ${st.thesis}. Source: ${st.source} (read it: \`ultrastock research "${st.id}" --kind strategy --out <run>\`).`, "");
     L.push(
-      `Funnel: crible matches ${cite(by(`${k}.matches`))}, read ${cite(by(`${k}.fetched`))}, after hygiene ${cite(by(`${k}.hygiene`))}, after the gates ${cite(by(`${k}.gates`))}, scored ${cite(by(`${k}.scored`))} (unscored for missing figures ${cite(by(`${k}.unscored`))}). Query: [${by(`${k}.query`)?.id ?? "\u2013"}].`,
+      `Funnel: crible matches ${cite2(by(`${k}.matches`))}, read ${cite2(by(`${k}.fetched`))}, after hygiene ${cite2(by(`${k}.hygiene`))}, after the gates ${cite2(by(`${k}.gates`))}, scored ${cite2(by(`${k}.scored`))} (unscored for missing figures ${cite2(by(`${k}.unscored`))}). Query: [${by(`${k}.query`)?.id ?? "\u2013"}].`,
       ""
     );
     if (!run3.shortlist.length) {
@@ -68227,10 +68674,10 @@ function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
       const cells = comps.map((c) => {
         const v = c.field === "graham_product" ? by(`${sym3}.value.graham_product`) : by(`${sym3}.crible.${c.field}`);
         const p = by(`${sym3}.value.${st.id}.pct.${c.field}`);
-        return v ? `${cite(v)}${p ? ` \xB7 p${cite(p)}` : ""}` : "n/a";
+        return v ? `${cite2(v)}${p ? ` \xB7 p${cite2(p)}` : ""}` : "n/a";
       });
       L.push(
-        `| ${i + 1} | ${sym3} | ${cite(by(`${sym3}.value.${st.id}.score`))} | ${cells.join(" | ")} | ${sectorCell(sym3)} | ${run3.topSet.has(sym3) ? "yes" : ""} |`
+        `| ${i + 1} | ${sym3} | ${cite2(by(`${sym3}.value.${st.id}.score`))} | ${cells.join(" | ")} | ${sectorCell(sym3)} | ${run3.topSet.has(sym3) ? "yes" : ""} |`
       );
     });
     L.push("");
@@ -68246,38 +68693,38 @@ function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
     if (run3.result.excluded.length) {
       L.push("Excluded:", "");
       const keys = [...store.items].filter((i) => i.key.startsWith(`${k}.hygiene.`) || i.key.startsWith(`${k}.gate.`));
-      for (const i of keys) L.push(`- ${i.label.replace(`value ${st.id}: `, "")}: ${cite(i)}`);
+      for (const i of keys) L.push(`- ${i.label.replace(`value ${st.id}: `, "")}: ${cite2(i)}`);
       L.push("");
     }
     L.push(`### ${st.id} \u2014 the top ${run3.result.top.length}`, "");
     for (const s of run3.shortlist.filter((x) => run3.topSet.has(x.symbol))) {
       const sym3 = s.symbol;
       const f3 = (field2) => by(`${sym3}.crible.${field2}`);
-      L.push(`#### ${sym3} \u2014 score ${cite(by(`${sym3}.value.${st.id}.score`))}, position ${cite(by(`${sym3}.value.${st.id}.position`))}`, "");
+      L.push(`#### ${sym3} \u2014 score ${cite2(by(`${sym3}.value.${st.id}.score`))}, position ${cite2(by(`${sym3}.value.${st.id}.position`))}`, "");
       const prov5 = f3("provider");
       L.push(
-        `Identity: [${f3("name")?.id ?? "\u2013"}], ${cite(f3("country"))}, ${cite(f3("exchange"))}, ISIN ${cite(f3("isin"))}, period ${cite(f3("period"))}, cap ${cite(f3("cap_eur"))} EUR.${prov5 && prov5.value === "yfinance" ? " Figures from yfinance through crible: an unofficial aggregate, not audited filings \u2014 check the filing." : ""}`
+        `Identity: [${f3("name")?.id ?? "\u2013"}], ${cite2(f3("country"))}, ${cite2(f3("exchange"))}, ISIN ${cite2(f3("isin"))}, period ${cite2(f3("period"))}, cap ${cite2(f3("cap_eur"))} EUR.${prov5 && prov5.value === "yfinance" ? " Figures from yfinance through crible: an unofficial aggregate, not audited filings \u2014 check the filing." : ""}`
       );
       L.push("", "Why it is cheap:");
       for (const c of st.components) {
         const v2 = c.field === "graham_product" ? by(`${sym3}.value.graham_product`) : f3(c.field);
         const p = by(`${sym3}.value.${st.id}.pct.${c.field}`);
-        L.push(`- ${c.label} = ${cite(v2)}${p ? `, percentile ${cite(p)} in its peer group` : " (no percentile: missing)"}`);
+        L.push(`- ${c.label} = ${cite2(v2)}${p ? `, percentile ${cite2(p)} in its peer group` : " (no percentile: missing)"}`);
       }
-      for (const d of st.display) if (f3(d)) L.push(`- ${d.replace(/_/g, " ")} = ${cite(f3(d))}`);
-      const ranks3 = CRIBLE_RANKS.filter((r3) => f3(r3)).map((r3) => `${r3.replace(/_/g, " ")} ${cite(f3(r3))}`);
+      for (const d of st.display) if (f3(d)) L.push(`- ${d.replace(/_/g, " ")} = ${cite2(f3(d))}`);
+      const ranks3 = CRIBLE_RANKS.filter((r3) => f3(r3)).map((r3) => `${r3.replace(/_/g, " ")} ${cite2(f3(r3))}`);
       if (ranks3.length) L.push(`- crible's own ranks (display only): ${ranks3.join(", ")}`);
       const streak = by(`${sym3}.tv.continuous_dividend_growth`);
-      if (streak) L.push(`- consecutive years of dividend increases (TradingView) = ${cite(streak)}`);
+      if (streak) L.push(`- consecutive years of dividend increases (TradingView) = ${cite2(streak)}`);
       L.push("", "Why it is not a trap:");
       const v = run3.verdicts.get(sym3);
       for (const g of v.results) {
         const figs = g.fields.map((x) => f3(x)).filter((x) => !!x);
-        const values = figs.map((x) => `${x.key.split(".crible.")[1]} = ${cite(x)}`).join(", ");
+        const values = figs.map((x) => `${x.key.split(".crible.")[1]} = ${cite2(x)}`).join(", ");
         L.push(`- ${g.gate}: ${g.status}${values ? ` \u2014 ${values}` : ""}${g.status === "unknown" || g.status === "skipped" ? ` \u2014 ${g.reason}` : ""}`);
       }
       L.push("", "What would invalidate the thesis:");
-      for (const inv of st.invalidation) L.push(`- ${inv.text} \u2014 now ${cite(f3(inv.field))}`);
+      for (const inv of st.invalidation) L.push(`- ${inv.text} \u2014 now ${cite2(f3(inv.field))}`);
       L.push("- any gate above turning to fail at the next filing; a dividend cut, a profit warning, an equity raise or a covenant breach in the news");
       const val2 = valuations.find((x) => x.symbol === sym3);
       L.push("", "Valuation:");
@@ -68287,7 +68734,7 @@ function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
         const fair = by(`${vs}.dcf.expected`);
         const pio = by(`${vs}.score.piotroski`);
         L.push(
-          `- ${val2.file}: ${fair ? `probability-weighted DCF value ${cite(fair)}` : "no DCF (see the file's notes)"}${mos ? `, margin of safety ${cite(mos)} %` : ""}${pio ? `, Piotroski ${cite(pio)}` : ""}`
+          `- ${val2.file}: ${fair ? `probability-weighted DCF value ${cite2(fair)}` : "no DCF (see the file's notes)"}${mos ? `, margin of safety ${cite2(mos)} %` : ""}${pio ? `, Piotroski ${cite2(pio)}` : ""}`
         );
         if (typeof mos?.value === "number" && Math.abs(mos.value) > 100)
           L.push(
@@ -68652,7 +69099,7 @@ USAGE
   ultrastock sectors [--market us|eu] [--out <dir>] [--json]
   ultrastock catalysts <symbol> [--days <1-90>] [--out <dir>] [--json]
   ultrastock technicals <symbol> [--interval 1d|1w|4h|1h|15m] [--indicators <name:k=v;\u2026,\u2026>] [--benchmark <symbol>] [--out <dir>] [--json]
-  ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>\u2026]] [--out <dir>] [--json]
+  ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>\u2026]] [--no-png] [--out <dir>] [--json]
   ultrastock valuation <symbol> [--erp <pct>] [--terminal <pct>] [--out <dir>] [--json]
   ultrastock filings <US symbol> [--forms 8-K,10-Q] [--days <n>] [--limit <n>] | filings --search <text> [--out <dir>] [--json]
   ultrastock insiders <symbol> [--limit <n>] [--out <dir>] [--json]
@@ -68946,8 +69393,11 @@ COMMANDS
             tops, the SMA 200 \u2014 on the chart's timeframe and the weekly
             (resampled from daily bars for stocks and indices). --analyst draws
             a video analyst's checked levels and compares them with the
-            engine's. Writes CHART.md, chart.html (interactive), chart.svg,
-            chart.json, overlays.json and bars.json.
+            engine's. Writes CHART.md (a price ladder, top to bottom, the close
+            among the levels, and the read in one glance), chart.html
+            (interactive), chart.svg, chart.png (the picture, drawn in a
+            headless Chrome, Brave, Chromium or Edge when one is installed;
+            --no-png skips it), chart.json, overlays.json and bars.json.
   valuation What the business earns and what the price assumes: Piotroski,
             Altman Z\u2033 and Beneish scores with their components, quality (margins,
             ROIC, FCF after SBC, leverage, accruals), multiples, a bear/base/bull
@@ -69380,6 +69830,7 @@ var BOOL_FLAGS = [
   "engine-search",
   "browser",
   "no-wayback",
+  "no-png",
   "pea",
   "acc",
   "dist",
@@ -69536,7 +69987,7 @@ var SPEC = {
       ...NET
     ],
     technicals: ["interval", "indicators", "benchmark", "out", ...NET],
-    chart: ["interval", "lookback", "analyst", "out", ...NET],
+    chart: ["interval", "lookback", "analyst", "no-png", "out", ...NET],
     valuation: ["erp", "terminal", "out", ...NET],
     filings: ["forms", "days", "limit", "search", "out", ...NET],
     insiders: ["limit", "out", ...NET],

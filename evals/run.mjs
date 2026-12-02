@@ -39,7 +39,13 @@ if (suite !== "offline" && suite !== "network") {
 
 // Never read or write the user's own state while evaluating.
 const scratch = mkdtempSync(join(tmpdir(), "ultrastock-evals-"));
-const env = { ...process.env, ULTRASTOCK_HOME: join(scratch, "home"), ULTRASTOCK_CACHE_DIR: join(scratch, "cache"), ULTRASTOCK_CODE_CHANNELS: "none" };
+const env = {
+  ...process.env,
+  ULTRASTOCK_HOME: join(scratch, "home"),
+  ULTRASTOCK_CACHE_DIR: join(scratch, "cache"),
+  ULTRASTOCK_CODE_CHANNELS: "none",
+  ULTRASTOCK_NO_CHART_PNG: "1",
+};
 
 /** Run the bundle; returns exit status and parsed JSON stdout. `home` gives a case a state directory of its own. */
 function cli(args, home) {

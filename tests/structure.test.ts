@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atr } from "../src/analytics/indicators.js";
 import { analyzeStructure } from "../src/analytics/chart-read.js";
-import { marketStructure, structureStops, targets, trendLegs, trendline } from "../src/analytics/structure.js";
+import { marketStructure, spacedTargets, structureStops, TARGET_MERGE_ATR, type Target, targets, trendLegs, trendline } from "../src/analytics/structure.js";
 import { day, fromCloses, randomWalk } from "./helpers/series.js";
 
 /** Piecewise-linear closes through the given (index, price) knots. */
@@ -146,6 +146,31 @@ describe("stops and targets", () => {
     expect(find("fib-1.618").price).toBeCloseTo(15.5 + 1.618 * 9, 10);
     expect(t.every((x) => x.r > 0)).toBe(true);
   });
+
+  it("spaces targets at least half an ATR apart: a closer one merges into the nearer, its kind in the reasons", () => {
+    const t = (kind: Target["kind"], price: number): Target => ({ kind, price, date: day(1), distancePct: 0, r: price - 100, reasons: [kind] });
+    // CAC 40, live: T1 8257.88, T2 8271.48, T3 8286.47 with an ATR near 100 — three targets 0.14 ATR apart
+    const sorted = [
+      t("swing-high", 8257.88),
+      t("resistance", 8271.48),
+      t("fib-1.272", 8286.47),
+      t("measured-move", 8400),
+      t("fib-1.618", 8420),
+      t("swing-high", 8600),
+      t("resistance", 8800),
+    ];
+    const kept = spacedTargets(sorted, 100);
+    expect(kept.map((x) => x.price)).toEqual([8257.88, 8400, 8600]);
+    expect(kept[0]!.merged).toEqual(["resistance", "fib-1.272"]);
+    expect(kept[0]!.reasons.join(" ")).toMatch(/merged within 0\.5 ATR: resistance 8271\.48/);
+    expect(kept[1]!.merged).toEqual(["fib-1.618"]);
+    expect(kept[2]!.merged).toBeUndefined();
+    for (let k = 1; k < kept.length; k++) expect(Math.abs(kept[k]!.price - kept[k - 1]!.price)).toBeGreaterThanOrEqual(0.5 * 100);
+    // the input is left as it was
+    expect(sorted[0]!.reasons).toEqual(["swing-high"]);
+    expect(spacedTargets(sorted, 100, { minGapAtr: 0.1 }).map((x) => x.price)).toEqual([8257.88, 8271.48, 8286.47]);
+    expect(TARGET_MERGE_ATR).toBe(0.5);
+  });
 });
 
 describe("analyzeStructure", () => {
@@ -175,6 +200,18 @@ describe("analyzeStructure", () => {
     expect(overlays.volumeProfile).toBeDefined();
     const sma = overlays.lines.find((l) => l.kind === "sma200")!;
     expect(sma.points.length).toBeGreaterThan(2);
+  });
+
+  it("gives targets half an ATR apart at least, on every bar of a noisy series", () => {
+    const rw = randomWalk(400, 5);
+    let seen = 0;
+    for (let k = 60; k < rw.length; k += 7) {
+      const { read } = analyzeStructure(rw, { symbol: "RW", timeframe: "1d", at: k });
+      for (let j = 1; j < read.targets.length; j++)
+        expect(Math.abs(read.targets[j]!.price - read.targets[j - 1]!.price), `bar ${k}`).toBeGreaterThanOrEqual(0.5 * read.atr - 1e-9);
+      seen += read.targets.length;
+    }
+    expect(seen).toBeGreaterThan(20);
   });
 
   it("ranks every drawing: the focus view keeps the last 12 swings, the last break, stop, targets and the nearest zones", () => {

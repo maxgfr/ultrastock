@@ -27,8 +27,10 @@ import { writeArtifact } from "../engine.js";
 import { getHistory, type Resolved, resolveSymbol } from "../providers/router.js";
 import type { Bar, Instrument, Interval, PriceSeries } from "../providers/types.js";
 import { chartHtml } from "../report/chart-html.js";
+import { drawChartPng, PNG_SIZE, type PngDeps } from "../report/chart-png.js";
 import { chartSvg } from "../report/chart-svg.js";
 import { canonicalSymbol } from "./analyst-video.js";
+import { glanceParagraph, type LadderRow, ladderMarkdown, ladderRows, registerLadder } from "./chart-ladder.js";
 import { fvgZonePoints, idsByField, linkOverlayEvidence, structurePoints, timeframeWords } from "./chart-evidence.js";
 
 export const CHART_INTERVALS: Interval[] = ["1d", "1w", "4h", "1h", "15m"];
@@ -381,6 +383,17 @@ export function compareLevels(engine: Overlays, analyst: Overlays, atr: number, 
 export interface ChartRunOptions extends ChartOptions {
   /** Analyst runs (`analyst … --levels`) to draw and compare. */
   analysts?: string[];
+  /** Draw chart.png (default true): false skips it (`--no-png`). */
+  png?: boolean;
+  /** The browser seams of chart.png, for tests. */
+  pngDeps?: PngDeps;
+}
+
+/** One timeframe's read as the JSON gives it: the read, and the [E#] of each of its fields. */
+export interface ChartReadJson {
+  timeframe: Timeframe;
+  read: StructureRead;
+  evidence: Record<string, string>;
 }
 
 export interface ChartResult {
@@ -388,10 +401,23 @@ export interface ChartResult {
   symbol: string;
   timeframe: Timeframe;
   asOf: string;
+  close: number;
+  atr: number;
+  currency: string;
   evidence: number;
   trend: string;
   higherLowsInRow: number;
-  files: Record<"md" | "evidence" | "bars" | "chart" | "overlays" | "svg" | "html", string>;
+  /** The chart's timeframe read. */
+  structure: ChartReadJson;
+  /** The weekly read (monthly for a weekly chart), when there are bars enough. */
+  context?: ChartReadJson;
+  /** The essential levels top to bottom, the close among them, each with its [E#]. */
+  ladder: LadderRow[];
+  /** "Read in one glance", as CHART.md prints it. */
+  glance: string;
+  /** Each analyst layer's levels compared with the engine's. */
+  comparisons: LevelComparison[];
+  files: Record<"md" | "evidence" | "bars" | "chart" | "overlays" | "svg" | "html", string> & { png?: string };
   analysts: string[];
   notes: string[];
 }
@@ -594,7 +620,7 @@ export async function chartRun(raw: string, dir: string, opts: ChartRunOptions =
     htf: b.htf,
     layers: [b.main.overlays, ...analystOverlays],
   };
-  const files = {
+  const files: ChartResult["files"] = {
     md: join(dir, "CHART.md"),
     evidence: join(dir, "evidence.json"),
     bars: join(dir, "bars.json"),
@@ -603,33 +629,70 @@ export async function chartRun(raw: string, dir: string, opts: ChartRunOptions =
     svg: join(dir, "chart.svg"),
     html: join(dir, "chart.html"),
   };
+  // the ladder: the essential levels top to bottom, each one's distance from the close registered
+  const ladderIn = {
+    symbol: sym,
+    currency: cur,
+    main: { read: b.main.read, ids: main.ids, overlays: b.main.overlays },
+    context: b.context && ctx ? { read: b.context.read, ids: ctx.ids } : undefined,
+    analysts: analystOverlays,
+  };
+  const ladder = ladderRows(ladderIn);
+  const ladderReg = registerLadder(dir, ladder, { symbol: sym, read: b.main.read, provenance: prov });
+  if (ladderReg) regs.push(ladderReg);
+  const glance = glanceParagraph(ladder, ladderIn);
+  const comparisons = layers.map((_, k) => compareLevels(b.main.overlays, analystOverlays[k]!, b.main.read.atr));
+
+  writeArtifact(files.bars, `${JSON.stringify(b.window)}\n`);
+  writeArtifact(files.chart, `${JSON.stringify(data)}\n`);
+  writeArtifact(files.overlays, `${JSON.stringify(b.main.overlays, null, 1)}\n`);
+  writeArtifact(files.svg, `${chartSvg(data)}\n`);
+  writeArtifact(files.html, chartHtml(data));
+  // the picture a model can look at: the focus view at a fixed size, light theme
+  const notes = [...b.notes];
+  if (opts.png !== false) {
+    const drawn = await drawChartPng(chartSvg(data, { width: PNG_SIZE.width, height: PNG_SIZE.height }), join(dir, "chart.png"), opts.pngDeps);
+    if (drawn.png) files.png = drawn.png;
+    if (drawn.note) notes.push(drawn.note);
+  }
+
+  const tfTitle = (tf: Timeframe) => `${timeframeWords(tf)[0]!.toUpperCase()}${timeframeWords(tf).slice(1)}`;
+  const pngNote = notes.find((n) => n.includes("chart.png"));
   const md: string[] = [
     `# ${sym} — chart structure (${timeframeWords(b.main.timeframe)}, as of ${b.main.read.asOf})`,
     "",
     "Every figure is an [E#] of this run: a deterministic read of the swings (fractal pivots three bars either side, swings smaller than half an ATR ignored), closed bars only. A description of the chart, not a forecast — and every level is stated with the close that invalidates it.",
     "",
-    `## ${timeframeWords(b.main.timeframe)[0]!.toUpperCase()}${timeframeWords(b.main.timeframe).slice(1)} structure`,
+    files.png
+      ? "Look at chart.png (the focus view as a picture), then read the ladder: the same levels, top to bottom, the close among them."
+      : `${pngNote ?? "chart.png not drawn"}. The ladder lists the chart's levels, top to bottom, the close among them.`,
+    "",
+    "## Price ladder (top → bottom)",
+    "",
+    ...ladderMarkdown(ladder, cur),
+    "",
+    "## Read in one glance",
+    "",
+    glance,
+    "",
+    `## ${tfTitle(b.main.timeframe)} structure`,
     "",
     ...readMarkdown(b.main, main.ids, cur),
     "",
   ];
-  if (b.context && ctx)
-    md.push(
-      `## ${timeframeWords(b.context.timeframe)[0]!.toUpperCase()}${timeframeWords(b.context.timeframe).slice(1)} context`,
-      "",
-      ...readMarkdown(b.context, ctx.ids, cur),
-      "",
-    );
+  if (b.context && ctx) md.push(`## ${tfTitle(b.context.timeframe)} context`, "", ...readMarkdown(b.context, ctx.ids, cur), "");
   if (layers.length) {
     md.push("## Analysts", "");
     layers.forEach((l, k) => {
-      const cmp = compareLevels(b.main.overlays, analystOverlays[k]!, b.main.read.atr);
-      md.push(...comparisonMarkdown(cmp, { ...l, overlays: analystOverlays[k]! }, citeOf(main.ids)("atr"), sym));
+      md.push(...comparisonMarkdown(comparisons[k]!, { ...l, overlays: analystOverlays[k]! }, citeOf(main.ids)("atr"), sym));
     });
   }
   md.push(
     "## Files",
     "",
+    files.png
+      ? "- chart.png — the focus view as a picture (light theme): look at it before answering"
+      : "- chart.png — not drawn (see the notes): read the price ladder",
     "- chart.html — the interactive chart (zoom, layers, tooltips with each level's [E#]); chart.svg — the same, static",
     "- chart.json — the chart data (bars, weekly and monthly inset, layers); overlays.json — the engine's drawings; bars.json — the bars shown",
     "",
@@ -637,12 +700,7 @@ export async function chartRun(raw: string, dir: string, opts: ChartRunOptions =
     "",
     formatDatasets(regs),
   );
-  if (b.notes.length) md.push("## Notes", "", ...b.notes.map((n) => `- ${n}`), "");
-  writeArtifact(files.bars, `${JSON.stringify(b.window)}\n`);
-  writeArtifact(files.chart, `${JSON.stringify(data)}\n`);
-  writeArtifact(files.overlays, `${JSON.stringify(b.main.overlays, null, 1)}\n`);
-  writeArtifact(files.svg, `${chartSvg(data)}\n`);
-  writeArtifact(files.html, chartHtml(data));
+  if (notes.length) md.push("## Notes", "", ...notes.map((n) => `- ${n}`), "");
   writeArtifact(files.md, `${md.join("\n").trimEnd()}\n`);
   const store = EvidenceStore.load(dir);
   return {
@@ -650,12 +708,20 @@ export async function chartRun(raw: string, dir: string, opts: ChartRunOptions =
     symbol: sym,
     timeframe: b.main.timeframe,
     asOf: b.main.read.asOf,
+    close: b.main.read.close,
+    atr: b.main.read.atr,
+    currency: cur,
     evidence: store?.items.length ?? 0,
     trend: b.main.read.trend,
     higherLowsInRow: b.main.read.higherLowsInRow,
+    structure: { timeframe: b.main.timeframe, read: b.main.read, evidence: Object.fromEntries(main.ids) },
+    context: b.context && ctx ? { timeframe: b.context.timeframe, read: b.context.read, evidence: Object.fromEntries(ctx.ids) } : undefined,
+    ladder,
+    glance,
+    comparisons,
     files,
     analysts: layers.map((l) => l.run),
-    notes: b.notes,
+    notes,
   };
 }
 

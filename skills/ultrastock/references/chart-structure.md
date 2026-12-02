@@ -2,10 +2,54 @@
 
 `chart <symbol> --out <dir>` reads a chart the way a discretionary chartist
 does, and registers every figure as an `[E#]`. It writes `CHART.md` (the read),
-`chart.html` (an interactive chart: zoom, layers, a tooltip giving each level's
-`[E#]`), `chart.svg` (the same chart, static), `chart.json`, `overlays.json` and
+`chart.png` (the chart as a picture you can look at), `chart.html` (an
+interactive chart: zoom, layers, a tooltip giving each level's `[E#]`),
+`chart.svg` (the same chart, static), `chart.json`, `overlays.json` and
 `bars.json`. `report` draws the chart from `chart.json`. `technicals` and
 `analyze` also register the key structure points and write `chart.json`.
+
+`chart.png` is the focus view at 1400×800, light theme, drawn in a headless
+Chrome, Brave, Chromium or Edge when one is installed (`--no-png` skips it).
+Without a browser there is no picture, and `CHART.md` says so: read the price
+ladder instead. The MCP `chart` tool returns `CHART.md` and the picture as an
+image. `chart --json` prints one JSON line for a program: the close, the ATR,
+the daily and weekly reads with the `[E#]` of each field (`structure`,
+`context`), the ladder rows with their `[E#]`, the glance, the analyst
+comparisons, the file paths and the notes.
+
+`CHART.md` opens with two sections written for a reader who cannot see:
+
+- **Price ladder (top → bottom).** The essential levels sorted by price, with a
+  `◀ close` row where the close sits. Each row gives the price (or the low–high
+  of a zone), what it is (Stop, Invalidation, Supply, Reload zone, FVG, T1 at its
+  R, Demand, HL, an analyst's level), its signed distance from the close in %
+  and in ATR, its timeframe, and its `[E#]`. Levels at the same price share a
+  row. The distances are evidence of their own, so you can cite them.
+- **Read in one glance.** One templated paragraph: the trend and its swing
+  count, the last break, the nearest engine levels above and below the close,
+  the invalidation, and whether the weekly read agrees. Every figure is cited.
+
+## How to interpret
+
+After `chart`, look at `chart.png` (Read the file) and read the ladder before
+you answer. Then answer in this order:
+
+1. **Timeframe and trend.** Say the timeframe, the trend and the swing count:
+   "daily uptrend [E3], 4 higher lows in a row [E4]".
+2. **The last break and the invalidation.** The last BOS or CHoCH, with its
+   level and date, then the close that would end the structure.
+3. **Where the close sits.** Use the ladder: the nearest zone or level above
+   and below, with their distances from the close.
+4. **The plan.** The reload or buy zone, the structural stop, the targets with
+   their R. Skip a target under 1 R, or say it is a poor trade. Say what would
+   change the view.
+5. **The weekly context.** Say whether the weekly read agrees with the daily
+   one. A daily long in a weekly downtrend is a counter-trend trade.
+6. **Analysts.** When `--analyst` was given, say where the analyst agrees or
+   disagrees with the engine.
+
+Always give the user the absolute paths of `chart.html`, and of `chart.png`
+when it was drawn.
 
 Both charts open on the last ~130 bars and the essential drawings only (the
 recent swings, the last BOS / CHoCH, the invalidation, the stop, the targets,
@@ -58,7 +102,9 @@ Never give a buy zone without the stop.
   side, and comes with its distance from the close in %. Cite the price and the
   distance. When there is none (no swing on the right side), say so.
 - **Targets.** Each target has its R multiple against the structural stop. A
-  target under 1 R is a poor trade, whatever the chart looks like.
+  target under 1 R is a poor trade, whatever the chart looks like. Targets are
+  at least half an ATR apart: a closer level merges into the nearer target, and
+  the ladder lists the merged kinds ("T1 (swing-high + resistance)").
 - **Reload zone (zone de rechargement).** The price band where two or more
   confluences overlap on the trend's side. The confluences are: the last HL
   ± 0.5 ATR, a former resistance now below price (polarity flip), the

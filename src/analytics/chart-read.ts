@@ -29,6 +29,7 @@ import {
   marketStructure,
   type StructureBreak,
   type StructureOptions,
+  spacedTargets,
   structureStops,
   type Target,
   type Trend,
@@ -71,8 +72,11 @@ export interface StructureRead {
   reload?: { side: "long" | "short"; low: number; high: number; score: number; confluences: string[] };
   supplyAbove?: { low: number; high: number; state: string; date: string };
   demandBelow?: { low: number; high: number; state: string; date: string };
-  /** The nearest targets (up to 3, none within 0.1 ATR of another) with their R multiple against the structural stop (2 ATR when there is none). */
-  targets: { kind: string; price: number; r: number }[];
+  /**
+   * The nearest targets (up to 3, at least half an ATR apart: a closer one merges into the nearer, its kind in `merged`)
+   * with their R multiple against the structural stop (2 ATR when there is none).
+   */
+  targets: { kind: string; price: number; r: number; merged?: string[] }[];
   sma200?: number;
   aboveSma200?: boolean;
   /** Fair value gaps formed in the chart window and not filled yet (untouched / partly filled). */
@@ -161,12 +165,8 @@ export function analyzeStructure(bars: readonly Bar[], opts: AnalyzeStructureOpt
   const bestReload = reloads[0];
   const lastSweep = liq?.sweeps[liq.sweeps.length - 1];
   const count = (dir: "bull" | "bear", state: string) => fvgs.filter((g) => g.direction === dir && g.state === state && inWindow(g.index)).length;
-  // the nearest targets, skipping one within 0.1 ATR of a target already kept (a resistance on a swing high)
-  const topTargets: Target[] = [];
-  for (const t of tgts) {
-    if (topTargets.length === 3) break;
-    if (!topTargets.some((k) => Math.abs(k.price - t.price) < 0.1 * a)) topTargets.push(t);
-  }
+  // the nearest targets, one within half an ATR of a target already kept merged into it (a resistance on a swing high)
+  const topTargets: Target[] = spacedTargets(tgts, a, { max: 3 });
   const brk = (x?: StructureBreak) => (x ? { direction: x.direction, date: x.date, level: x.level } : undefined);
   const zoneRead = (z?: (typeof sdz)[number]) => (z ? { low: z.low, high: z.high, state: z.state, date: z.baseDate } : undefined);
   const read: StructureRead = {
@@ -190,7 +190,7 @@ export function analyzeStructure(bars: readonly Bar[], opts: AnalyzeStructureOpt
     reload: bestReload && { side: bestReload.side, low: bestReload.low, high: bestReload.high, score: bestReload.score, confluences: bestReload.confluences },
     supplyAbove: zoneRead(supplyAbove),
     demandBelow: zoneRead(demandBelow),
-    targets: topTargets.map((t) => ({ kind: t.kind, price: t.price, r: t.r })),
+    targets: topTargets.map((t) => ({ kind: t.kind, price: t.price, r: t.r, ...(t.merged?.length ? { merged: t.merged } : {}) })),
     sma200,
     aboveSma200: sma200 === undefined ? undefined : close > sma200,
     fvg: {
@@ -232,6 +232,9 @@ export function analyzeStructure(bars: readonly Bar[], opts: AnalyzeStructureOpt
     live.filter((z) => z.side === "supply" && z.high > close),
     (z) => (z.low + z.high) / 2,
   ).slice(0, 2);
+  // the zones the read cites are always drawn, even when a straddling zone is nearer the close
+  if (demandBelow && !demands.includes(demandBelow)) demands.push(demandBelow);
+  if (supplyAbove && !supplies.includes(supplyAbove)) supplies.push(supplyAbove);
   for (const z of [...demands, ...supplies]) {
     zones.push({
       id: `${z.side}-${z.baseIndex}`,

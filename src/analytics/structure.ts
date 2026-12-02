@@ -517,6 +517,8 @@ export interface Target {
   /** Reward / risk: distance to the target over the distance to the stop. */
   r: number;
   reasons: string[];
+  /** The other kinds of the targets merged into this one (spacedTargets), each once. */
+  merged?: Target["kind"][];
 }
 
 /**
@@ -578,4 +580,29 @@ export function targets(bars: readonly Bar[], stop: number, opts: StructureOptio
     }
   }
   return out.sort((x, y) => (long ? x.price - y.price : y.price - x.price));
+}
+
+/** Targets closer than this many ATR to a kept one are one target: T1–T3 a few cents apart tell a trader nothing. */
+export const TARGET_MERGE_ATR = 0.5;
+
+/**
+ * The first `max` targets of a nearest-first list, spaced at least `minGapAtr`
+ * ATR apart: a target within that distance of one already kept merges into it
+ * (the nearer one stays, its reasons list what merged in). Targets past the
+ * last kept one and farther than the gap are dropped.
+ */
+export function spacedTargets(sorted: readonly Target[], atr: number, opts: { max?: number; minGapAtr?: number } = {}): Target[] {
+  const max = opts.max ?? 3;
+  const gap = (opts.minGapAtr ?? TARGET_MERGE_ATR) * atr;
+  const kept: Target[] = [];
+  for (const t of sorted) {
+    const into = kept.find((k) => Math.abs(k.price - t.price) < gap);
+    if (into) {
+      const merged = `merged within ${opts.minGapAtr ?? TARGET_MERGE_ATR} ATR: ${t.kind} ${fmt(t.price)}`;
+      into.reasons = [...into.reasons, merged];
+      if (t.kind !== into.kind && !into.merged?.includes(t.kind)) into.merged = [...(into.merged ?? []), t.kind];
+    } else if (kept.length < max) kept.push({ ...t, reasons: [...t.reasons] });
+    else break;
+  }
+  return kept;
 }

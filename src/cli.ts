@@ -116,7 +116,7 @@ USAGE
   ultrastock sectors [--market us|eu] [--out <dir>] [--json]
   ultrastock catalysts <symbol> [--days <1-90>] [--out <dir>] [--json]
   ultrastock technicals <symbol> [--interval 1d|1w|4h|1h|15m] [--indicators <name:k=v;…,…>] [--benchmark <symbol>] [--out <dir>] [--json]
-  ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>…]] [--out <dir>] [--json]
+  ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>…]] [--no-png] [--out <dir>] [--json]
   ultrastock valuation <symbol> [--erp <pct>] [--terminal <pct>] [--out <dir>] [--json]
   ultrastock filings <US symbol> [--forms 8-K,10-Q] [--days <n>] [--limit <n>] | filings --search <text> [--out <dir>] [--json]
   ultrastock insiders <symbol> [--limit <n>] [--out <dir>] [--json]
@@ -410,8 +410,11 @@ COMMANDS
             tops, the SMA 200 — on the chart's timeframe and the weekly
             (resampled from daily bars for stocks and indices). --analyst draws
             a video analyst's checked levels and compares them with the
-            engine's. Writes CHART.md, chart.html (interactive), chart.svg,
-            chart.json, overlays.json and bars.json.
+            engine's. Writes CHART.md (a price ladder, top to bottom, the close
+            among the levels, and the read in one glance), chart.html
+            (interactive), chart.svg, chart.png (the picture, drawn in a
+            headless Chrome, Brave, Chromium or Edge when one is installed;
+            --no-png skips it), chart.json, overlays.json and bars.json.
   valuation What the business earns and what the price assumes: Piotroski,
             Altman Z″ and Beneish scores with their components, quality (margins,
             ROIC, FCF after SBC, leverage, accruals), multiples, a bear/base/bull
@@ -845,6 +848,7 @@ export const BOOL_FLAGS = [
   "engine-search",
   "browser",
   "no-wayback",
+  "no-png",
   "pea",
   "acc",
   "dist",
@@ -1002,7 +1006,7 @@ const SPEC: CliSpec = {
       ...NET,
     ],
     technicals: ["interval", "indicators", "benchmark", "out", ...NET],
-    chart: ["interval", "lookback", "analyst", "out", ...NET],
+    chart: ["interval", "lookback", "analyst", "no-png", "out", ...NET],
     valuation: ["erp", "terminal", "out", ...NET],
     filings: ["forms", "days", "limit", "search", "out", ...NET],
     insiders: ["limit", "out", ...NET],

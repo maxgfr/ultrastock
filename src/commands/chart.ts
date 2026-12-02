@@ -6,11 +6,11 @@ import { resolve } from "node:path";
 import { analystLevelsRun, analystVideoRun } from "../analyze/analyst-video.js";
 import { CHART_INTERVALS, chartRun, parseLookback } from "../analyze/chart.js";
 import { runDirFor } from "../core/paths.js";
-import { argList, argOneOf, argValue, type CommandArgs, jsonLine, runId, UsageError } from "../engine.js";
+import { argBool, argList, argOneOf, argValue, type CommandArgs, jsonLine, runId, UsageError } from "../engine.js";
 import type { Interval } from "../providers/types.js";
 
 const CHART_USAGE =
-  "usage: ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|26w|6m|1y|2y>] [--analyst <run>[,<run>…]] [--out <run>] [--json]";
+  "usage: ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|26w|6m|1y|2y>] [--analyst <run>[,<run>…]] [--no-png] [--out <run>] [--json]";
 
 const slug = (s: string) => s.toUpperCase().replace(/[^A-Z0-9.-]/g, "_");
 
@@ -25,9 +25,10 @@ export async function chartCommand(args: CommandArgs, asJson: boolean): Promise<
     throw new UsageError("--lookback is a number of days (180), or 26w, 6m, 1y, 2y — between 5 days and 20 years");
   const dir = argValue(args, "out") ? resolve(argValue(args, "out")!) : runDirFor(undefined, `${slug(sym)}-chart-${runId()}`);
   const analysts = argList(args, "analyst").map((r) => resolve(r));
-  const r = await chartRun(sym, dir, { interval, lookbackDays, analysts });
-  if (asJson) process.stdout.write(jsonLine(r));
-  else process.stdout.write(`${readFileSync(r.files.md, "utf8")}\nrun: ${dir}\nchart: ${r.files.html}\n`);
+  const r = await chartRun(sym, dir, { interval, lookbackDays, analysts, png: !argBool(args, "no-png") });
+  // one line, compact: a harness reads it whole (the read, the ladder, the [E#] of every figure)
+  if (asJson) process.stdout.write(`${JSON.stringify(r)}\n`);
+  else process.stdout.write(`${readFileSync(r.files.md, "utf8")}\nrun: ${dir}\nchart: ${r.files.html}\n${r.files.png ? `picture: ${r.files.png}\n` : ""}`);
 }
 
 const ANALYST_VIDEO_USAGE = [
