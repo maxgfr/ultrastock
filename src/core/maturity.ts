@@ -26,6 +26,7 @@ export const MATURITY: Record<string, Maturity> = {
   sectors: "beta",
   catalysts: "beta",
   technicals: "stable",
+  chart: "beta",
   valuation: "beta",
   filings: "stable",
   insiders: "stable",

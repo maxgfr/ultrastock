@@ -280,8 +280,9 @@ export function yahooInstrument(symbol: string, meta: YahooMeta): Instrument {
   const sub = meta.currency ? SUBUNITS[meta.currency] : undefined;
   return {
     symbol: sym,
-    market: venue ? venue.market : meta.instrumentType === "CRYPTOCURRENCY" ? "crypto" : "us",
-    kind: KINDS[meta.instrumentType ?? ""] ?? "equity",
+    // An index (^GSPC) has no listing venue: "world", so the router keeps it on Yahoo.
+    market: venue ? venue.market : sym.startsWith("^") ? "world" : meta.instrumentType === "CRYPTOCURRENCY" ? "crypto" : "us",
+    kind: sym.startsWith("^") ? "index" : (KINDS[meta.instrumentType ?? ""] ?? "equity"),
     name: meta.longName ?? meta.shortName,
     mic: venue?.mic,
     currency: sub?.currency ?? meta.currency ?? venue?.currency ?? "USD",

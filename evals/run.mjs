@@ -13,6 +13,7 @@
 //   value-pt  a recorded crible screen through the value pipeline to VALUE.md
 //   events-br a book exposed to Brazil and the US: the run-off just past, the Fed ahead
 //   etf-propose-pea  `etf propose` for a PEA at risk 4: the convention, the picks, PROPOSAL.md
+//   chart-ndx `chart NDX`: the Nasdaq-100's structure read (trend, swings, invalidation, stop, zones), CHART.md
 //
 // offline  replays the fixture: `analyze` must produce the expected evidence,
 //          the case's `calc`s must register the expected ids, the good answer
@@ -38,7 +39,13 @@ if (suite !== "offline" && suite !== "network") {
 
 // Never read or write the user's own state while evaluating.
 const scratch = mkdtempSync(join(tmpdir(), "ultrastock-evals-"));
-const env = { ...process.env, ULTRASTOCK_HOME: join(scratch, "home"), ULTRASTOCK_CACHE_DIR: join(scratch, "cache"), ULTRASTOCK_CODE_CHANNELS: "none" };
+const env = {
+  ...process.env,
+  ULTRASTOCK_HOME: join(scratch, "home"),
+  ULTRASTOCK_CACHE_DIR: join(scratch, "cache"),
+  ULTRASTOCK_CODE_CHANNELS: "none",
+  ULTRASTOCK_NO_CHART_PNG: "1",
+};
 
 /** Run the bundle; returns exit status and parsed JSON stdout. `home` gives a case a state directory of its own. */
 function cli(args, home) {
@@ -125,6 +132,22 @@ for (const name of readdirSync(join(here, "cases")).sort()) {
       const sum = Object.values(e.json.targets).reduce((a, b) => a + b, 0);
       ok(sum === 100, `the targets sum to 100 % (got ${sum})`);
     }
+  } else if (spec.chart) {
+    // A chart case: `chart` reads the structure, registers it and draws it into the run.
+    if (suite !== "offline") continue;
+    const c = cli(["chart", ...spec.chart.args, "--out", run, ...source]);
+    ok(
+      c.status === 0,
+      `chart ${spec.chart.args.join(" ")} (${c.status === 0 ? `${c.json.evidence} evidence, trend ${c.json.trend}, as of ${c.json.asOf}` : c.stderr.trim()})`,
+    );
+    if (c.status !== 0) continue;
+    const ev = cli(["evidence", run]);
+    const keys = new Set((ev.json?.items ?? []).map((i) => i.key));
+    ok((ev.json?.items ?? []).length >= spec.expect.evidenceMin, `at least ${spec.expect.evidenceMin} evidence items (got ${(ev.json?.items ?? []).length})`);
+    const missing = spec.expect.keys.filter((k) => !keys.has(k));
+    ok(missing.length === 0, `evidence keys present (${missing.length ? `missing ${missing.join(", ")}` : spec.expect.keys.join(", ")})`);
+    const absent = (spec.expect.files ?? []).filter((f) => !existsSync(join(run, f)));
+    ok(absent.length === 0, `files written (${absent.length ? `missing ${absent.join(", ")}` : spec.expect.files.join(", ")})`);
   } else if (spec.research) {
     // A research case: the worklist, then the recorded pages compiled into document evidence.
     if (suite !== "offline") continue;

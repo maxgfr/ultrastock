@@ -1,6 +1,6 @@
 ---
 name: ultrastock
-description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), crypto, prediction markets — that analyses, screens, values and reads the market regime from public, keyless data (exchanges, regulators, filings), registers every figure as an evidence [E#], and checks that the answer states no number the evidence does not hold. Use only when the user explicitly asks for ultrastock or for an investment analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "is the market risk-on", "what is NVDA worth", "analyse cette action", "faut-il acheter", "trouve-moi des actions value éligibles PEA", "cherche des values", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "le marché est-il haussier", "fais-moi le brief du matin", "qu'est-ce que je dois surveiller aujourd'hui". Decision support, not a licensed adviser; places no order.
+description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), indices, crypto, prediction markets — that analyses, screens, values, reads the market regime, and reads and draws charts like a chartist (supports/resistances, higher lows, buy/sell and reload zones, stops, FVG) from public, keyless data; it registers every figure as an evidence [E#] and checks the answer states no number the evidence lacks. Use only when the user explicitly asks for ultrastock or for an investment or chart analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "trouve-moi des actions value éligibles PEA", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "fais-moi le brief du matin", "trace les supports et les zones de rechargement du Nasdaq", "où mettre mon stop sur le CAC", "draw the support and resistance on NVDA", "compare cette vidéo d'analyse au graphique". Decision support, not a licensed adviser; places no order.
 license: MIT
 metadata:
   version: 1.17.4
@@ -58,6 +58,8 @@ Pick one absolute `--out <dir>` per task and pass it to every command, so
 
 ## Routing
 
+Any question about levels, zones or stops on one instrument (supports, resistances, where to reload, where to put the stop) goes through `chart`, not a mental read of prices.
+
 | The user wants | Do | Read |
 |---|---|---|
 | to start the day ("brief du matin", "résume mes actions et le marché", "quoi surveiller aujourd'hui", "quand sont les prochains résultats de mes lignes") | `morning --out <dir>` → `MORNING.md`: To watch first, then the lines, the watchlist, headlines, the market; confirm the flagged results dates on the web (your search of `RESEARCH.<SYM>.todo.json`, `research --for <SYM> --web-results`, `morning --confirm`), dig into each HIGH flag, answer, `check --max-age 36h` | [morning](references/morning.md) |
@@ -91,6 +93,8 @@ Pick one absolute `--out <dir>` per task and pass it to every command, so
 | to keep a document (an article, a report) for the analysis | `knowledge import <file> --title …` | [journal-alerts](references/journal-alerts.md) |
 | to practise without money, and know when they are ready | `paper submit <ticket>|sweep|book|readiness` | [trading-paper](references/trading-paper.md) |
 | the full technical picture of one instrument | `technicals <symbol> --out <dir>` → `TECHNICALS.md` | [technicals-screening](references/technicals-screening.md) |
+| a chart read or drawn like a chartist ("trace / draw", supports / résistances, "creux ascendants", "zone de rechargement", BOS / CHoCH, where is the stop, buy and sell zones, FVG, liquidity) | `chart <symbol> [--interval 1d|1w] [--lookback 1y] --out <dir>` → LOOK at `<dir>/chart.png` (Read the image; MCP returns it) and read the price ladder and "Read in one glance" in `CHART.md` before answering; answer with the "How to interpret" steps of the reference, citing each level with its invalidation, and ALWAYS give the user the absolute paths of `<dir>/chart.html` (and `chart.png`) to open (or `/chart/<SYM>` on the URL `ultrastock serve` printed, if it runs) so they see the drawing; a video involved: `--analyst <run>` (next row) | [chart-structure](references/chart-structure.md) |
+| what a YouTube chartist says about an instrument, set against the chart ("que dit cette vidéo sur le Nasdaq") | `analyst <video url> --symbol <SYM> --out <run>` → read `ANALYST.md` and its frames → write `analyst-levels.json` → `analyst --out <run> --levels <file>` → `chart <SYM> --analyst <run> --out <dir>` | [news-and-external-text](references/news-and-external-text.md), [chart-structure](references/chart-structure.md) |
 | ideas: stocks or ETFs matching a style | `screen --list`, then `screen <preset> --market <m>` or `--engine builtin --universe CAC40` | [technicals-screening](references/technicals-screening.md) |
 | what a company is worth, its quality, its scores | `valuation <symbol> --out <dir>` → `VALUATION.md` | [valuation-quant](references/valuation-quant.md) |
 | volatility, risk, correlation, a pair | `stats <symbol> [<symbol> …]` | [valuation-quant](references/valuation-quant.md) |
@@ -130,7 +134,8 @@ Symbols: `MC.PA`, `ASML.AS`, `CW8.PA` or an EU ISIN (Euronext); `SAP.DE`,
 `SHEL.L`, `NESN.SW` (other European venues); `PETR4.SA`, `RY.TO`, `7203.T`,
 `0700.HK`, `005930.KS`, `600519.SS`, `2330.TW`, `RELIANCE.NS`, `BHP.AX`, `NPN.JO`
 (the rest of the world, Yahoo — [data-sources](references/data-sources.md) lists
-every suffix); `NVDA`, `QQQ` (US); `BTCUSDT`, `ETH-EUR` (Binance, then Kraken and
+every suffix); `NVDA`, `QQQ` (US); indices `NDX`, `SPX`, `DJI`, `RUT`, `VIX`,
+`GDAXI`, `CAC40` or a Yahoo `^` symbol (daily bars); `BTCUSDT`, `ETH-EUR` (Binance, then Kraken and
 Coinbase); an ISIN Euronext does not list, such as an assurance-vie's OPCVM
 (its daily NAV, FT).
 
@@ -158,6 +163,8 @@ ultrastock insiders <sym> · holdings <manager> · analyst|short|dividends <US s
 ultrastock people search "<name>" · people show "<name|source:id>" [--since] [--filings] [--limit] [--positions] · people research "<name|source:id>" [--search-with] --out <run> · people follow|unfollow|list|check
 ultrastock options <symbol> · crypto <view> [<target>] · predict kalshi|manifold|polymarket [<query>]
 ultrastock technicals <symbol> [--interval] [--indicators <name:k=v;…>] [--benchmark] · valuation <symbol> [--erp] [--terminal]
+ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>…]] [--no-png] [--out <dir>]
+ultrastock analyst <video url> --symbol <SYM> [--lang fr] [--frames low|med|high|none] --out <run> · analyst --out <run> --levels <analyst-levels.json>
 ultrastock screen <preset|query> [--engine tradingview|crible|builtin] [--market] [--universe] [--sort] [--limit] · screen --list · screen --engine crible --bootstrap (refresh a stale dataset)
 ultrastock etf compare <A,B,C> · etf overlap <A,B> · etf find "<index|theme>" [--pea] [--acc|--dist] [--ucits] [--currency EUR]
 ultrastock etf find [--asset equity|bond|commodity|money-market|multi-asset|real-estate] [--focus] [--exposure] [--sort aum|ter|perf] [--leveraged]
@@ -242,6 +249,7 @@ Exit codes: 0 done, 1 failed or refused (a source, a check), 2 bad invocation.
 - [onboarding-profile](references/onboarding-profile.md) — the profile, the suitability questionnaire, envelopes, jurisdiction rules.
 - [fundamentals-filings](references/fundamentals-filings.md) — statements point in time, filings, insiders, 13F, short interest, analysts.
 - [technicals-screening](references/technicals-screening.md) — the technical panel, how to read it, the three screening engines and their presets.
+- [chart-structure](references/chart-structure.md) — the chart read: swings, higher lows, BOS / CHoCH, invalidation, stops, reload / buy / sell zones, FVG, liquidity, PO3, premium / discount, the weekly context, analysts' levels from videos.
 - [valuation-quant](references/valuation-quant.md) — scores, quality, multiples, DCF and reverse DCF; return statistics, volatility, cointegration.
 - [market-regime](references/market-regime.md) — the regime signals and exposure coach, sector rotation, the catalyst timeline.
 - [portfolio-risk](references/portfolio-risk.md) — the ledger, statement imports, risk, stress, optimisation, rebalancing, location, income, goals.

@@ -17,4 +17,7 @@ export default defineConfig({
   splitting: false,
   sourcemap: false,
   banner: { js: "#!/usr/bin/env node" },
+  // Vendored browser assets (src/vendor/lightweight-charts/*.txt) are inlined
+  // as strings: the interactive chart page embeds them, the CLI never runs them.
+  loader: { ".txt": "text" },
 });

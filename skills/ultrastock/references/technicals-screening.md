@@ -24,10 +24,19 @@ One run gives the whole technical picture, each reading an `[E#]`, and writes
 - **Bullish score**: points with a reason each. Quote the reasons, never the
   score alone.
 
+- **Chart structure**: the trend from the swings (up, down or range), the
+  higher lows in a row, the last higher low, the invalidation level, the
+  structural stop and its distance, the best reload zone and the nearest
+  supply zone above, keyed `<SYM>.chart.<field>`. They are drawn in
+  `chart.json`, so `report` shows the chart. `chart <symbol>` gives the whole
+  read: see [chart-structure](chart-structure.md).
+
 `--indicators "rsi:period=7,keltner:period=20;mult=1.5"` adds any of the 107
-registry indicators by name. `--interval 1w` reads weekly bars, and `4h`/`1h`
-work for crypto. No indicator looks at a bar after the one it is computed on
-(tested).
+registry indicators by name. `--interval 1w` reads weekly bars: a crypto venue
+serves them, while for a stock, an ETF or an index they are resampled from the
+daily bars, with the week still forming left out (the notes say so). `4h`, `1h`
+and `15m` work for crypto only. No indicator looks at a bar after the one it is
+computed on (tested).
 
 How to read it:
 - A trend call needs **two** confirmations: a moving-average order and ADX
@@ -38,7 +47,9 @@ How to read it:
   and the ATR.
 - Candlesticks alone are noise. Use one only at a level, with volume.
 - Always say what invalidates the read: a close below the stop level, or the
-  loss of the 50-day average. Cite the level.
+  loss of the 50-day average. Cite the level. The structure's invalidation
+  (`<SYM>.chart.invalidation`) is the close that would print a change of
+  character.
 
 ## `screen <preset|query>`
 

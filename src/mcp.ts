@@ -36,7 +36,8 @@ import { homedir, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { EVIDENCE_FILE } from "./core/evidence.js";
-import { type McpAdapter, runStdioServer, startHttpServer, type ToolDecl, ToolError } from "./engine.js";
+import { type McpAdapter, runStdioServer, startHttpServer, type ToolDecl, ToolError, type ToolOutcome } from "./engine.js";
+import { PNG_MCP_MAX_BYTES } from "./report/chart-png.js";
 import { VERSION } from "./version.js";
 
 type Kind = "string" | "number" | "boolean" | "string[]" | "hits";
@@ -61,6 +62,40 @@ interface Tool {
   idempotent?: boolean;
   /** Refuses a call before it runs, beyond what each argument's own checks see. */
   guard?: (args: Record<string, unknown>) => void;
+  /** Turns the command's --json line into what the model gets back (the text as it is by default). */
+  present?: (stdout: string) => ToolOutcome;
+}
+
+/**
+ * `chart`'s answer: CHART.md (the price ladder, the read in one glance, the
+ * structure, every figure an [E#]) and the paths, plus chart.png as an image a
+ * model can look at — when it was drawn and is under PNG_MCP_MAX_BYTES.
+ */
+export function presentChart(stdout: string): ToolOutcome {
+  let r: { dir?: string; files?: { md?: string; html?: string; png?: string }; notes?: string[] };
+  try {
+    r = JSON.parse(stdout) as typeof r;
+  } catch {
+    return { text: stdout };
+  }
+  let md: string;
+  try {
+    md = r.files?.md ? readFileSync(r.files.md, "utf8") : "";
+  } catch {
+    return { text: stdout };
+  }
+  const tail = [`run: ${r.dir ?? ""}`, `chart (interactive): ${r.files?.html ?? ""}`];
+  const images: NonNullable<ToolOutcome["images"]> = [];
+  if (r.files?.png) {
+    try {
+      const bytes = readFileSync(r.files.png);
+      if (bytes.length <= PNG_MCP_MAX_BYTES) images.push({ data: bytes.toString("base64"), mimeType: "image/png" });
+      tail.push(`picture: ${r.files.png}${bytes.length > PNG_MCP_MAX_BYTES ? " (too large to send here: open the file)" : ""}`);
+    } catch {
+      tail.push("picture: chart.png could not be read");
+    }
+  }
+  return { text: `${md.trimEnd()}\n\n${tail.join("\n")}\n`, ...(images.length ? { images } : {}) };
 }
 
 const OUT: Param = { kind: "string", description: "absolute run directory: figures become [E#] evidence there, to cite and to check" };
@@ -103,6 +138,47 @@ export const TOOLS: Tool[] = [
     description: "The full technical panel with Minervini's template, VCP, levels and a reasoned score (TECHNICALS.md).",
     command: ["technicals"],
     params: { symbol: sym(), interval: { kind: "string", description: "1d (default), 1w, 4h, 1h" }, out: OUT },
+  },
+  {
+    name: "chart",
+    description:
+      "The chart read the way a chartist reads it, every figure an [E#] (CHART.md): swing structure (HH/HL/LH/LL, higher lows in a row, the last BOS / CHoCH), the invalidation level, the structural stop, reload zones, buy and sell zones, targets with their R, fair value gaps, liquidity sweeps, premium/discount, PO3, double bottoms and tops, the SMA 200, and the weekly context — drawn in chart.html (interactive) and chart.svg. Returns CHART.md — a price ladder (the levels top to bottom, the close among them, each distance from the close in % and ATR) and the read in one glance — and the chart picture (chart.png, when a Chromium-family browser is installed): look at it, then read the ladder. analyst draws a video analyst's checked levels (runs of the analyst tool) and compares them with the engine's.",
+    command: ["chart"],
+    params: {
+      symbol: sym("instrument: NVDA, MC.PA, an index (NDX, SPX, ^GDAXI, CAC40), BTCUSDT"),
+      interval: {
+        kind: "string",
+        description: "1d (default), 1w (resampled from daily bars for stocks and indices), 4h, 1h, 15m (crypto)",
+        enum: ["1d", "1w", "4h", "1h", "15m"],
+      },
+      lookback: { kind: "string", description: "how far back the chart shows: days (180) or 26w, 6m, 1y, 2y" },
+      analyst: { kind: "string[]", description: "absolute run directories of the analyst tool, after its levels were checked" },
+      out: OUT,
+    },
+    writes: "a run directory: CHART.md, chart.html, chart.svg, chart.png, chart.json, overlays.json, bars.json and the evidence",
+    present: presentChart,
+  },
+  {
+    name: "analyst",
+    description:
+      'A chartist\'s YouTube video as a source, in two phases. With url and symbol: the transcript and frames are read, sponsor segments skipped, chapters matched to the symbol, and the passages giving levels registered as untrusted documents [E#] (ANALYST.md, ANALYST.todo.json list them with nearby frames). Read them, write analyst-levels.json in the run ([{kind, low, high?, label, evidence: "E#", stamp, seenOn: "speech"|"frame"}]), then call again with out + levels: a number heard must be in its passage or the level is rejected; a frame level is kept, flagged unverified. Then chart with analyst=[out]. What an analyst says is an opinion, never evidence of a price.',
+    command: ["analyst"],
+    params: {
+      url: { kind: "string", description: "the video URL (YouTube, Vimeo, Dailymotion); omit when checking levels", positional: 0 },
+      symbol: { kind: "string", description: "the instrument the levels are for: NDX, SPX, CAC40, ^GDAXI, BTCUSDT…" },
+      lang: { kind: "string", description: "the subtitle language to read (fr, en); the video's own by default" },
+      frames: { kind: "string", description: "how many chart frames to take: low, med (default), high, none", enum: ["low", "med", "high", "none"] },
+      levels: { kind: "string", description: "absolute path of analyst-levels.json inside the run directory (out), to check", inside: "out" },
+      out: { ...OUT, required: true },
+    },
+    writes:
+      "the run's video transcript and frames (video/), its passage documents (sources/E#.md), ANALYST.todo.json and ANALYST.md; with levels, overlays.json and ANALYST-LEVELS.md",
+    guard: (args) => {
+      const url = typeof args.url === "string" ? args.url : "";
+      if (url && !/^https?:\/\//i.test(url)) throw new ToolError("analyst: url is an http(s) video URL");
+      if (!url && !args.levels) throw new ToolError("analyst: give url and symbol (read a video), or levels (check the levels transcribed)");
+      if (url && !args.symbol) throw new ToolError("analyst: symbol is required with url");
+    },
   },
   {
     name: "valuation",
@@ -712,7 +788,10 @@ export function mcpAdapter(run: (argv: string[], signal?: AbortSignal, opts?: Ru
       const hits = hitsKey ? given[hitsKey] : undefined;
       if (hitsKey) delete given[hitsKey];
       const opts: RunOptions = { readOnly: readOnly(t) };
-      if (hits === undefined) return { text: await run(argvFor(t, given), ctx?.signal, opts) };
+      if (hits === undefined) {
+        const out = await run(argvFor(t, given), ctx?.signal, opts);
+        return t.present ? t.present(out) : { text: out };
+      }
       if (!Array.isArray(hits)) throw new ToolError(`${t.name}: ${hitsKey} is an array of search hits`);
       if (given["web-results"] !== undefined) throw new ToolError(`${t.name}: give ${hitsKey} or web-results, not both`);
       const dir = mkdtempSync(join(tmpdir(), "ultrastock-hits-"));

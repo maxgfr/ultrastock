@@ -1,0 +1,13 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api.nasdaq.com/api/quote/NDX/info?assetclass=index"
+ },
+ "response": {
+  "status": 200,
+  "body": "{\"data\":{\"symbol\":\"NDX\",\"companyName\":\"NASDAQ-100\",\"stockType\":\"\",\"exchange\":\"Index\",\"isNasdaqListed\":false,\"isNasdaq100\":false,\"isHeld\":false,\"primaryData\":{\"lastSalePrice\":\"27,523.77\",\"netChange\":\"+458.34\",\"percentageChange\":\"+1.69%\",\"deltaIndicator\":\"up\",\"lastTradeTimestamp\":\"Dec 1, 2026\",\"isRealTime\":false,\"bidPrice\":\"\",\"askPrice\":\"\",\"bidSize\":\"\",\"askSize\":\"\",\"volume\":\"\",\"currency\":null},\"secondaryData\":null,\"marketStatus\":\"Pre-Market\",\"assetClass\":\"INDEX\",\"keyStats\":{\"previousclose\":{\"label\":\"Previous Close:\",\"value\":\"27,065.43\"},\"dayrange\":{\"label\":\"Day Range:\",\"value\":\"27,103.39 - 27,570.93\"}},\"notifications\":null,\"gtEnabled\":false},\"message\":null,\"status\":{\"rCode\":200,\"bCodeMessage\":null,\"developerMessage\":null}}",
+  "url": "https://api.nasdaq.com/api/quote/NDX/info?assetclass=index",
+  "fetchedAt": "2026-12-02T09:21:41.885Z",
+  "ok": true
+ }
+}

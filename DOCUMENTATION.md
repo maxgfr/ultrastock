@@ -315,6 +315,7 @@ other pair is refused before the file is read.
 | `/journal` | decisions, settlements, hit rates, theses (overdue flagged), lessons | the journal |
 | `/watch` | the watchlist and the alert rules (listed, not evaluated) | `state/` |
 | `/tickets` | the tickets and the latest lines of the order audit trail | `tickets/`, `audit/` |
+| `/chart/<SYM>` | the interactive chart (lightweight-charts, inlined) of the engine's structure read: swings, BOS / CHoCH, zones, stop, targets, FVG, liquidity; `?interval=1d\|1w`, `?lookback=1y`. Drawings only, no evidence: `ultrastock chart <SYM>` writes the cited run | the symbol's daily history, read live like the book's quotes |
 
 Every page takes `?book=real|paper` and states when it was computed and,
 next to each input, its source and delay.
@@ -350,6 +351,11 @@ Security, since the page is a person's finances:
   img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
   `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
   `Cache-Control: no-store`;
+- `/chart/<SYM>` is the one page that runs a script. Its answer alone adds
+  `script-src 'nonce-<random>'`, a nonce drawn for that response, and every
+  `<script>` of the page carries it. The library and the app are inlined, so
+  nothing loads from elsewhere. The symbol must be letters, digits and
+  `^ . _ - = !` (24 at most), else the route is a 404;
 - every value is HTML-escaped; `book` and the ledger filters must be values
   the dashboard knows (400 otherwise), and no part of a request becomes a
   path; an error shows its message, never a stack.

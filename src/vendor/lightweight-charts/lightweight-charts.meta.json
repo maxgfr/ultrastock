@@ -1,0 +1,19 @@
+{
+  "package": "lightweight-charts",
+  "version": "5.3.0",
+  "license": "Apache-2.0",
+  "source": "https://registry.npmjs.org/lightweight-charts/-/lightweight-charts-5.3.0.tgz",
+  "integrity": "sha512-w16fu2/FteUkIJdgc9G2tOCKs1fwFSqnqF8+kMgHGv0uGIfcfpEJhziSaQbML1yrkbeg4nQXV3msjmhBzhLNhw==",
+  "files": {
+    "lightweight-charts.standalone.production.js.txt": {
+      "from": "package/dist/lightweight-charts.standalone.production.js",
+      "sha256": "338a625ece52c5b85fb026e222dad5d0f365f745060afbfae96bda91636142e9"
+    },
+    "LICENSE": {
+      "from": "package/LICENSE",
+      "sha256": "70c9d5382506dd184465425c08a99ad9bd6d9ac1313c252968ba0b585e5ef823"
+    }
+  },
+  "notice": "The npm package ships no NOTICE file: the Apache-2.0 LICENSE sits next to the build, the page credits the library in its footer and keeps TradingView's attribution logo.",
+  "syncedAt": "2026-12-01"
+}

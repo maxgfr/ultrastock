@@ -9,16 +9,25 @@
 //     the clean URL (so it leaves the address bar), or sent as
 //     `Authorization: Bearer`; compared in constant time;
 //   - GET and HEAD only, no CORS header, a CSP that allows no script and no
-//     external asset, no-store, no referrer;
+//     external asset, no-store, no referrer — except /chart/<SYM>, the one
+//     page that runs script: the interactive chart, inlined (no external
+//     asset either), allowed by a nonce drawn for that response alone;
 //   - an error shows its message, never a stack, and never the absolute path of
 //     the home or cache directory.
 //
-// Nothing a route runs writes to ULTRASTOCK_HOME (see views.ts for how).
+// Nothing a route runs writes to ULTRASTOCK_HOME (see views.ts for how). The
+// chart reads the symbol's history the way the portfolio page reads quotes
+// (the network, shared for five minutes) and draws the engine's structure
+// read, with no evidence: `ultrastock chart <SYM>` writes the cited run.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
 import { clockNow } from "../core/net.js";
+import { buildChart, CHART_INTERVALS, parseLookback } from "../analyze/chart.js";
+import type { ChartData } from "../analytics/overlays.js";
 import { readLedgerWithoutWriting } from "../portfolio/ledger.js";
+import type { Interval } from "../providers/types.js";
+import { chartHtml } from "../report/chart-html.js";
 import { argInt, argValue, type CommandArgs, EXIT_OK, jsonLine, UsageError } from "../engine.js";
 import {
   analysisPage,
@@ -58,8 +67,9 @@ export const DEFAULT_SERVE_PORT = 8766;
 const cookieName = (port: number) => `ultrastock_serve_${port}`;
 
 /** Sent with every answer, whatever its status. */
+const CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const SECURITY_HEADERS: Record<string, string> = {
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  "content-security-policy": CSP,
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
   "cache-control": "no-store",
@@ -114,6 +124,20 @@ function routeOf(pathname: string): Route | undefined {
         : undefined;
   if (!page) return undefined;
   return { page, api };
+}
+
+/** `/chart/<SYM>` and `/api/chart/<SYM>`: a symbol of letters, digits and ^ . _ - = ! only — it never names a file. */
+export function chartRouteOf(pathname: string): { api: boolean; symbol: string } | undefined {
+  const m = /^\/(api\/)?chart\/([^/]{1,60})$/.exec(pathname);
+  if (!m) return undefined;
+  let symbol: string;
+  try {
+    symbol = decodeURIComponent(m[2]!);
+  } catch {
+    return undefined;
+  }
+  if (!/^[A-Za-z0-9^._=!-]{1,24}$/.test(symbol)) return undefined;
+  return { api: !!m[1], symbol: symbol.toUpperCase() };
 }
 
 const pageLabel = (page: PageId) =>
@@ -192,6 +216,7 @@ export async function startDashboard(opts: DashboardOptions = {}): Promise<Dashb
       return text(400, "Bad request: the request target is not a valid URL.");
     }
     const route = routeOf(url.pathname);
+    const chartRoute = chartRouteOf(url.pathname);
     const queryToken = url.searchParams.get("token");
     if (queryToken !== null) {
       if (!tokenMatches(queryToken, want)) return text(401, "Unauthorized: open the URL `ultrastock serve` printed.");
@@ -199,12 +224,12 @@ export async function startDashboard(opts: DashboardOptions = {}): Promise<Dashb
       const search = url.searchParams.toString();
       // A redirect target is a known route's path (routeOf matched it exactly) or the root — never `//elsewhere`.
       return text(303, "See other", {
-        location: `${route ? url.pathname : "/"}${search ? `?${search}` : ""}`,
+        location: `${route || chartRoute ? url.pathname : "/"}${search ? `?${search}` : ""}`,
         "set-cookie": `${cookie}=${token}; HttpOnly; SameSite=Strict; Path=/`,
       });
     }
     if (!tokenMatches(cookieToken(req.headers.cookie, cookie), want) && !tokenMatches(bearerToken(req.headers.authorization), want))
-      return route?.api
+      return route?.api || chartRoute?.api
         ? {
             status: 401,
             type: "json",
@@ -212,6 +237,7 @@ export async function startDashboard(opts: DashboardOptions = {}): Promise<Dashb
             headers: { "www-authenticate": 'Bearer realm="ultrastock"' },
           }
         : text(401, "Unauthorized: open the URL `ultrastock serve` printed (it carries the token once).", { "www-authenticate": 'Bearer realm="ultrastock"' });
+    if (chartRoute) return chartAnswer(chartRoute, url);
     if (!route) return text(404, "Not found.");
 
     const now = clockNow();
@@ -255,6 +281,48 @@ export async function startDashboard(opts: DashboardOptions = {}): Promise<Dashb
       return { status: 200, type: "html", body };
     } catch (e) {
       return failed(e instanceof BadRequest ? 400 : 500, withoutLocalPaths(e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  /** The chart of a symbol: the engine's structure read on its history, drawn by the interactive page (or as JSON). */
+  async function chartAnswer(r: { api: boolean; symbol: string }, url: URL): Promise<Answer> {
+    const now = clockNow();
+    const failed = (status: number, message: string): Answer =>
+      r.api
+        ? { status, type: "json", body: jsonLine({ error: message }) }
+        : {
+            status,
+            type: "html",
+            body: layout({ title: `Chart ${r.symbol}`, page: undefined, book: defaultBook, asOf: now.toISOString(), body: errorBody(message) }),
+          };
+    const interval = (url.searchParams.get("interval") || "1d") as Interval;
+    if (!CHART_INTERVALS.includes(interval)) return failed(400, `interval is one of ${CHART_INTERVALS.join(", ")}`);
+    const lb = url.searchParams.get("lookback") || undefined;
+    const lookbackDays = lb === undefined ? undefined : parseLookback(lb);
+    if (lb !== undefined && lookbackDays === undefined) return failed(400, "lookback is a number of days, or 26w, 6m, 1y, 2y");
+    try {
+      const b = await shared(JSON.stringify(["chart", r.symbol, interval, lookbackDays]), () => buildChart(r.symbol, { interval, lookbackDays, now }));
+      const data: ChartData = {
+        symbol: b.symbol,
+        name: b.instrument.name,
+        currency: b.instrument.currency,
+        timeframe: b.main.timeframe,
+        bars: b.window,
+        htf: b.htf,
+        layers: [b.main.overlays],
+      };
+      if (r.api)
+        return { status: 200, type: "json", body: jsonLine({ symbol: b.symbol, read: b.main.read, context: b.context?.read, notes: b.notes, chart: data }) };
+      // The one page with script: its own nonce, for this response only.
+      const nonce = randomBytes(18).toString("base64");
+      return {
+        status: 200,
+        type: "html",
+        body: chartHtml(data, { nonce }),
+        headers: { "content-security-policy": CSP.replace("default-src 'none';", `default-src 'none'; script-src 'nonce-${nonce}';`) },
+      };
+    } catch (e) {
+      return failed(e instanceof BadRequest ? 400 : 502, withoutLocalPaths(e instanceof Error ? e.message : String(e)));
     }
   }
 

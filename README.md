@@ -61,7 +61,7 @@ answer prove it:
 
 | Area | Commands | Sources (keyless) |
 |---|---|---|
-| Prices | `quote`, `history`, `analyze` (`--depth full`: peers, statistics, extra valuations, the web-research worklist), `technicals` (107 indicators, patterns, Minervini, VCP) | Euronext (official, end of day), Nasdaq, Yahoo for other EU venues, Binance → Kraken → Coinbase |
+| Prices | `quote`, `history`, `analyze` (`--depth full`: peers, statistics, extra valuations, the web-research worklist), `technicals` (107 indicators, patterns, Minervini, VCP), `chart` (the chartist's read: swings, higher lows, BOS / CHoCH, invalidation, structural stop, reload, buy and sell zones, FVG, liquidity, PO3; drawn as an interactive chart; a YouTube analyst's levels checked and compared) | Euronext (official, end of day), Nasdaq, Yahoo for other EU venues and indices, Binance → Kraken → Coinbase |
 | Companies | `fundamentals` (point in time), `valuation` (Piotroski, Altman, Beneish, DCF, reverse DCF), `filings`, `insiders`, `holdings`, `analyst`, `short`, `dividends`, `congress` | SEC EDGAR, ESEF filings (filings.xbrl.org), crible, AMF, FINRA, House Clerk |
 | Ideas | `screen` (TradingView presets per market, builtin technical screens per index, crible DSL), `value` (quality-value, deep value, dividend, GARP, magic formula; anti value-trap gates, sector percentiles), `universe` | TradingView scanner, crible, Wikipedia |
 | ETFs | `etf compare/overlap/find`, `analyze <ETF>` → ETF.md (TER, replication, PEA, domicile and PRIIPs twins, holdings, tracking) | TradingView, Amundi, iShares, SEC N-PORT, crible |
@@ -74,7 +74,7 @@ answer prove it:
 | Portfolio | `portfolio show/perf/import/risk/stress/optimize/rebalance/location/lookthrough/income/goals` | The user's ledger, with statements imported from IBKR, Binance, Kraken, Coinbase or any CSV |
 | Trading | `plan`, `ticket`, `paper`, `broker` | The risk gate; paper fills on live books; Binance, Kraken, Coinbase, IBKR and Kalshi behind every guard |
 | Learning | `decide`, `journal`, `watch`, `knowledge`, `report` | The user's own journal |
-| Dashboard | `serve` — a local, read-only web page of the book (positions, cash, P&L, XIRR, breaker, value over time), its risk, stress, income, location and look-through figures, the ledger, the journal, the watchlist, the tickets; `/api/…` as JSON | The user's own state; the same quote and rate sources as `portfolio` |
+| Dashboard | `serve` — a local, read-only web page of the book (positions, cash, P&L, XIRR, breaker, value over time), its risk, stress, income, location and look-through figures, the ledger, the journal, the watchlist, the tickets, the interactive chart of any symbol (`/chart/<SYM>`); `/api/…` as JSON | The user's own state; the same quote and rate sources as `portfolio` |
 | Research | `backtest` (walk-forward, CPCV, deflated Sharpe, PBO, Monte Carlo, review), `strategy`, `stats` | The same price sources |
 | Tax | `tax rules template/set/show`, `tax verify`, `tax report/lots/harvest/export` | No tax law built in: the agent researches each year's rules on official sources and stores them with their sources; FR and US engines, a neutral facts report for any other country |
 
@@ -166,7 +166,8 @@ prints the URL to open, token included (`--port 0` picks a free port,
 `--book paper` the default book). It shows the book marked to market, the
 portfolio analyses, the ledger, the journal, the watchlist and alert rules,
 the tickets and the audit trail, in light or dark mode — plain HTML, no
-script. Nothing it serves writes to your state: no equity snapshot, no run
+script — and `/chart/<SYM>`, the interactive chart, the one page that runs a
+script (inlined, allowed by a nonce for that answer only). Nothing it serves writes to your state: no equity snapshot, no run
 directory, no alert evaluated, no decision settled. It binds 127.0.0.1 only
 and every page needs the token. Ctrl-C stops it. See
 [DOCUMENTATION.md](DOCUMENTATION.md#local-dashboard).

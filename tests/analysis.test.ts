@@ -5,7 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { fillGaps, growthOf, periodsFromCrible, periodsFromFilingEvidence } from "../src/analytics/statements.js";
 import { bullishScore, defaultBenchmark, parseIndicatorSpec, technicalsRun } from "../src/analyze/technicals.js";
 import { computeValuation } from "../src/analyze/valuation.js";
+import type { ChartData } from "../src/analytics/overlays.js";
 import { EvidenceStore } from "../src/core/evidence.js";
+import { renderReport } from "../src/report/html.js";
 import { setNetMode } from "../src/core/net.js";
 import { FIXTURES } from "./helpers/fixtures.js";
 import { fromCloses, ramp } from "./helpers/series.js";
@@ -38,6 +40,34 @@ describe("technicals", () => {
     for (const k of ["MC.PA.ta.rsi.14.value", "MC.PA.ta.adx.14.adx", "MC.PA.ta.trendTemplate.passed", "MC.PA.ta.bullishScore"]) expect(keys).toContain(k);
     expect(r.notes.join(" ")).toMatch(/benchmark/);
     expect(readFileSync(join(dir, "TECHNICALS.md"), "utf8")).toMatch(/\[E1\]/);
+  });
+  it("adds the chart structure's key points and draws them in chart.json, each drawing citing its [E#]", async () => {
+    setNetMode({ kind: "fixture", dir: join(FIXTURES, "mc-pa") });
+    const dir = mkdtempSync(join(tmpdir(), "us-ta-structure-"));
+    await technicalsRun("MC.PA", dir);
+    const store = EvidenceStore.load(dir)!;
+    const keys = store.items.map((i) => i.key);
+    for (const k of ["MC.PA.chart.trend", "MC.PA.chart.higherLowsInRow"]) expect(keys).toContain(k);
+    expect(["up", "down", "range"]).toContain(store.byKey("MC.PA.chart.trend")!.value);
+    // only the few points technicals keeps: never the whole read
+    expect(
+      keys
+        .filter((k) => k.startsWith("MC.PA.chart."))
+        .every((k) => /\.(trend|higherLowsInRow|lastHigherLow|invalidation|stop|stopDistancePct|reload\.(low|high|score)|supplyAbove\.(low|high))$/.test(k)),
+    ).toBe(true);
+    const chart = JSON.parse(readFileSync(join(dir, "chart.json"), "utf8")) as ChartData;
+    expect(chart.symbol).toBe("MC.PA");
+    expect(chart.bars.length).toBeGreaterThan(200);
+    expect(chart.htf["1w"]!.length).toBeGreaterThan(0);
+    expect(chart.layers[0]!.source).toBe("engine");
+    const bars = JSON.parse(readFileSync(join(dir, "bars.json"), "utf8")) as unknown[];
+    expect(bars.length).toBe(chart.bars.length);
+    // the drawn stop, when there is one, cites the registered stop
+    const stop = store.byKey("MC.PA.chart.stop");
+    const line = chart.layers[0]!.lines.find((l) => l.id === "stop-structural");
+    if (stop && line) expect(line.evidence).toBe(stop.id);
+    // and `report` now draws the structure chart
+    expect(renderReport(dir, "# MC.PA\n\nTrend [E1].\n")).toMatch(/class="uc-chart"/);
   });
 });
 
