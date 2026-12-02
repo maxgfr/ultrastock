@@ -9,7 +9,8 @@ import { contentHash } from "../src/engine.js";
 import { binanceHistory, looksLikeCryptoPair, parseKlines, resolveBinance } from "../src/providers/binance.js";
 import { parseEuronextHistory } from "../src/providers/euronext.js";
 import { monthDayYear, parseNasdaqHistory } from "../src/providers/nasdaq.js";
-import { classifySymbol, getHistory, getQuote, resolveSymbol } from "../src/providers/router.js";
+import { classifySymbol, getHistory, getQuote, INDEX_ALIASES, indexAlias, resolveSymbol } from "../src/providers/router.js";
+import { withFixture } from "./helpers/fixtures.js";
 
 const FIX = join(import.meta.dirname, "..", "assets", "fixtures");
 afterEach(() => setNetMode({ kind: "live" }));
@@ -56,6 +57,19 @@ describe("routing", () => {
     expect(classifySymbol("US0378331005")).toHaveProperty("unsupported");
     expect(classifySymbol("SAP.DE")).toBe("europe");
     expect(classifySymbol("XYZ.ZZ")).toHaveProperty("unsupported");
+  });
+  it("sends index symbols and their aliases to Yahoo, and leaves DAX (a US ETF) and NDX (Nasdaq) alone", () => {
+    expect(classifySymbol("^GSPC")).toBe("world");
+    expect(classifySymbol("^gdaxi")).toBe("world");
+    for (const a of ["SPX", "SP500", "DJI", "DJIA", "RUT", "VIX", "GDAXI", "DAX40", "FCHI"]) expect(classifySymbol(a)).toBe("world");
+    expect(indexAlias("spx")).toBe("^GSPC");
+    expect(indexAlias("DAX40")).toBe("^GDAXI");
+    expect(indexAlias("CAC40")).toBe("FR0003500008");
+    expect(classifySymbol("CAC")).toBe("euronext");
+    expect(classifySymbol("DAX")).toBe("us");
+    expect(classifySymbol("NDX")).toBe("us");
+    expect(INDEX_ALIASES.DAX).toBeUndefined();
+    expect(INDEX_ALIASES.NDX).toBeUndefined();
   });
   it("gives a quote no change when there is no positive reference price to divide by", () => {
     expect(changeAgainst(110, 100)).toEqual({ previousClose: 100, change: 10, changePct: 10 });
@@ -116,6 +130,19 @@ describe("fixtures", () => {
     const s = await binanceHistory(resolveBinance("BTCUSDT").instrument, "1h", new Date(from), new Date(to), [], 1);
     expect(s.bars).toHaveLength(1000);
     expect(s.notes.join(" ")).toMatch(/more than 1000 1h bars: the series stops at 2026-02-11T15:00:00.000Z, short of 2026-04-01/);
+  });
+  it("replays an index alias: SPX is the S&P 500 (^GSPC) on Yahoo, daily bars, said so", async () => {
+    await withFixture("index-spx", async () => {
+      const r = await resolveSymbol("spx");
+      expect(r.instrument).toMatchObject({ symbol: "^GSPC", market: "world", kind: "index", currency: "USD" });
+      expect(r.notes[0]).toBe("SPX read as ^GSPC (S&P 500)");
+      const now = clockNow();
+      const s = await getHistory(r, { from: new Date(now.getTime() - 365 * 86400_000), to: now });
+      expect(s.bars.length).toBeGreaterThan(200);
+      expect(s.provenance).toMatchObject({ source: "yahoo", official: false });
+      expect(s.notes[0]).toBe("SPX read as ^GSPC (S&P 500)");
+      await expect(getHistory(r, { from: new Date(now.getTime() - 30 * 86400_000), to: now, interval: "1h" })).rejects.toThrow(/only daily bars/);
+    });
   });
   it("throws on a request the fixture never recorded, instead of going live", async () => {
     setNetMode({ kind: "fixture", dir: join(FIX, "mc-pa") });

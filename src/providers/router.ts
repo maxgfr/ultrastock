@@ -6,6 +6,7 @@
 //   SAP.DE, SHEL.L, NESN.SW, …      → Yahoo (unofficial; other European venues)
 //   PETR4.SA, 7203.T, 0700.HK, BHP.AX, NPN.JO, … → Yahoo (unofficial; the rest of the world)
 //   NVDA, QQQ, BRK.B, NVDA.US       → Nasdaq API (unofficial, US)          → Yahoo
+//   ^GSPC, ^DJI, ^GDAXI, SPX, VIX…  → Yahoo (unofficial; an index, daily history) — see INDEX_ALIASES
 //   BTCUSDT, ETH-EUR, SOL/USDC      → Binance spot (official, real time)   → Kraken → Coinbase
 //   BTC-USD                         → Binance prices it against USDT (said); Kraken and Coinbase, which
 //                                     have a dollar book, are asked for BTC-USD when they stand in
@@ -41,8 +42,36 @@ type CryptoVenue = "binance" | "kraken" | "coinbase";
 
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
 
-export function classifySymbol(raw: string): "euronext" | "europe" | "world" | "crypto" | "us" | { unsupported: string } {
+/**
+ * Index names people type, mapped to a symbol a provider prices. `^…` are Yahoo
+ * index symbols; the CAC 40 is Euronext's own index, read by its ISIN. NDX is
+ * absent on purpose: Nasdaq answers it. "DAX" is absent on purpose too: it is a
+ * US-listed ETF (Global X DAX Germany), not the index (^GDAXI).
+ */
+export const INDEX_ALIASES: Readonly<Record<string, { symbol: string; name: string }>> = {
+  SPX: { symbol: "^GSPC", name: "S&P 500" },
+  SP500: { symbol: "^GSPC", name: "S&P 500" },
+  DJI: { symbol: "^DJI", name: "Dow Jones Industrial Average" },
+  DJIA: { symbol: "^DJI", name: "Dow Jones Industrial Average" },
+  RUT: { symbol: "^RUT", name: "Russell 2000" },
+  VIX: { symbol: "^VIX", name: "CBOE Volatility Index" },
+  GDAXI: { symbol: "^GDAXI", name: "DAX 40" },
+  DAX40: { symbol: "^GDAXI", name: "DAX 40" },
+  FCHI: { symbol: "^FCHI", name: "CAC 40 (Yahoo)" },
+  CAC40: { symbol: "FR0003500008", name: "CAC 40 (Euronext)" },
+  CAC: { symbol: "FR0003500008", name: "CAC 40 (Euronext)" },
+};
+
+/** The symbol an index alias stands for (SPX → ^GSPC), or the symbol itself, upper-cased. */
+export function indexAlias(raw: string): string {
   const s = raw.trim().toUpperCase();
+  return INDEX_ALIASES[s]?.symbol ?? s;
+}
+
+export function classifySymbol(raw: string): "euronext" | "europe" | "world" | "crypto" | "us" | { unsupported: string } {
+  const s = indexAlias(raw);
+  // A Yahoo index symbol (^GSPC, ^GDAXI): no listing venue, Yahoo is the only keyless source.
+  if (/^\^[A-Z0-9.]{1,12}$/.test(s)) return "world";
   if (ISIN.test(s)) return s.startsWith("US") ? { unsupported: `${s} is a US ISIN — use the ticker (\`resolve\` finds it)` } : "euronext";
   const suffix = /\.([A-Z]{1,3})$/.exec(s)?.[1];
   if (suffix && suffix in SUFFIX_MICS) return "euronext";
@@ -58,7 +87,13 @@ export function classifySymbol(raw: string): "euronext" | "europe" | "world" | "
 }
 
 export async function resolveSymbol(raw: string): Promise<Resolved> {
-  const s = raw.trim().toUpperCase();
+  const typed = raw.trim().toUpperCase();
+  const alias = INDEX_ALIASES[typed];
+  if (alias) {
+    const r = await resolveSymbol(alias.symbol);
+    return { ...r, notes: [`${typed} read as ${alias.symbol} (${alias.name})`, ...r.notes] };
+  }
+  const s = typed;
   const kind = classifySymbol(s);
   if (typeof kind === "object") throw new ProviderError("router", kind.unsupported);
   if (kind === "euronext") {

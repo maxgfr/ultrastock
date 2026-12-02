@@ -16,6 +16,7 @@ listing", a jurisdiction block) is reported, never routed around.
 | `PETR4.SA`, `WALMEX.MX`, `RY.TO`, `TOI.V`, `GGAL.BA`, `SQM-B.SN`, `ECOPETROL.CL` (Americas); `7203.T`, `0700.HK`, `005930.KS`, `247540.KQ`, `600519.SS`, `000858.SZ`, `2330.TW`, `6488.TWO`, `D05.SI`, `1155.KL`, `BBCA.JK`, `PTT.BK`, `RELIANCE.NS`, `TCS.BO` (Asia); `BHP.AX`, `FPH.NZ` (Oceania); `NPN.JO`, `TEVA.TA`, `THYAO.IS`, `2222.SR`, `QNBK.QA` (Middle East, Africa) | Yahoo | delayed (venue-dependent); ~2 years of daily bars | no |
 | `AAPL.NE` (Cboe Canada) | Yahoo | quote only: Yahoo keeps no daily history there — use the `.TO` or US line | no |
 | `NVDA`, `QQQ`, `BRK.B` | Nasdaq API → Yahoo | delayed / last sale; 10 years | no |
+| indices: `NDX` (Nasdaq API); `SPX`/`SP500` → `^GSPC`, `DJI`/`DJIA` → `^DJI`, `RUT` → `^RUT`, `VIX` → `^VIX`, `GDAXI`/`DAX40` → `^GDAXI`, `FCHI` → `^FCHI`, any `^` symbol (Yahoo); `CAC40`/`CAC` → the CAC 40 by its ISIN (Euronext). `DAX` alone is a US ETF | Yahoo, Nasdaq, Euronext | daily bars only; the alias is said in the notes | no (Euronext yes) |
 | `BTCUSDT`, `ETH-EUR`, `SOL/USDC` | Binance → Kraken → Coinbase | real time, closed bars | yes |
 | an ISIN Euronext does not list (`LU0161305163`, `FR0000989626`): a mutual fund (OPCVM, SICAV, FCP) of an assurance-vie or a bank | FT fund pages | one NAV a day, published the next day; several years of history | no |
 
