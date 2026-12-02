@@ -52,6 +52,47 @@ export function swingPivots(bars: readonly Bar[], left = 5, right = 5): SwingPiv
   return out.sort((a, b) => a.confirmedIndex - b.confirmedIndex || a.index - b.index);
 }
 
+export interface ZigzagOptions {
+  left?: number;
+  right?: number;
+  /** Drop swings smaller than minSwingAtr × ATR (at the pivot bar). Default 0 = keep every swing. */
+  minSwingAtr?: number;
+  atrPeriod?: number;
+  /** Only pivots from the last `lookback` bars (index ≥ at − lookback). Default: all. */
+  lookback?: number;
+  at?: number;
+}
+
+/**
+ * Alternating swing pivots as of bar `at`: the confirmed fractal pivots
+ * (confirmedIndex ≤ at) in bar order, consecutive pivots of the same type
+ * collapsed to their extreme (the higher high, the lower low), so the result
+ * alternates high, low, high… With minSwingAtr > 0, a pivot whose swing from
+ * the previous kept pivot is smaller than minSwingAtr × ATR at that pivot is
+ * dropped (during the ATR warm-up nothing is dropped).
+ */
+export function zigzag(bars: readonly Bar[], opts: ZigzagOptions = {}): SwingPivot[] {
+  const { left = 3, right = 3, minSwingAtr = 0, atrPeriod = 14, lookback } = opts;
+  const at = lastIndex(bars, opts.at);
+  if (at < 0) return [];
+  const known = bars.slice(0, at + 1);
+  const pivots = swingPivots(known, left, right)
+    .filter((p) => lookback === undefined || p.index >= at - lookback)
+    .sort((a, b) => a.index - b.index);
+  const a = minSwingAtr > 0 ? atr(known, atrPeriod) : [];
+  const alt: SwingPivot[] = [];
+  for (const p of pivots) {
+    const last = alt[alt.length - 1];
+    if (last && last.type === p.type) {
+      if ((p.type === "high" && p.price > last.price) || (p.type === "low" && p.price < last.price)) alt[alt.length - 1] = p;
+    } else if (!last || Math.abs(p.price - last.price) >= minSwingAtr * (a[p.index] ?? 0)) {
+      alt.push(p);
+    }
+    // else: too small a swing, skipped; the next pivot of last's type may still extend last
+  }
+  return alt;
+}
+
 // ---- support / resistance ------------------------------------------------------------
 
 export interface PriceLevel {
@@ -450,17 +491,8 @@ export function vcp(bars: readonly Bar[], opts: VcpOptions = {}): VcpResult | un
   const at = lastIndex(bars, opts.at);
   if (at < 0) return undefined;
   const known = bars.slice(0, at + 1);
-  const pivots = swingPivots(known, left, right)
-    .filter((p) => p.index >= at - lookback)
-    .sort((a, b) => a.index - b.index);
   // Alternate highs and lows, keeping the extreme of consecutive same-type pivots.
-  const alt: SwingPivot[] = [];
-  for (const p of pivots) {
-    const last = alt[alt.length - 1];
-    if (last && last.type === p.type) {
-      if ((p.type === "high" && p.price > last.price) || (p.type === "low" && p.price < last.price)) alt[alt.length - 1] = p;
-    } else alt.push(p);
-  }
+  const alt = zigzag(known, { left, right, lookback });
   const avgVol = (from: number, to: number) => {
     let s = 0;
     for (let i = from; i <= to; i++) s += known[i]!.volume ?? 0;
