@@ -432,16 +432,21 @@ export interface PremiumDiscount {
   equilibrium: number;
   /** 0 at the impulse's low, 1 at its high (outside [0, 1] beyond it). */
   position: number;
-  zone: "premium" | "discount" | "equilibrium";
+  /** "above" / "below": the price is beyond the impulse (position outside 0–1), neither premium nor discount. */
+  zone: "premium" | "discount" | "equilibrium" | "above" | "below";
 }
 
-/** Premium = above the 0.5 of the from → to range, discount = below, whatever the impulse's direction. */
+/**
+ * Premium = above the 0.5 of the from → to range, discount = below, whatever the
+ * impulse's direction; a price beyond the range is "above" / "below" the impulse.
+ */
 export function premiumDiscount(price: number, from: ChartPoint, to: ChartPoint): PremiumDiscount {
   const lo = Math.min(from.price, to.price);
   const hi = Math.max(from.price, to.price);
   const equilibrium = (lo + hi) / 2;
   const position = hi === lo ? 0.5 : (price - lo) / (hi - lo);
-  return { equilibrium, position, zone: price > equilibrium ? "premium" : price < equilibrium ? "discount" : "equilibrium" };
+  const zone = position > 1 ? "above" : position < 0 ? "below" : price > equilibrium ? "premium" : price < equilibrium ? "discount" : "equilibrium";
+  return { equilibrium, position, zone };
 }
 
 // ---- double bottom / top ------------------------------------------------------------------------
@@ -828,7 +833,11 @@ export interface ReloadZone {
 export interface ReloadOptions extends StructureOptions {
   /** Default: long in an up structure, short in a down one, none in a range. */
   side?: "long" | "short";
-  /** Retracement band of the last impulse. Default [0.5, 0.786]. */
+  /**
+   * Retracement band of the last impulse. Default [0.382, 0.786] on both
+   * sides: the calibration analyst reloads shorts "at the 38.2 %", so the band
+   * starts there rather than at the equilibrium.
+   */
   fibBand?: [number, number];
   minScore?: number;
 }
@@ -836,8 +845,8 @@ export interface ReloadOptions extends StructureOptions {
 /**
  * Zones de rechargement. Long side: the candidate intervals are (a) the last
  * higher low ± 0.5 ATR, (b) a broken resistance now below price (a cluster
- * holding a swing high, or the last BOS level, ± 0.25 ATR), (c) the 0.5–0.786
- * retracement of the last up impulse (its discount), (d) the EMA20 / SMA50
+ * holding a swing high, or the last BOS level, ± 0.25 ATR), (c) the 0.382–0.786
+ * retracement of the last up impulse (`fibBand`), (d) the EMA20 / SMA50
  * band (at least 0.5 ATR wide), (e) a fresh demand zone, (f) an unfilled or
  * partly filled bullish FVG in that discount. A zone is a price span covered
  * by ≥ minScore (2) distinct confluences — their intersection; the score is
@@ -845,7 +854,7 @@ export interface ReloadOptions extends StructureOptions {
  * nearest). Short side: the mirror, in the premium of the last down impulse.
  */
 export function reloadZones(bars: readonly Bar[], opts: ReloadOptions = {}): ReloadZone[] {
-  const { fibBand = [0.5, 0.786], minScore = 2 } = opts;
+  const { fibBand = [0.382, 0.786], minScore = 2 } = opts;
   const ms = marketStructure(bars, opts);
   if (!ms) return [];
   const side = opts.side ?? (ms.trend === "up" ? "long" : ms.trend === "down" ? "short" : undefined);

@@ -91,6 +91,8 @@ Pick one absolute `--out <dir>` per task and pass it to every command, so
 | to keep a document (an article, a report) for the analysis | `knowledge import <file> --title …` | [journal-alerts](references/journal-alerts.md) |
 | to practise without money, and know when they are ready | `paper submit <ticket>|sweep|book|readiness` | [trading-paper](references/trading-paper.md) |
 | the full technical picture of one instrument | `technicals <symbol> --out <dir>` → `TECHNICALS.md` | [technicals-screening](references/technicals-screening.md) |
+| a chart read like a chartist ("creux ascendants", "zone de rechargement", BOS / CHoCH, where is the stop, buy and sell zones, FVG, liquidity) | `chart <symbol> [--interval 1d|1w] [--lookback 1y] --out <dir>` → `CHART.md`, `chart.html`; cite each level with its invalidation | [chart-structure](references/chart-structure.md) |
+| what a YouTube chartist says about an instrument, set against the chart ("que dit cette vidéo sur le Nasdaq") | `analyst <video url> --symbol <SYM> --out <run>` → read `ANALYST.md` and its frames → write `analyst-levels.json` → `analyst --out <run> --levels <file>` → `chart <SYM> --analyst <run> --out <dir>` | [news-and-external-text](references/news-and-external-text.md), [chart-structure](references/chart-structure.md) |
 | ideas: stocks or ETFs matching a style | `screen --list`, then `screen <preset> --market <m>` or `--engine builtin --universe CAC40` | [technicals-screening](references/technicals-screening.md) |
 | what a company is worth, its quality, its scores | `valuation <symbol> --out <dir>` → `VALUATION.md` | [valuation-quant](references/valuation-quant.md) |
 | volatility, risk, correlation, a pair | `stats <symbol> [<symbol> …]` | [valuation-quant](references/valuation-quant.md) |
@@ -130,7 +132,8 @@ Symbols: `MC.PA`, `ASML.AS`, `CW8.PA` or an EU ISIN (Euronext); `SAP.DE`,
 `SHEL.L`, `NESN.SW` (other European venues); `PETR4.SA`, `RY.TO`, `7203.T`,
 `0700.HK`, `005930.KS`, `600519.SS`, `2330.TW`, `RELIANCE.NS`, `BHP.AX`, `NPN.JO`
 (the rest of the world, Yahoo — [data-sources](references/data-sources.md) lists
-every suffix); `NVDA`, `QQQ` (US); `BTCUSDT`, `ETH-EUR` (Binance, then Kraken and
+every suffix); `NVDA`, `QQQ` (US); indices `NDX`, `SPX`, `DJI`, `RUT`, `VIX`,
+`GDAXI`, `CAC40` or a Yahoo `^` symbol (daily bars); `BTCUSDT`, `ETH-EUR` (Binance, then Kraken and
 Coinbase); an ISIN Euronext does not list, such as an assurance-vie's OPCVM
 (its daily NAV, FT).
 
@@ -158,6 +161,8 @@ ultrastock insiders <sym> · holdings <manager> · analyst|short|dividends <US s
 ultrastock people search "<name>" · people show "<name|source:id>" [--since] [--filings] [--limit] [--positions] · people research "<name|source:id>" [--search-with] --out <run> · people follow|unfollow|list|check
 ultrastock options <symbol> · crypto <view> [<target>] · predict kalshi|manifold|polymarket [<query>]
 ultrastock technicals <symbol> [--interval] [--indicators <name:k=v;…>] [--benchmark] · valuation <symbol> [--erp] [--terminal]
+ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>…]] [--out <dir>]
+ultrastock analyst <video url> --symbol <SYM> [--lang fr] [--frames low|med|high|none] --out <run> · analyst --out <run> --levels <analyst-levels.json>
 ultrastock screen <preset|query> [--engine tradingview|crible|builtin] [--market] [--universe] [--sort] [--limit] · screen --list · screen --engine crible --bootstrap (refresh a stale dataset)
 ultrastock etf compare <A,B,C> · etf overlap <A,B> · etf find "<index|theme>" [--pea] [--acc|--dist] [--ucits] [--currency EUR]
 ultrastock etf find [--asset equity|bond|commodity|money-market|multi-asset|real-estate] [--focus] [--exposure] [--sort aum|ter|perf] [--leveraged]
@@ -242,6 +247,7 @@ Exit codes: 0 done, 1 failed or refused (a source, a check), 2 bad invocation.
 - [onboarding-profile](references/onboarding-profile.md) — the profile, the suitability questionnaire, envelopes, jurisdiction rules.
 - [fundamentals-filings](references/fundamentals-filings.md) — statements point in time, filings, insiders, 13F, short interest, analysts.
 - [technicals-screening](references/technicals-screening.md) — the technical panel, how to read it, the three screening engines and their presets.
+- [chart-structure](references/chart-structure.md) — the chart read: swings, higher lows, BOS / CHoCH, invalidation, stops, reload / buy / sell zones, FVG, liquidity, PO3, premium / discount, the weekly context, analysts' levels from videos.
 - [valuation-quant](references/valuation-quant.md) — scores, quality, multiples, DCF and reverse DCF; return statistics, volatility, cointegration.
 - [market-regime](references/market-regime.md) — the regime signals and exposure coach, sector rotation, the catalyst timeline.
 - [portfolio-risk](references/portfolio-risk.md) — the ledger, statement imports, risk, stress, optimisation, rebalancing, location, income, goals.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atr } from "../src/analytics/indicators.js";
-import { analyzeStructure, marketStructure, structureStops, targets, trendLegs, trendline } from "../src/analytics/structure.js";
+import { analyzeStructure } from "../src/analytics/chart-read.js";
+import { marketStructure, structureStops, targets, trendLegs, trendline } from "../src/analytics/structure.js";
 import { day, fromCloses, randomWalk } from "./helpers/series.js";
 
 /** Piecewise-linear closes through the given (index, price) knots. */
@@ -174,6 +175,27 @@ describe("analyzeStructure", () => {
     expect(overlays.volumeProfile).toBeDefined();
     const sma = overlays.lines.find((l) => l.kind === "sma200")!;
     expect(sma.points.length).toBeGreaterThan(2);
+  });
+
+  it("ranks every drawing: the focus view keeps the last 12 swings, the last break, stop, targets and the nearest zones", () => {
+    const rw = randomWalk(500, 11);
+    const { read, overlays } = analyzeStructure(rw, { symbol: "RW", timeframe: "1d" });
+    const all = [...overlays.zones, ...overlays.lines, ...overlays.markers];
+    for (const x of all) expect([1, 2, 3], x.id).toContain(x.priority);
+    const essential = (xs: { priority?: number }[]) => xs.filter((x) => x.priority === 1);
+    const pivots = overlays.markers.filter((m) => ["HH", "HL", "LH", "LL", "swing-high", "swing-low"].includes(m.kind));
+    expect(pivots.length).toBeGreaterThan(12);
+    expect(essential(pivots)).toEqual(pivots.slice(-12));
+    for (const kind of ["stop", "target"] as const) for (const l of overlays.lines.filter((x) => x.kind === kind)) expect(l.priority).toBe(1);
+    for (const kind of ["sma200", "poc", "liquidity-buy", "liquidity-sell"] as const)
+      for (const l of overlays.lines.filter((x) => x.kind === kind)) expect(l.priority, l.id).toBe(2);
+    for (const kind of ["support", "resistance", "range", "value-area", "premium", "discount"] as const)
+      for (const z of overlays.zones.filter((x) => x.kind === kind)) expect(z.priority, z.id).toBe(2);
+    expect(essential(overlays.zones.filter((z) => z.kind === "fvg-bull" || z.kind === "fvg-bear")).length).toBeLessThanOrEqual(2);
+    expect(essential(overlays.zones.filter((z) => z.kind === "reload-long" || z.kind === "reload-short")).length).toBeLessThanOrEqual(1);
+    if (read.demandBelow) expect(overlays.zones.find((z) => z.kind === "demand" && z.low === read.demandBelow!.low)?.priority).toBe(1);
+    if (read.supplyAbove) expect(overlays.zones.find((z) => z.kind === "supply" && z.low === read.supplyAbove!.low)?.priority).toBe(1);
+    expect(essential(overlays.markers.filter((m) => m.kind === "sweep"))).toEqual([]);
   });
 });
 

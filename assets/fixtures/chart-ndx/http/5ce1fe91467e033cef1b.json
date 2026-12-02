@@ -1,0 +1,13 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://api.nasdaq.com/api/quote/NDX/info?assetclass=etf"
+ },
+ "response": {
+  "status": 200,
+  "body": "{\"data\":null,\"message\":null,\"status\":{\"rCode\":400,\"bCodeMessage\":[{\"code\":1001,\"errorMessage\":\"Symbol not exists.\"}],\"developerMessage\":null}}",
+  "url": "https://api.nasdaq.com/api/quote/NDX/info?assetclass=etf",
+  "fetchedAt": "2026-12-02T09:21:41.587Z",
+  "ok": true
+ }
+}

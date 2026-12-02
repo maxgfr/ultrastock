@@ -8,7 +8,16 @@ describe("MCP tools", () => {
   it("submit nothing, store no key and edit no profile or ledger, and say what they write", () => {
     const names = TOOLS.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
-    expect(TOOLS.filter((t) => t.writes).map((t) => t.name)).toEqual(["analyze", "research", "portfolio", "portfolio_news", "calc", "plan"]);
+    expect(TOOLS.filter((t) => t.writes).map((t) => t.name)).toEqual([
+      "analyze",
+      "chart",
+      "analyst",
+      "research",
+      "portfolio",
+      "portfolio_news",
+      "calc",
+      "plan",
+    ]);
     for (const t of TOOLS) expect(t.command[0]).not.toMatch(/^(broker|paper|profile|decide|watch|knowledge)$/);
     expect(TOOLS.find((t) => t.command[0] === "portfolio")!.params.action!.enum).not.toContain("add");
     // The local store: read-only tools only — no db init/export/off, no track, no --mark-seen.

@@ -2,10 +2,15 @@
 //
 // It reads the page's JSON data block, builds a lightweight-charts v5 chart
 // (candles, a volume histogram on its own scale), draws the overlay zones,
-// fib levels and volume profile through a series primitive, the lines as line
-// series (stops and targets also as price lines with an axis label), the
-// markers through createSeriesMarkers, and wires a toolbar (one toggle per
-// layer and per kind group, a timeframe switch) and a hover tooltip.
+// fib levels, volume profile and inline labels through a series primitive,
+// the lines as line series (each level's price as one axis label, levels at
+// the same price merged), the markers through createSeriesMarkers, and wires
+// a toolbar (Focus / All, one toggle per layer and per kind group, a
+// timeframe switch) and a hover tooltip with each drawing's full text.
+//
+// It opens like the static SVG: the focus view (the essential drawings, the
+// priorities chart-focus.ts computed into `view`) on the last ~130 bars, with
+// empty bars on the right; the price scale fits the visible candles only.
 //
 // It is plain ES2017 kept in a string — no template literal, no `${` — so it
 // can sit in this TypeScript file; tests/chart-html.test.ts runs `node --check`
@@ -19,6 +24,8 @@ export const CHART_APP_JS = `(function () {
   var payload = JSON.parse(document.getElementById("uc-data").textContent);
   var data = payload.data;
   var style = payload.style;
+  var view = payload.view;
+  var opts = payload.opts;
   var el = document.getElementById("uc-chart");
   var tip = document.getElementById("uc-tip");
   var bar = document.getElementById("uc-toolbar");
@@ -76,6 +83,8 @@ export const CHART_APP_JS = `(function () {
   var layerOn = data.layers.map(function () { return true; });
   var groupOn = {};
   style.groups.forEach(function (g) { groupOn[g.id] = true; });
+  // "focus": the essential drawings (priority 1); "full": all of them, the higher-timeframe context faint.
+  var detail = "focus";
   var current = { tf: data.timeframe, bars: [], times: [] };
 
   function channel(layer) {
@@ -87,7 +96,11 @@ export const CHART_APP_JS = `(function () {
   function fmt(p) {
     if (typeof p !== "number" || !isFinite(p)) return "";
     var a = Math.abs(p);
-    return p.toFixed(a >= 1000 ? 2 : a >= 1 ? 2 : 5);
+    return p.toFixed(a >= 1 ? 2 : 5);
+  }
+  function clip(s) {
+    s = String(s || "").trim();
+    return s.length > opts.labelMax ? s.slice(0, opts.labelMax - 1).trim() + "…" : s;
   }
   // The logical index of the last bar on or before a date (-0.5 before the first bar).
   function logicalOf(d) {
@@ -102,21 +115,13 @@ export const CHART_APP_JS = `(function () {
   }
   function visibleLayers() {
     var out = [];
-    data.layers.forEach(function (layer, i) { if (layerOn[i]) out.push({ layer: layer, ch: channel(layer) }); });
+    data.layers.forEach(function (layer, i) {
+      if (layerOn[i]) out.push({ layer: layer, ch: channel(layer), view: view[i], i: i });
+    });
     return out;
   }
-  function zoneTitle(z, ch) {
-    var st = style.zones[z.kind];
-    var label = (z.label && z.label.trim()) || st.name;
-    if (typeof z.score === "number" && z.score > 1 && label.indexOf("×") < 0) label += " ×" + z.score;
-    if (z.timeframe) label += " " + tfLabel(z.timeframe);
-    if (z.state && z.state !== "fresh") label += " (" + z.state + ")";
-    return ch ? ch + " · " + label : label;
-  }
-  function lineTitle(l, ch) {
-    var label = (l.label && l.label.trim()) || style.lines[l.kind].name;
-    if (l.timeframe) label += " " + tfLabel(l.timeframe);
-    return ch ? ch + " · " + label : label;
+  function shown(v, kind, k) {
+    return v.view[kind][k] <= (detail === "focus" ? 1 : 3);
   }
   function hexA(hex, a) {
     var n = parseInt(hex.slice(1), 16);
@@ -130,7 +135,7 @@ export const CHART_APP_JS = `(function () {
     layout: { background: { type: "solid", color: th.bg }, textColor: th.text, fontSize: 11, attributionLogo: true },
     grid: { vertLines: { color: th.grid }, horzLines: { color: th.grid } },
     rightPriceScale: { borderColor: th.border, scaleMargins: { top: 0.06, bottom: 0.22 } },
-    timeScale: { borderColor: th.border, timeVisible: intraday, secondsVisible: false, rightOffset: 4 },
+    timeScale: { borderColor: th.border, timeVisible: intraday, secondsVisible: false, rightOffset: opts.rightOffset },
     crosshair: { mode: 0 }
   });
   var candles = chart.addSeries(LWC.CandlestickSeries, {
@@ -143,8 +148,10 @@ export const CHART_APP_JS = `(function () {
   chart.priceScale("uc-volume").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
   var markersApi = LWC.createSeriesMarkers(candles, []);
 
-  // ---------- the overlay primitive: zones, fib, volume profile ----------
+  // ---------- the overlay primitive: zones, ray extensions, fib, volume profile, inline labels ----------
   var drawn = { zones: [], fibs: [], profiles: [] };
+  var markerSpots = [];
+  var axisSpots = [];
   var primitive = {
     _req: null,
     attached: function (p) { this._req = p.requestUpdate; },
@@ -186,26 +193,28 @@ export const CHART_APP_JS = `(function () {
     drawn.zones = [];
     drawn.profiles = [];
     visibleLayers().forEach(function (v) {
-      v.layer.zones.forEach(function (z) {
+      v.layer.zones.forEach(function (z, k) {
         var st = style.zones[z.kind];
-        if (!st || !groupOn[st.group]) return;
+        if (!st || !groupOn[st.group] || !shown(v, "zones", k)) return;
         var r = zoneBox(z, w);
         if (!r) return;
+        var prio = v.view.zones[k];
         var faded = z.state === "mitigated" || z.state === "filled";
-        ctx.fillStyle = hexA(st.color, st.fill * (faded ? 0.45 : 1));
+        // Higher-timeframe context: half the fill, a thin dotted edge.
+        ctx.fillStyle = hexA(st.color, st.fill * (faded ? 0.45 : 1) * (prio === 3 ? 0.5 : 1));
         ctx.fillRect(r.x1, r.y1, r.x2 - r.x1, Math.max(1, r.y2 - r.y1));
-        if (v.ch) {
+        if (prio === 3 || v.ch) {
           ctx.save();
-          ctx.setLineDash([5, 3]);
-          ctx.strokeStyle = st.color;
-          ctx.lineWidth = 1;
+          ctx.setLineDash(prio === 3 ? [2, 3] : [5, 3]);
+          ctx.strokeStyle = prio === 3 ? hexA(st.color, 0.7) : st.color;
+          ctx.lineWidth = prio === 3 ? 0.75 : 1;
           ctx.strokeRect(r.x1 + 0.5, r.y1 + 0.5, r.x2 - r.x1 - 1, Math.max(1, r.y2 - r.y1 - 1));
           ctx.restore();
         }
-        drawn.zones.push({ box: r, z: z, ch: v.ch, title: zoneTitle(z, v.ch), color: st.color, kind: z.kind });
+        drawn.zones.push({ box: r, z: z, ch: v.ch, title: v.view.zoneLabels[k][1], short: v.view.zoneLabels[k][0], color: st.color, kind: z.kind, prio: prio });
       });
       var vp = v.layer.volumeProfile;
-      if (vp && groupOn[style.volumeProfileGroup] && vp.bins && vp.bins.length) {
+      if (detail === "full" && vp && groupOn[style.volumeProfileGroup] && vp.bins && vp.bins.length) {
         var a = logicalOf(vp.from);
         var b = logicalOf(vp.to);
         var x0 = edgeOf(a < 0 ? 0 : a, -1);
@@ -237,16 +246,75 @@ export const CHART_APP_JS = `(function () {
         drawn.profiles.push({ x0: x0, x1: x0 + maxLen, vp: vp, ch: v.ch });
       }
     });
+    // A level runs on into the empty bars right of the last one, up to the price axis.
+    var xl = current.times.length ? chart.timeScale().timeToCoordinate(current.times[current.times.length - 1]) : null;
+    if (xl !== null) {
+      lineHits.forEach(function (h) {
+        if (!h.ray) return;
+        var y = yOf(h.pts[h.pts.length - 1].value);
+        if (y === null) return;
+        ctx.save();
+        ctx.setLineDash(h.dash);
+        ctx.strokeStyle = h.color;
+        ctx.lineWidth = h.width;
+        ctx.beginPath(); ctx.moveTo(xl, y); ctx.lineTo(w, y); ctx.stroke();
+        ctx.restore();
+      });
+    }
   }
   function drawFront(scope) {
     var ctx = scope.context;
     var w = scope.mediaSize.width;
+    var h = scope.mediaSize.height;
     var t = theme();
     drawn.fibs = [];
     ctx.font = "10px ui-sans-serif, system-ui, sans-serif";
-    ctx.textBaseline = "bottom";
-    // Fib levels: one line per ratio from the impulse start, labelled with the ratio.
-    if (groupOn[style.fibGroup]) {
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    // Every label claims its box; a label with no free spot is left out (its tooltip keeps it).
+    var taken = [];
+    function free(b) {
+      if (b.x1 < 0 || b.x2 > w || b.y1 < 0 || b.y2 > h) return false;
+      for (var i = 0; i < taken.length; i++) {
+        var o = taken[i];
+        if (b.x1 < o.x2 && b.x2 > o.x1 && b.y1 < o.y2 && b.y2 > o.y1) return false;
+      }
+      return true;
+    }
+    function place(text, color, spots) {
+      text = clip(text);
+      var tw = ctx.measureText(text).width + 2;
+      for (var i = 0; i < spots.length; i++) {
+        var s = spots[i];
+        var x1 = s.anchor === "end" ? s.x - tw : s.anchor === "middle" ? s.x - tw / 2 : s.x;
+        var b = { x1: x1, y1: s.y - 9, x2: x1 + tw, y2: s.y + 3 };
+        if (!free(b)) continue;
+        taken.push(b);
+        ctx.lineWidth = 3;
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = t.bg;
+        ctx.strokeText(text, x1, s.y);
+        ctx.fillStyle = color;
+        ctx.fillText(text, x1, s.y);
+        return true;
+      }
+      return false;
+    }
+    // The markers and the axis labels' titles are drawn by the library: keep their places free.
+    markerSpots.forEach(function (m) {
+      var x = chart.timeScale().timeToCoordinate(m.time);
+      var y = yOf(m.price);
+      if (x === null || y === null) return;
+      taken.push(m.above ? { x1: x - 12, y1: y - 26, x2: x + 12, y2: y } : { x1: x - 12, y1: y, x2: x + 12, y2: y + 26 });
+    });
+    axisSpots.forEach(function (a) {
+      var y = yOf(a.price);
+      if (y === null) return;
+      taken.push({ x1: w - a.width, y1: y - 9, x2: w, y2: y + 9 });
+    });
+    // Fib levels (full view): one line per ratio from the impulse start, labelled with the ratio.
+    var labels = [];
+    if (detail === "full" && groupOn[style.fibGroup]) {
       visibleLayers().forEach(function (v) {
         var fib = v.layer.fib;
         if (!fib) return;
@@ -271,19 +339,36 @@ export const CHART_APP_JS = `(function () {
           ctx.strokeStyle = key ? "#5d606b" : "#9598a1";
           ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(w, y); ctx.stroke();
           ctx.restore();
-          ctx.fillStyle = t.muted;
-          ctx.fillText((v.ch ? v.ch + " · " : "") + lv.ratio + " (" + fmt(lv.price) + ")", x0 + 3, y - 2);
+          labels.push({ prio: 2, text: (v.ch ? v.view.initials + " " : "") + lv.ratio + " (" + fmt(lv.price) + ")", color: t.muted, spots: [{ x: x0 + 3, y: y - 3, anchor: "start" }, { x: x0 + 3, y: y + 11, anchor: "start" }] });
           drawn.fibs.push({ y: y, x0: x0, lv: lv, ch: v.ch });
         });
       });
     }
-    // Zone labels, above the candles.
+    // Zone labels: inside the top-left corner, lower inside, just above or below, then at the right end.
     drawn.zones.forEach(function (d) {
       if (d.kind === "premium" || d.kind === "discount" || d.kind === "leg-up" || d.kind === "leg-down") return;
-      var h = d.box.y2 - d.box.y1;
-      ctx.fillStyle = d.color;
-      ctx.fillText(d.title, Math.max(2, d.box.x1 + 3), h >= 14 ? d.box.y1 + 12 : d.box.y1 - 2);
+      var r = d.box;
+      var x = Math.max(2, r.x1) + 3;
+      var spots = [];
+      for (var k = 0, ly = r.y1 + 11; k < 4 && ly <= r.y2 - 2; k++, ly += 12) spots.push({ x: x, y: ly, anchor: "start" });
+      spots.push({ x: x, y: r.y1 - 3, anchor: "start" }, { x: x, y: r.y2 + 11, anchor: "start" });
+      spots.push({ x: Math.min(w, r.x2) - 3, y: r.y1 + 11, anchor: "end" }, { x: Math.min(w, r.x2) - 3, y: r.y1 - 3, anchor: "end" });
+      labels.push({ prio: d.prio, text: d.short, color: d.prio === 3 ? hexA(d.color, 0.75) : d.color, spots: spots });
     });
+    // Break lines (BOS / CHoCH) labelled over their middle, sloped lines at their end.
+    lineHits.forEach(function (hh) {
+      if (hh.ray || hh.flat || hh.pts.length < 2) return;
+      var p1 = hh.pts[hh.pts.length - 2], p2 = hh.pts[hh.pts.length - 1];
+      var x1 = chart.timeScale().timeToCoordinate(p1.time), x2 = chart.timeScale().timeToCoordinate(p2.time);
+      var y2 = yOf(p2.value);
+      if (x2 === null || y2 === null) return;
+      var spots = hh.kind === "bos" || hh.kind === "choch"
+        ? [{ x: ((x1 === null ? 0 : x1) + x2) / 2, y: y2 - 4, anchor: "middle" }, { x: ((x1 === null ? 0 : x1) + x2) / 2, y: y2 + 12, anchor: "middle" }]
+        : [{ x: x2 + 4, y: y2 - 4, anchor: "start" }, { x: x2 + 4, y: y2 + 12, anchor: "start" }, { x: x2 - 4, y: y2 - 6, anchor: "end" }];
+      labels.push({ prio: hh.prio, text: hh.short, color: hh.color, spots: spots });
+    });
+    labels.sort(function (a, b) { return a.prio - b.prio; });
+    labels.forEach(function (lb) { place(lb.text, lb.color, lb.spots); });
   }
   var VIEWS = [
     { zOrder: function () { return "bottom"; }, renderer: function () { return { draw: function (target) { target.useMediaCoordinateSpace(drawBack); } }; } },
@@ -291,26 +376,50 @@ export const CHART_APP_JS = `(function () {
   ];
   candles.attachPrimitive(primitive);
 
-  // ---------- lines, price lines, markers ----------
+  // ---------- lines, axis labels, markers ----------
   var lineSeries = [];
-  var priceLines = [];
   var lineHits = [];
   function clearLines() {
     lineSeries.forEach(function (s) { chart.removeSeries(s); });
-    priceLines.forEach(function (p) { candles.removePriceLine(p); });
     lineSeries = [];
-    priceLines = [];
     lineHits = [];
+    axisSpots = [];
   }
   var DASH = { solid: 0, dotted: 1, dashed: 2 };
+  var CANVAS_DASH = { 0: [], 1: [1.5, 3], 2: [6, 4] };
+  // Two levels closer than this share one axis label: a fraction of the price span of the bars the chart opens on.
+  function mergeTolerance() {
+    var bars = current.bars.slice(-opts.visibleBars);
+    var lo = Infinity, hi = -Infinity;
+    bars.forEach(function (b) { if (b.low < lo) lo = b.low; if (b.high > hi) hi = b.high; });
+    return hi > lo ? (hi - lo) * opts.mergeFraction : 0;
+  }
+  // Each distinct name once, an analyst's initials said once: "PMH · BSL", "CLT Target · Key".
+  function mergedName(names, initials) {
+    var seen = {}, said = {}, out = [];
+    names.forEach(function (name) {
+      if (!name || seen[name]) return;
+      seen[name] = true;
+      var sp = name.indexOf(" ");
+      var head = sp > 0 ? name.slice(0, sp) : "";
+      if (head && initials.indexOf(head) >= 0) {
+        out.push(said[head] ? name.slice(sp + 1) : name);
+        said[head] = true;
+      } else out.push(name);
+    });
+    return clip(out.join(" · "));
+  }
   function buildLines() {
     clearLines();
     var lastTime = current.times[current.times.length - 1];
+    var levels = [];
+    var initials = [];
     visibleLayers().forEach(function (v) {
-      v.layer.lines.forEach(function (l) {
+      if (v.view.initials) initials.push(v.view.initials);
+      v.layer.lines.forEach(function (l, k) {
         var st = style.lines[l.kind];
-        if (!st || !groupOn[st.group] || !l.points || !l.points.length) return;
-        var title = lineTitle(l, v.ch);
+        if (!st || !groupOn[st.group] || !l.points || !l.points.length || !shown(v, "lines", k)) return;
+        var prio = v.view.lines[k];
         var pts = [];
         var seen = {};
         l.points.forEach(function (p) {
@@ -325,50 +434,77 @@ export const CHART_APP_JS = `(function () {
         var ray = l.points.length === 1;
         if (ray && pts.length === 1 && pts[0].time !== lastTime) pts.push({ time: lastTime, value: pts[0].value });
         if (!pts.length) return;
-        var risk = l.kind === "stop" || l.kind === "target";
+        var n = l.points.length;
+        var flat = !ray && l.kind !== "bos" && l.kind !== "choch" && l.points[n - 1].price === l.points[n - 2].price;
+        var lineStyle = prio === 3 ? 1 : v.ch ? 2 : DASH[l.style || st.dash];
+        var color = prio === 3 ? hexA(st.color, 0.7) : st.color;
+        var width = prio === 3 ? 1 : st.width > 1 ? 2 : 1;
         var s = chart.addSeries(LWC.LineSeries, {
-          color: st.color,
-          lineWidth: st.width > 1 ? 2 : 1,
-          lineStyle: v.ch ? 2 : DASH[l.style || st.dash],
-          lastValueVisible: ray && !risk,
+          color: color,
+          lineWidth: width,
+          lineStyle: lineStyle,
+          lastValueVisible: false,
           priceLineVisible: false,
           crosshairMarkerVisible: false,
           pointMarkersVisible: pts.length === 1,
-          title: ray && !risk ? title : "",
+          title: "",
           autoscaleInfoProvider: function () { return null; }
         });
         s.setData(pts);
         lineSeries.push(s);
-        if (risk) {
-          priceLines.push(candles.createPriceLine({
-            price: l.points[l.points.length - 1].price, color: st.color, lineWidth: 1, lineStyle: 2,
-            lineVisible: false, axisLabelVisible: true, title: title
-          }));
-        }
-        lineHits.push({ l: l, ch: v.ch, title: title, pts: pts, ray: ray });
+        if (ray || flat) levels.push({ price: l.points[n - 1].price, name: v.view.lineLabels[k][0], series: s, rank: prio * 1000 + levels.length });
+        lineHits.push({
+          l: l, ch: v.ch, title: v.view.lineLabels[k][1], short: v.view.lineLabels[k][0], pts: pts, ray: ray, flat: flat,
+          kind: l.kind, prio: prio, color: color, width: width, dash: CANVAS_DASH[lineStyle] || []
+        });
       });
+    });
+    // One axis label per price: levels within the tolerance share it, the most essential one leads.
+    var tol = mergeTolerance();
+    levels.sort(function (a, b) { return b.price - a.price || a.rank - b.rank; });
+    var groups = [];
+    levels.forEach(function (lv) {
+      var g = groups[groups.length - 1];
+      if (g && (g[0].price - lv.price <= tol || fmt(g[0].price) === fmt(lv.price))) g.push(lv);
+      else groups.push([lv]);
+    });
+    // The label is the lead line's own last-value label, not a price line on the candles: a line
+    // series has no say in the autoscale, so a far level never stretches the price scale.
+    groups.forEach(function (g) {
+      g.sort(function (a, b) { return a.rank - b.rank; });
+      var title = mergedName(g.map(function (x) { return x.name; }), initials);
+      g[0].series.applyOptions({ lastValueVisible: true, title: title });
+      axisSpots.push({ price: g[0].price, width: title.length * 6 + 16 });
     });
   }
   function buildMarkers() {
     var list = [];
+    markerSpots = [];
     visibleLayers().forEach(function (v) {
-      v.layer.markers.forEach(function (m) {
+      v.layer.markers.forEach(function (m, k) {
         var st = style.markers[m.kind];
-        if (!st || !groupOn[st.group]) return;
+        if (!st || !groupOn[st.group] || !shown(v, "markers", k)) return;
         var i = logicalOf(m.date);
         if (i < 0) return;
         var shape = st.shape === "up" ? "arrowUp" : st.shape === "down" ? "arrowDown" : st.shape === "tag" ? "square" : "circle";
         var text = st.shape === "up" || st.shape === "down" ? "" : st.shape === "cross" ? "✕" + (m.text ? " " + m.text : "") : m.text || m.kind;
         list.push({
           time: current.times[i], position: m.position === "below" ? "belowBar" : "aboveBar", color: st.color,
-          shape: shape, text: (v.ch && text ? v.ch + " · " : "") + text, size: st.shape === "text" || st.shape === "cross" ? 0 : 1, id: m.id
+          shape: shape, text: clip((v.ch && text ? v.view.initials + " " : "") + text), size: st.shape === "text" || st.shape === "cross" ? 0 : 1, id: m.id
         });
+        markerSpots.push({ time: current.times[i], price: m.price, above: m.position !== "below" });
       });
     });
     list.sort(function (a, b) { return a.time - b.time; });
     markersApi.setMarkers(list);
   }
 
+  // The last bars (about six months of daily ones) with empty bars on their right; the rest scrolls into view.
+  function showRecent() {
+    var n = current.bars.length;
+    if (!n) return;
+    chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - opts.visibleBars) - 0.5, to: n - 1 + opts.rightOffset });
+  }
   function setTimeframe(tf) {
     current.tf = tf;
     current.bars = barsFor(tf);
@@ -376,13 +512,18 @@ export const CHART_APP_JS = `(function () {
     candles.setData(current.bars.map(function (b, i) {
       return { time: current.times[i], open: b.open, high: b.high, low: b.low, close: b.close };
     }));
+    // A bar without volume is whitespace: a zero would still draw a one-pixel bar.
     volume.setData(current.bars.map(function (b, i) {
-      return { time: current.times[i], value: b.volume || 0, color: b.close >= b.open ? hexA(style.candle.up, 0.35) : hexA(style.candle.down, 0.35) };
+      if (!(b.volume > 0)) return { time: current.times[i] };
+      return { time: current.times[i], value: b.volume, color: b.close >= b.open ? hexA(style.candle.up, 0.35) : hexA(style.candle.down, 0.35) };
     }));
+    // No volume (an index): the candles take the room the volume pane would.
+    var hasVolume = current.bars.some(function (b) { return b.volume > 0; });
+    chart.priceScale("right").applyOptions({ scaleMargins: { top: 0.06, bottom: hasVolume ? 0.22 : 0.06 } });
     rebuild();
-    chart.timeScale().fitContent();
-    // autoSize measures the container on the next frame: fit again once it has.
-    if (window.requestAnimationFrame) window.requestAnimationFrame(function () { chart.timeScale().fitContent(); });
+    showRecent();
+    // autoSize measures the container on the next frame: frame the bars again once it has.
+    if (window.requestAnimationFrame) window.requestAnimationFrame(showRecent);
   }
   function rebuild() {
     buildLines();
@@ -391,10 +532,11 @@ export const CHART_APP_JS = `(function () {
   }
 
   // ---------- toolbar ----------
-  function button(text, pressed, onClick, swatch, dashed) {
+  function button(text, pressed, onClick, swatch, dashed, hint) {
     var b = document.createElement("button");
     b.type = "button";
     b.setAttribute("aria-pressed", pressed ? "true" : "false");
+    if (hint) b.title = hint;
     if (swatch) {
       var s = document.createElement("span");
       s.className = "uc-swatch" + (dashed ? " uc-dashed" : "");
@@ -412,6 +554,16 @@ export const CHART_APP_JS = `(function () {
     s.className = "uc-sep";
     bar.appendChild(s);
   }
+  var detailButtons = [];
+  [["focus", "Focus", "The essential drawings: recent swings, last break, invalidation, stop, targets, best zones, analysts' levels"],
+   ["full", "All", "Every drawing, the higher-timeframe context faint"]].forEach(function (d) {
+    detailButtons.push(button(d[1], detail === d[0], function (b) {
+      detail = d[0];
+      detailButtons.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+      rebuild();
+    }, null, false, d[2]));
+  });
+  sep();
   var tfs = [data.timeframe];
   ["1w", "1M"].forEach(function (tf) {
     if (tf !== data.timeframe && RANK[tf] > RANK[data.timeframe] && data.htf && data.htf[tf] && data.htf[tf].length) tfs.push(tf);

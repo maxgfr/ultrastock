@@ -9,9 +9,13 @@
 // footer. With `nonce`, every <script> carries it, so a server can send
 // `script-src 'nonce-…'` and still run nothing else. Without script, the
 // <noscript> block shows the same chart as a static SVG.
+//
+// The page opens like the SVG: the focus view (chart-focus.ts) on the last
+// ~130 bars, the rest a scroll away; a "Focus / All" switch shows every drawing.
 import type { ChartData } from "../analytics/overlays.js";
 import LIGHTWEIGHT_CHARTS from "../vendor/lightweight-charts/lightweight-charts.standalone.production.js.txt";
 import { CHART_APP_JS } from "./chart-app.js";
+import { DEFAULT_VISIBLE_BARS, LABEL_MAX, layerViews, MERGE_FRACTION, RIGHT_OFFSET_BARS } from "./chart-focus.js";
 import { chartSvg } from "./chart-svg.js";
 import { CANDLE, FIB_GROUP, GROUPS, LINE_STYLE, MARKER_STYLE, timeframeLabel, VOLUME_PROFILE_GROUP, ZONE_STYLE } from "./chart-style.js";
 
@@ -50,6 +54,9 @@ header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}h1{font-size:15
 footer{color:var(--muted);font-size:11px;margin-top:6px}footer a{color:inherit}
 noscript svg{width:100%;height:auto}`;
 
+/** How the page opens: the last bars shown, the empty bars on the right, when two axis labels merge, the longest inline label. */
+const VIEW_OPTS = { visibleBars: DEFAULT_VISIBLE_BARS, rightOffset: RIGHT_OFFSET_BARS, mergeFraction: MERGE_FRACTION, labelMax: LABEL_MAX };
+
 /** The drawing table the page script reads: the same colours and groups as the SVG. */
 function styleTable() {
   return {
@@ -84,7 +91,7 @@ export function chartHtml(data: ChartData, opts: ChartHtmlOptions = {}): string 
 <noscript>${chartSvg(data)}</noscript>
 <footer>Charting by <a href="https://www.tradingview.com/lightweight-charts/" rel="noreferrer">TradingView Lightweight Charts™</a> v${LIGHTWEIGHT_CHARTS_VERSION}, Apache-2.0, © TradingView, Inc. Overlays are drawing aids computed by ultrastock or transcribed from an analyst; a level is evidence only where it shows its [E#]. Decision support, not personalised advice.</footer>
 </div>
-<script type="application/json" id="uc-data"${n}>${scriptJson({ data, style: styleTable() })}</script>
+<script type="application/json" id="uc-data"${n}>${scriptJson({ data, style: styleTable(), view: layerViews(data.layers, last?.close ?? Number.NaN), opts: VIEW_OPTS })}</script>
 <script${n}>${scriptText(LIGHTWEIGHT_CHARTS)}</script>
 <script${n}>${scriptText(CHART_APP_JS)}</script>
 </body></html>

@@ -105,6 +105,46 @@ export const TOOLS: Tool[] = [
     params: { symbol: sym(), interval: { kind: "string", description: "1d (default), 1w, 4h, 1h" }, out: OUT },
   },
   {
+    name: "chart",
+    description:
+      "The chart read the way a chartist reads it, every figure an [E#] (CHART.md): swing structure (HH/HL/LH/LL, higher lows in a row, the last BOS / CHoCH), the invalidation level, the structural stop, reload zones, buy and sell zones, targets with their R, fair value gaps, liquidity sweeps, premium/discount, PO3, double bottoms and tops, the SMA 200, and the weekly context — drawn in chart.html (interactive) and chart.svg. analyst draws a video analyst's checked levels (runs of the analyst tool) and compares them with the engine's.",
+    command: ["chart"],
+    params: {
+      symbol: sym("instrument: NVDA, MC.PA, an index (NDX, SPX, ^GDAXI, CAC40), BTCUSDT"),
+      interval: {
+        kind: "string",
+        description: "1d (default), 1w (resampled from daily bars for stocks and indices), 4h, 1h, 15m (crypto)",
+        enum: ["1d", "1w", "4h", "1h", "15m"],
+      },
+      lookback: { kind: "string", description: "how far back the chart shows: days (180) or 26w, 6m, 1y, 2y" },
+      analyst: { kind: "string[]", description: "absolute run directories of the analyst tool, after its levels were checked" },
+      out: OUT,
+    },
+    writes: "a run directory: CHART.md, chart.html, chart.svg, chart.json, overlays.json, bars.json and the evidence",
+  },
+  {
+    name: "analyst",
+    description:
+      'A chartist\'s YouTube video as a source, in two phases. With url and symbol: the transcript and frames are read, sponsor segments skipped, chapters matched to the symbol, and the passages giving levels registered as untrusted documents [E#] (ANALYST.md, ANALYST.todo.json list them with nearby frames). Read them, write analyst-levels.json in the run ([{kind, low, high?, label, evidence: "E#", stamp, seenOn: "speech"|"frame"}]), then call again with out + levels: a number heard must be in its passage or the level is rejected; a frame level is kept, flagged unverified. Then chart with analyst=[out]. What an analyst says is an opinion, never evidence of a price.',
+    command: ["analyst"],
+    params: {
+      url: { kind: "string", description: "the video URL (YouTube, Vimeo, Dailymotion); omit when checking levels", positional: 0 },
+      symbol: { kind: "string", description: "the instrument the levels are for: NDX, SPX, CAC40, ^GDAXI, BTCUSDT…" },
+      lang: { kind: "string", description: "the subtitle language to read (fr, en); the video's own by default" },
+      frames: { kind: "string", description: "how many chart frames to take: low, med (default), high, none", enum: ["low", "med", "high", "none"] },
+      levels: { kind: "string", description: "absolute path of analyst-levels.json inside the run directory (out), to check", inside: "out" },
+      out: { ...OUT, required: true },
+    },
+    writes:
+      "the run's video transcript and frames (video/), its passage documents (sources/E#.md), ANALYST.todo.json and ANALYST.md; with levels, overlays.json and ANALYST-LEVELS.md",
+    guard: (args) => {
+      const url = typeof args.url === "string" ? args.url : "";
+      if (url && !/^https?:\/\//i.test(url)) throw new ToolError("analyst: url is an http(s) video URL");
+      if (!url && !args.levels) throw new ToolError("analyst: give url and symbol (read a video), or levels (check the levels transcribed)");
+      if (url && !args.symbol) throw new ToolError("analyst: symbol is required with url");
+    },
+  },
+  {
     name: "valuation",
     description: "Scores with components, quality, multiples, a three-scenario DCF, the reverse DCF and the margin of safety (VALUATION.md).",
     command: ["valuation"],

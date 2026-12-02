@@ -65,6 +65,32 @@ describe("chartHtml", () => {
     expect(page).not.toContain("<img");
   });
 
+  it("opens on the focus view of the last bars: priorities, short and full labels, the window and the right offset", () => {
+    const m = /<script type="application\/json" id="uc-data">([\s\S]*?)<\/script>/.exec(page)!;
+    const parsed = JSON.parse(m[1]!) as {
+      view: { zones: number[]; lines: number[]; markers: number[]; zoneLabels: [string, string][]; lineLabels: [string, string][]; initials?: string }[];
+      opts: { visibleBars: number; rightOffset: number; mergeFraction: number; labelMax: number };
+    };
+    expect(parsed.opts).toEqual({ visibleBars: 130, rightOffset: 12, mergeFraction: 0.006, labelMax: 32 });
+    expect(parsed.view).toHaveLength(data.layers.length);
+    data.layers.forEach((layer, i) => {
+      const v = parsed.view[i]!;
+      expect(v.zones).toHaveLength(layer.zones.length);
+      expect(v.lines).toHaveLength(layer.lines.length);
+      expect(v.markers).toHaveLength(layer.markers.length);
+      for (const p of [...v.zones, ...v.lines, ...v.markers]) expect([1, 2, 3]).toContain(p);
+      for (const [short] of [...v.zoneLabels, ...v.lineLabels]) expect(short.length).toBeLessThanOrEqual(32);
+    });
+    // the analyst's label stays whole for the tooltip; the chart shows its initials and the kind
+    expect(parsed.view[1]!.initials).toBe("CT");
+    expect(parsed.view[1]!.zoneLabels[0]).toEqual(["CT RLZ", 'CryptoTrone · <img src=x onerror="alert(1)">']);
+    expect(CHART_APP_JS).toContain('var detail = "focus"');
+    expect(CHART_APP_JS).toContain("setVisibleLogicalRange");
+    expect(CHART_APP_JS).toContain("rightOffset: opts.rightOffset");
+    expect(CHART_APP_JS).toContain('"Focus"');
+    expect(CHART_APP_JS).toContain('"All"');
+  });
+
   it("puts the nonce on every script when given, and none otherwise", () => {
     const withNonce = chartHtml(data, { nonce: "r4nd0m+/=" });
     const scripts = withNonce.match(/<script[^>]*>/g)!;

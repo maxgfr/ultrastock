@@ -9,11 +9,36 @@
 // no script. It is a pure function of its input: the same data gives the same
 // string, byte for byte.
 //
-// The price scale is the candles' range plus a small margin; an overlay
+// By default it reads like a chartist's chart: the last ~130 bars with room
+// on the right, and only the essential drawings (chart-focus.ts) — `detail:
+// "full"` draws everything, the higher-timeframe context faint. Labels on the
+// chart are short tags placed where they overlap nothing (or dropped); the
+// price axis prints each price once, levels at the same price sharing one tag;
+// the full text of every drawing is in its <title> tooltip.
+//
+// The price scale is the shown candles' range plus a small margin; an overlay
 // extends it only when it lies within 15 % of that range, so one far-away
 // level cannot flatten the candles. Anything outside is clipped.
 import type { ChartData, FibOverlay, OverlayLine, OverlayMarker, Overlays, OverlayZone, Timeframe, VolumeProfile } from "../analytics/overlays.js";
 import type { Bar } from "../providers/types.js";
+import {
+  type ChartDetail,
+  channelInitials,
+  clip,
+  DEFAULT_VISIBLE_BARS,
+  type LayerPriorities,
+  layerPriorities,
+  layoutTags,
+  lineFull,
+  lineShort,
+  MERGE_FRACTION,
+  maxPriority,
+  mergedName,
+  mergeTags,
+  RIGHT_OFFSET_BARS,
+  zoneFull,
+  zoneShort,
+} from "./chart-focus.js";
 import { analystChannel, CANDLE, GROUPS, type KindGroup, LINE_STYLE, layerName, MARKER_STYLE, timeframeLabel, ZONE_STYLE } from "./chart-style.js";
 
 export interface ChartSvgOptions {
@@ -23,10 +48,17 @@ export interface ChartSvgOptions {
   layers?: readonly string[];
   /** The kind groups to draw; all by default. */
   groups?: readonly KindGroup[];
+  /** "focus" (default): the essential drawings only; "full": every drawing, the higher-timeframe context faint. */
+  detail?: ChartDetail;
+  /** The last bars drawn (default 130); 0 draws them all. */
+  bars?: number;
 }
 
 /** XML-escape text for an element or a quoted attribute. */
 const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+/** An opacity with three decimals. */
+const n3 = (v: number) => String(Math.round(v * 1000) / 1000);
 
 /** A coordinate with one decimal, never "-0". */
 const n1 = (v: number) => {
@@ -43,12 +75,52 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const STYLE = `.uc-bg{fill:#ffffff}.uc-grid{stroke:#e0e3eb;stroke-width:1}.uc-axisline{stroke:#c3c6ce;stroke-width:1}
 .uc-t{fill:#131722;font:11px ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}.uc-m{fill:#787b86}.uc-title{font-size:13px;font-weight:600}
 .uc-tag{fill:#ffffff;font-size:10px}.uc-sep{stroke:#c3c6ce;stroke-dasharray:2 3}.uc-wick{stroke-width:1}
-@media (prefers-color-scheme:dark){.uc-bg{fill:#131722}.uc-grid{stroke:#232632}.uc-axisline{stroke:#363a45}.uc-t{fill:#d1d4dc}.uc-m{fill:#868993}.uc-sep{stroke:#363a45}}`;
+.uc-halo{paint-order:stroke;stroke:#ffffff;stroke-width:3px;stroke-linejoin:round}.uc-ctx{opacity:.75}
+@media (prefers-color-scheme:dark){.uc-bg{fill:#131722}.uc-grid{stroke:#232632}.uc-axisline{stroke:#363a45}.uc-t{fill:#d1d4dc}.uc-m{fill:#868993}.uc-sep{stroke:#363a45}.uc-halo{stroke:#131722}}`;
 
 interface Visible {
   layer: Overlays;
   index: number;
   channel?: string;
+  prio: LayerPriorities;
+}
+
+/** A label's box on the chart. */
+interface Box {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+/** A spot a label may take: its anchor point and alignment. */
+interface Spot {
+  x: number;
+  y: number;
+  anchor: "start" | "middle" | "end";
+}
+
+/** A price-axis tag before merging: `text` is the price, `name` the level's short tag, `full` its tooltip line. */
+interface Tag {
+  y: number;
+  color: string;
+  text: string;
+  name: string;
+  rank: number;
+  full: string;
+  /** Beyond the scale: the arrow toward the level. */
+  off?: "▲" | "▼";
+}
+
+const TAG_H = 15;
+
+/** About the width of `text` in the chart's sans-serif at `size` px. */
+const textWidth = (text: string, size: number) => text.length * size * 0.6 + 2;
+
+/** The box of a text of width `w` drawn at a spot (baseline y). */
+function textBox(s: Spot, w: number, size: number): Box {
+  const x1 = s.anchor === "end" ? s.x - w : s.anchor === "middle" ? s.x - w / 2 : s.x;
+  return { x1, y1: s.y - size * 0.85, x2: x1 + w, y2: s.y + size * 0.3 };
 }
 
 /** The index of the last bar dated on or before `date`; −1 before the first bar. */
@@ -120,7 +192,12 @@ function clipSegment(
 export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
   const W = opts.width ?? 1100;
   const H = opts.height ?? 620;
-  const bars = data.bars.filter((b) => finite(b.high) && finite(b.low) && finite(b.open) && finite(b.close));
+  const detail = opts.detail ?? "focus";
+  const full = detail === "full";
+  const maxP = maxPriority(detail);
+  const allBars = data.bars.filter((b) => finite(b.high) && finite(b.low) && finite(b.open) && finite(b.close));
+  const want = opts.bars ?? DEFAULT_VISIBLE_BARS;
+  const bars = finite(want) && want > 0 ? allBars.slice(-Math.floor(want)) : allBars;
   const tf = timeframeLabel(data.timeframe);
   const title = `${data.symbol}${data.name ? ` · ${data.name}` : ""} · ${tf}${data.currency ? ` · ${data.currency}` : ""}`;
   const head = `<svg xmlns="http://www.w3.org/2000/svg" class="uc-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${xml(
@@ -128,16 +205,34 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
   )}"><style>${STYLE}</style><rect class="uc-bg" x="0" y="0" width="${W}" height="${H}"/>`;
   if (!bars.length) return `${head}<text class="uc-t uc-m" x="${W / 2}" y="${H / 2}" text-anchor="middle">${xml(title)}: no price data</text></svg>`;
 
+  const last = bars[bars.length - 1]!;
   const showLayer = (o: Overlays) => !opts.layers || opts.layers.includes(o.source);
   const showGroup = (g: KindGroup) => !opts.groups || opts.groups.includes(g);
-  const visible: Visible[] = data.layers.map((layer, index) => ({ layer, index, channel: analystChannel(layer.source) })).filter((v) => showLayer(v.layer));
-  const zones = visible.flatMap((v) => v.layer.zones.filter((z) => ZONE_STYLE[z.kind] && showGroup(ZONE_STYLE[z.kind].group)).map((z) => ({ z, v })));
-  const lines = visible.flatMap((v) => v.layer.lines.filter((l) => LINE_STYLE[l.kind] && showGroup(LINE_STYLE[l.kind].group)).map((l) => ({ l, v })));
-  const markers = visible.flatMap((v) => v.layer.markers.filter((m) => MARKER_STYLE[m.kind] && showGroup(MARKER_STYLE[m.kind].group)).map((m) => ({ m, v })));
-  const profiles = showGroup("volume") ? visible.flatMap((v) => (v.layer.volumeProfile ? [{ vp: v.layer.volumeProfile, v }] : [])) : [];
-  const fibs = showGroup("fib") ? visible.flatMap((v) => (v.layer.fib ? [{ fib: v.layer.fib, v }] : [])) : [];
+  const visible: Visible[] = data.layers
+    .map((layer, index) => ({ layer, index, channel: analystChannel(layer.source), prio: layerPriorities(layer, last.close) }))
+    .filter((v) => showLayer(v.layer));
+  const zoneIn = (z: OverlayZone) => !!ZONE_STYLE[z.kind] && showGroup(ZONE_STYLE[z.kind].group);
+  const lineIn = (l: OverlayLine) => !!LINE_STYLE[l.kind] && showGroup(LINE_STYLE[l.kind].group);
+  const markerIn = (m: OverlayMarker) => !!MARKER_STYLE[m.kind] && showGroup(MARKER_STYLE[m.kind].group);
+  // Context first, essentials last: the drawings that matter sit on top.
+  const zones = visible
+    .flatMap((v) => v.layer.zones.map((z, k) => ({ z, v, p: v.prio.zones[k]! })))
+    .filter(({ z, p }) => p <= maxP && zoneIn(z))
+    .sort((a, b) => b.p - a.p);
+  const lines = visible
+    .flatMap((v) => v.layer.lines.map((l, k) => ({ l, v, p: v.prio.lines[k]! })))
+    .filter(({ l, p }) => p <= maxP && lineIn(l))
+    .sort((a, b) => b.p - a.p);
+  const markers = visible.flatMap((v) => v.layer.markers.map((m, k) => ({ m, v, p: v.prio.markers[k]! }))).filter(({ m, p }) => p <= maxP && markerIn(m));
+  const profiles = full && showGroup("volume") ? visible.flatMap((v) => (v.layer.volumeProfile ? [{ vp: v.layer.volumeProfile, v }] : [])) : [];
+  const fibs = full && showGroup("fib") ? visible.flatMap((v) => (v.layer.fib ? [{ fib: v.layer.fib, v }] : [])) : [];
+  const totalItems = visible.reduce(
+    (s, v) => s + v.layer.zones.filter(zoneIn).length + v.layer.lines.filter(lineIn).length + v.layer.markers.filter(markerIn).length,
+    0,
+  );
+  const shownItems = zones.length + lines.length + markers.length;
 
-  // ---- price range: the candles, then the overlays within 15 % of them ----
+  // ---- price range: the candles shown, then the drawn overlays within 15 % of them ----
   let lo = Math.min(...bars.map((b) => b.low));
   let hi = Math.max(...bars.map((b) => b.high));
   if (hi - lo <= 0) {
@@ -181,7 +276,8 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
   const y = (p: number) => priceB - ((p - lo) / (hi - lo)) * (priceB - priceT);
   const inY = (yy: number) => yy >= priceT && yy <= priceB;
   const n = bars.length;
-  const step = (plotR - plotL) / n;
+  // Empty bars right of the last one, as on TradingView: room for the live zones and their labels.
+  const step = (plotR - plotL) / (n + RIGHT_OFFSET_BARS);
   const xi = (i: number) => plotL + (i + 0.5) * step;
   const dates = bars.map((b) => b.date);
   const lastDate = dates[n - 1]!;
@@ -191,17 +287,24 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
   // Levels with two decimals at least (TradingView's axis tags), more for sub-unit prices.
   const fmt = (p: number) => p.toFixed(Math.min(8, Math.max(dec, Math.abs(p) >= 1 ? 2 : Math.abs(p) >= 0.01 ? 4 : 6)));
 
+  // ---- label placement: each text on the plot claims its box; a label that finds no free spot is dropped (its tooltip keeps it) ----
+  const taken: Box[] = [];
+  const claim = (b: Box) => taken.push(b);
+  const fits = (b: Box) =>
+    b.x1 >= plotL && b.x2 <= axisX && b.y1 >= priceT && b.y2 <= priceB && !taken.some((t) => b.x1 < t.x2 && b.x2 > t.x1 && b.y1 < t.y2 && b.y2 > t.y1);
+  const pending: { text: string; color: string; cands: Spot[]; cls?: string }[] = [];
+
   const out: string[] = [head];
 
   // ---- grid and axes ----
   const grid: string[] = [];
-  const priceTicks: string[] = [];
+  const priceTicks: { y: number; text: string }[] = [];
   for (let k = Math.ceil(lo / priceStep); k * priceStep <= hi; k++) {
     const p = k * priceStep;
     const yy = y(p);
     if (!inY(yy)) continue;
     grid.push(`<line class="uc-grid" x1="${plotL}" y1="${n1(yy)}" x2="${axisX}" y2="${n1(yy)}"/>`);
-    priceTicks.push(`<text class="uc-t uc-m" x="${axisX + 6}" y="${n1(yy + 4)}">${xml(p.toFixed(dec))}</text>`);
+    priceTicks.push({ y: yy, text: p.toFixed(dec) });
   }
   const dateTicks: string[] = [];
   for (const t of timeTicks(dates, Math.max(2, Math.floor((plotR - plotL) / 90)))) {
@@ -213,23 +316,31 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
 
   // ---- zones (behind the candles) ----
   const zoneOut: string[] = [];
-  const zoneLabels: string[] = [];
-  for (const { z, v } of zones) {
+  for (const { z, v, p } of zones) {
     const r = zoneRect(z);
     if (!r) continue;
     const st = ZONE_STYLE[z.kind];
     const faded = z.state === "mitigated" || z.state === "filled";
-    const fill = st.fill * (faded ? 0.45 : 1);
-    const stroke = v.channel ? ` stroke="${st.color}" stroke-width="1" stroke-dasharray="5 3"` : "";
+    // Higher-timeframe context: half the fill, a thin dotted edge.
+    const context = p === 3;
+    const fill = st.fill * (faded ? 0.45 : 1) * (context ? 0.5 : 1);
+    const stroke = context
+      ? ` stroke="${st.color}" stroke-width="0.75" stroke-dasharray="2 3" stroke-opacity="0.7"`
+      : v.channel
+        ? ` stroke="${st.color}" stroke-width="1" stroke-dasharray="5 3"`
+        : "";
     zoneOut.push(
-      `<rect data-zone="${xml(z.id)}" data-kind="${xml(z.kind)}" data-layer="${xml(v.layer.source)}" x="${n1(r.x1)}" y="${n1(r.y1)}" width="${n1(Math.max(1, r.x2 - r.x1))}" height="${n1(Math.max(1, r.y2 - r.y1))}" fill="${st.color}" fill-opacity="${fill}"${stroke}><title>${xml(tooltip(zoneTitle(z, v), z.reasons, z.evidence, `${fmt(z.low)} – ${fmt(z.high)}`))}</title></rect>`,
+      `<rect data-zone="${xml(z.id)}" data-kind="${xml(z.kind)}" data-layer="${xml(v.layer.source)}" data-priority="${p}" x="${n1(r.x1)}" y="${n1(r.y1)}" width="${n1(Math.max(1, r.x2 - r.x1))}" height="${n1(Math.max(1, r.y2 - r.y1))}" fill="${st.color}" fill-opacity="${n3(fill)}"${stroke}><title>${xml(tooltip(zoneFull(z, v.layer), z.reasons, z.evidence, `${fmt(z.low)} – ${fmt(z.high)}`))}</title></rect>`,
     );
     if (z.kind === "premium" || z.kind === "discount" || z.kind === "leg-up" || z.kind === "leg-down") continue;
-    const ly = r.y2 - r.y1 >= 14 ? r.y1 + 11 : r.y1 - 3;
-    if (ly < priceT + 8) continue;
-    zoneLabels.push(
-      `<text class="uc-t" x="${n1(r.x1 + 3)}" y="${n1(ly)}" font-size="10" fill="${st.color}" style="fill:${st.color}">${xml(zoneTitle(z, v))}</text>`,
-    );
+    // Inside the zone's top-left corner, lower inside it, just above or below it, then at its right end.
+    const x = Math.max(plotL, r.x1) + 3;
+    const cands: Spot[] = [];
+    for (let k = 0, ly = r.y1 + 11; k < 4 && ly <= r.y2 - 2; k++, ly += 12) cands.push({ x, y: ly, anchor: "start" });
+    cands.push({ x, y: r.y1 - 3, anchor: "start" }, { x, y: r.y2 + 11, anchor: "start" });
+    const xr = Math.min(plotR, r.x2) - 3;
+    cands.push({ x: xr, y: r.y1 + 11, anchor: "end" }, { x: xr, y: r.y1 - 3, anchor: "end" });
+    pending.push({ text: zoneShort(z, v.layer), color: st.color, cands, cls: context ? "uc-ctx" : undefined });
   }
   out.push(`<g class="uc-zones">${zoneOut.join("")}</g>`);
 
@@ -268,51 +379,87 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
   });
 
   // ---- lines ----
-  const tags: { y: number; color: string; text: string; label?: string }[] = [];
+  const tags: Tag[] = [];
   const lineOut: string[] = [];
-  for (const { l, v } of lines) {
+  lines.forEach(({ l, v, p }, order) => {
     const st = LINE_STYLE[l.kind];
-    const pts = l.points.filter((p) => finite(p.price) && typeof p.date === "string");
-    if (!pts.length) continue;
-    const dash = v.channel ? DASH.dashed : DASH[l.style ?? st.dash];
-    const label = lineTitle(l, v);
-    const tip = `<title>${xml(tooltip(label, l.reasons, l.evidence, pts.map((p) => fmt(p.price)).join(" → ")))}</title>`;
-    const attrs = `data-line="${xml(l.id)}" data-kind="${xml(l.kind)}" data-layer="${xml(v.layer.source)}" stroke="${st.color}" stroke-width="${st.width}"${dash ? ` stroke-dasharray="${dash}"` : ""} fill="none"`;
+    const pts = l.points.filter((q) => finite(q.price) && typeof q.date === "string");
+    if (!pts.length) return;
+    const context = p === 3;
+    const dash = context ? "2 3" : v.channel ? DASH.dashed : DASH[l.style ?? st.dash];
+    const short = lineShort(l, v.layer);
+    const long = lineFull(l, v.layer);
+    const tip = `<title>${xml(tooltip(long, l.reasons, l.evidence, pts.map((q) => fmt(q.price)).join(" → ")))}</title>`;
+    const attrs = `data-line="${xml(l.id)}" data-kind="${xml(l.kind)}" data-layer="${xml(v.layer.source)}" data-priority="${p}" stroke="${st.color}" stroke-width="${context ? Math.min(1, st.width) : st.width}"${dash ? ` stroke-dasharray="${dash}"` : ""}${context ? ' stroke-opacity="0.7"' : ""} fill="none"`;
+    // Essentials win a shared axis tag: they come first in its name and give it their colour.
+    const rank = p * 1000 + order;
     if (pts.length === 1) {
       // A level: a horizontal ray from its date to the price axis, its price tagged on the axis.
-      const p = pts[0]!;
-      const yy = y(p.price);
-      if (!inY(yy) || p.date > lastDate) continue;
-      const i = floorIndex(dates, p.date);
+      const q = pts[0]!;
+      const yy = y(q.price);
+      if (q.date > lastDate) return;
+      if (!inY(yy)) {
+        // An essential level beyond the scale is not drawn, but its tag waits at the edge, an arrow pointing to it.
+        if (p === 1)
+          tags.push({
+            y: yy < priceT ? priceT - 100 : priceB + 100,
+            color: st.color,
+            text: fmt(q.price),
+            name: short,
+            rank,
+            full: `${long}: ${fmt(q.price)}`,
+            off: yy < priceT ? "▲" : "▼",
+          });
+        return;
+      }
+      const i = floorIndex(dates, q.date);
       const x1 = i < 0 ? plotL : xi(i);
       lineOut.push(`<line ${attrs} x1="${n1(x1)}" y1="${n1(yy)}" x2="${axisX}" y2="${n1(yy)}">${tip}</line>`);
-      tags.push({ y: yy, color: st.color, text: fmt(p.price), label });
-      continue;
+      tags.push({ y: yy, color: st.color, text: fmt(q.price), name: short, rank, full: `${long}: ${fmt(q.price)}` });
+      return;
     }
     const segs: string[] = [];
-    const xs = pts.map((p) => {
-      const i = floorIndex(dates, p.date);
+    const xs = pts.map((q) => {
+      const i = floorIndex(dates, q.date);
       return i < 0 ? plotL - step : xi(i);
     });
     for (let k = 1; k < pts.length; k++) {
       const c = clipSegment(xs[k - 1]!, y(pts[k - 1]!.price), xs[k]!, y(pts[k]!.price), box);
       if (c) segs.push(`M${n1(c[0])},${n1(c[1])}L${n1(c[2])},${n1(c[3])}`);
     }
-    if (!segs.length) continue;
+    if (!segs.length) return;
     lineOut.push(`<path ${attrs} d="${segs.join("")}">${tip}</path>`);
     const a = pts[pts.length - 2]!;
     const b = pts[pts.length - 1]!;
     const yb = y(b.price);
-    if (!inY(yb)) continue;
+    if (!inY(yb)) return;
     if (l.kind === "bos" || l.kind === "choch") {
       const xm = (Math.max(plotL, xs[pts.length - 2]!) + xs[pts.length - 1]!) / 2;
-      lineOut.push(`<text class="uc-t" x="${n1(xm)}" y="${n1(yb - 4)}" text-anchor="middle" font-size="10" style="fill:${st.color}">${xml(label)}</text>`);
-    } else if (a.price === b.price) tags.push({ y: yb, color: st.color, text: fmt(b.price), label });
-    else lineOut.push(`<text class="uc-t" x="${n1(xs[pts.length - 1]! + 4)}" y="${n1(yb - 4)}" font-size="10" style="fill:${st.color}">${xml(label)}</text>`);
-  }
+      pending.push({
+        text: short,
+        color: st.color,
+        cands: [
+          { x: xm, y: yb - 4, anchor: "middle" },
+          { x: xm, y: yb + 12, anchor: "middle" },
+        ],
+      });
+    } else if (a.price === b.price) tags.push({ y: yb, color: st.color, text: fmt(b.price), name: short, rank, full: `${long}: ${fmt(b.price)}` });
+    else {
+      const xe = xs[pts.length - 1]!;
+      pending.push({
+        text: short,
+        color: st.color,
+        cands: [
+          { x: xe + 4, y: yb - 4, anchor: "start" },
+          { x: xe + 4, y: yb + 12, anchor: "start" },
+          { x: xe - 4, y: yb - 6, anchor: "end" },
+        ],
+      });
+    }
+  });
   out.push(`<g class="uc-lines">${lineOut.join("")}</g>`);
 
-  // ---- markers ----
+  // ---- markers (they claim their place before any inline label) ----
   const markOut: string[] = [];
   for (const { m, v } of markers) {
     if (!finite(m.price) || m.date > lastDate) continue;
@@ -323,26 +470,76 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
     markOut.push(markerSvg(m, v, xi(i), yy));
   }
   out.push(`<g class="uc-markers">${markOut.join("")}</g>`);
-  out.push(`<g class="uc-zone-labels">${zoneLabels.join("")}</g>`);
 
-  // ---- price axis: ticks, then the level tags, nudged apart ----
-  const last = bars[n - 1]!;
-  tags.push({ y: y(last.close), color: last.close >= last.open ? CANDLE.up : CANDLE.down, text: fmt(last.close) });
-  tags.sort((a, b) => a.y - b.y || a.text.localeCompare(b.text));
-  let prev = -Infinity;
+  // ---- price axis: one tag per price (levels at the same price merged), laid out so none overlaps ----
+  tags.push({
+    y: y(last.close),
+    color: last.close >= last.open ? CANDLE.up : CANDLE.down,
+    text: fmt(last.close),
+    name: "",
+    rank: -1,
+    full: `Close: ${fmt(last.close)}`,
+  });
+  const groups = mergeTags(
+    tags.filter((t) => t.off || inY(t.y)),
+    Math.max(1, MERGE_FRACTION * (priceB - priceT)),
+  );
+  const laid = layoutTags(
+    groups.map((g) => g.y),
+    TAG_H,
+    priceT,
+    priceB,
+  );
+  const initials = visible.flatMap((v) => (v.channel ? [channelInitials(v.channel)] : []));
   const tagOut: string[] = [];
-  for (const t of tags) {
-    if (!inY(t.y)) continue;
-    const ty = Math.max(t.y, prev + 15);
-    prev = ty;
-    tagOut.push(
-      `<rect x="${axisX}" y="${n1(ty - 7.5)}" width="${axisW}" height="15" rx="2" fill="${t.color}"/><text class="uc-t uc-tag" x="${axisX + 5}" y="${n1(ty + 3.5)}" style="fill:#ffffff">${xml(t.text)}</text>`,
+  groups.forEach((g, k) => {
+    const ty = laid[k]!;
+    const lead = g.members[0]!;
+    const joined = mergedName(
+      g.members.map((m) => m.name),
+      initials,
     );
-    if (t.label)
-      tagOut.push(`<text class="uc-t" x="${plotR - 4}" y="${n1(t.y - 3)}" text-anchor="end" font-size="10" style="fill:${t.color}">${xml(t.label)}</text>`);
+    const name = lead.off ? `${lead.off} ${joined}` : joined;
+    let left = axisX;
+    let pill = "";
+    if (name) {
+      // The level's name in a pill just left of its price, as TradingView draws a price line's title.
+      const w = textWidth(name, 10) + 8;
+      left = axisX - w - 1;
+      claim({ x1: left, y1: ty - TAG_H / 2, x2: axisX, y2: ty + TAG_H / 2 });
+      pill = `<rect x="${n1(left)}" y="${n1(ty - TAG_H / 2)}" width="${n1(w)}" height="${TAG_H}" rx="2" fill="${lead.color}"/><text class="uc-t uc-tag" x="${n1(left + 4)}" y="${n1(ty + 3.5)}" style="fill:#ffffff">${xml(name)}</text>`;
+    }
+    // A tag pushed off its level keeps a leader line to it.
+    const leader =
+      !lead.off && Math.abs(ty - g.y) > 1
+        ? `<path d="M${n1(left - 8)},${n1(g.y)}L${n1(left)},${n1(ty)}" stroke="${lead.color}" stroke-width="1" fill="none"/>`
+        : "";
+    tagOut.push(
+      `<g class="uc-level"><title>${xml(g.members.map((m) => m.full).join("\n"))}</title>${leader}${pill}<rect x="${axisX}" y="${n1(ty - TAG_H / 2)}" width="${axisW}" height="${TAG_H}" rx="2" fill="${lead.color}"/><text class="uc-t uc-tag" x="${axisX + 5}" y="${n1(ty + 3.5)}" style="fill:#ffffff">${xml(lead.text)}</text></g>`,
+    );
+  });
+
+  // A price tick under a level's tag gives way to it.
+  const tickOut = priceTicks
+    .filter((t) => laid.every((ty) => Math.abs(ty - t.y) > TAG_H / 2 + 2))
+    .map((t) => `<text class="uc-t uc-m" x="${axisX + 6}" y="${n1(t.y + 4)}">${xml(t.text)}</text>`)
+    .join("");
+
+  // ---- inline labels (zones, breaks, sloped lines, fib levels), essentials first, each where it overlaps nothing ----
+  const labelOut: string[] = [];
+  for (const lb of pending) {
+    const text = clip(lb.text);
+    const w = textWidth(text, 10);
+    const spot = lb.cands.find((c) => fits(textBox(c, w, 10)));
+    if (!spot) continue;
+    claim(textBox(spot, w, 10));
+    labelOut.push(
+      `<text class="uc-t uc-halo${lb.cls ? ` ${lb.cls}` : ""}" x="${n1(spot.x)}" y="${n1(spot.y)}"${spot.anchor === "start" ? "" : ` text-anchor="${spot.anchor}"`} font-size="10" style="fill:${lb.color}">${xml(text)}</text>`,
+    );
   }
+  out.push(`<g class="uc-labels">${labelOut.join("")}</g>`);
   out.push(
-    `<g class="uc-axis"><line class="uc-axisline" x1="${axisX}" y1="${plotT}" x2="${axisX}" y2="${plotB}"/><line class="uc-axisline" x1="${plotL}" y1="${plotB}" x2="${axisX}" y2="${plotB}"/>${priceTicks.join("")}${dateTicks.join("")}${tagOut.join("")}</g>`,
+    `<g class="uc-axis"><line class="uc-axisline" x1="${axisX}" y1="${plotT}" x2="${axisX}" y2="${plotB}"/><line class="uc-axisline" x1="${plotL}" y1="${plotB}" x2="${axisX}" y2="${plotB}"/>${tickOut}${dateTicks.join("")}${tagOut.join("")}</g>`,
   );
 
   // ---- title and legend ----
@@ -419,8 +616,16 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
       if (!inY(yy)) continue;
       const key = lv.ratio === 0.5 || lv.ratio === 0.618 || lv.ratio === 0.705;
       parts.push(
-        `<line data-fib="${lv.ratio}" x1="${n1(x0)}" y1="${n1(yy)}" x2="${plotR}" y2="${n1(yy)}" stroke="${key ? "#5d606b" : "#9598a1"}" stroke-width="1"${v.channel ? ' stroke-dasharray="5 3"' : ""}/><text class="uc-t uc-m" x="${n1(x0 + 3)}" y="${n1(yy - 3)}" font-size="10">${xml(`${v.channel ? `${v.channel} · ` : ""}${lv.ratio} (${fmt(lv.price)})`)}</text>`,
+        `<line data-fib="${lv.ratio}" x1="${n1(x0)}" y1="${n1(yy)}" x2="${plotR}" y2="${n1(yy)}" stroke="${key ? "#5d606b" : "#9598a1"}" stroke-width="1"${v.channel ? ' stroke-dasharray="5 3"' : ""}><title>${xml(`${v.channel ? `${v.channel} · ` : ""}Fib ${lv.ratio}: ${fmt(lv.price)}`)}</title></line>`,
       );
+      pending.push({
+        text: `${v.channel ? `${channelInitials(v.channel)} ` : ""}${lv.ratio} (${fmt(lv.price)})`,
+        color: "#787b86",
+        cands: [
+          { x: x0 + 3, y: yy - 3, anchor: "start" },
+          { x: x0 + 3, y: yy + 11, anchor: "start" },
+        ],
+      });
     }
     return `<g class="uc-fib" data-layer="${xml(v.layer.source)}">${parts.join("")}</g>`;
   }
@@ -428,26 +633,33 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
   function markerSvg(m: OverlayMarker, v: Visible, x: number, yy: number): string {
     const st = MARKER_STYLE[m.kind];
     const below = m.position === "below";
-    const text = m.text || m.kind;
+    const text = clip(m.text || m.kind);
     const attrs = `data-marker="${xml(m.id)}" data-kind="${xml(m.kind)}" data-layer="${xml(v.layer.source)}"`;
-    const tip = `<title>${xml(tooltip(`${v.channel ? `${v.channel} · ` : ""}${text}`, undefined, m.evidence, fmt(m.price)))}</title>`;
+    const tip = `<title>${xml(tooltip(`${v.channel ? `${v.channel} · ` : ""}${m.text || m.kind}`, undefined, m.evidence, fmt(m.price)))}</title>`;
     const s = 5;
     const ty = below ? yy + 6 : yy - 6;
     const op = v.channel ? ' fill-opacity="0.7"' : "";
     switch (st.shape) {
       case "up":
+        claim({ x1: x - s, y1: ty, x2: x + s, y2: ty + s * 1.6 });
         return `<path ${attrs} d="M${n1(x)},${n1(ty)}l${s},${s * 1.6}h${-2 * s}z" fill="${st.color}"${op}>${tip}</path>`;
       case "down":
+        claim({ x1: x - s, y1: ty - s * 1.6, x2: x + s, y2: ty });
         return `<path ${attrs} d="M${n1(x)},${n1(ty)}l${s},${-s * 1.6}h${-2 * s}z" fill="${st.color}"${op}>${tip}</path>`;
       case "cross":
-        return `<g ${attrs}>${tip}<path d="M${n1(x - 4)},${n1(ty - 4)}l8,8M${n1(x + 4)},${n1(ty - 4)}l-8,8" stroke="${st.color}" stroke-width="2"/>${m.text ? `<text class="uc-t" x="${n1(x + 7)}" y="${n1(ty + 3)}" font-size="10" style="fill:${st.color}">${xml(m.text)}</text>` : ""}</g>`;
+        claim({ x1: x - 4, y1: ty - 5, x2: x + 8 + (m.text ? textWidth(text, 10) : 0), y2: ty + 5 });
+        return `<g ${attrs}>${tip}<path d="M${n1(x - 4)},${n1(ty - 4)}l8,8M${n1(x + 4)},${n1(ty - 4)}l-8,8" stroke="${st.color}" stroke-width="2"/>${m.text ? `<text class="uc-t uc-halo" x="${n1(x + 7)}" y="${n1(ty + 3)}" font-size="10" style="fill:${st.color}">${xml(text)}</text>` : ""}</g>`;
       case "tag": {
         const w = text.length * 6 + 8;
         const by = below ? ty + 2 : ty - 15;
+        claim({ x1: x - w / 2, y1: by, x2: x + w / 2, y2: by + 13 });
         return `<g ${attrs}>${tip}<rect x="${n1(x - w / 2)}" y="${n1(by)}" width="${w}" height="13" rx="2" fill="${st.color}"${op}/><text class="uc-t uc-tag" x="${n1(x)}" y="${n1(by + 10)}" text-anchor="middle" style="fill:#ffffff">${xml(text)}</text></g>`;
       }
-      default:
-        return `<text ${attrs} class="uc-t" x="${n1(x)}" y="${n1(below ? ty + 9 : ty)}" text-anchor="middle" font-size="10" font-weight="600" style="fill:${st.color}">${tip}${xml(text)}</text>`;
+      default: {
+        const ly = below ? ty + 9 : ty;
+        claim(textBox({ x, y: ly, anchor: "middle" }, textWidth(text, 10), 10));
+        return `<text ${attrs} class="uc-t uc-halo" x="${n1(x)}" y="${n1(ly)}" text-anchor="middle" font-size="10" font-weight="600" style="fill:${st.color}">${tip}${xml(text)}</text>`;
+      }
     }
   }
 
@@ -472,9 +684,12 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
     const items: string[] = [];
     let x = plotL;
     const yy = 34;
+    const hidden = totalItems - shownItems;
+    const note = !full && hidden > 0 ? `Focus: ${shownItems} of ${totalItems} drawings` : "";
+    const limit = W - 8 - (note ? textWidth(note, 11) + 16 : 0);
     const add = (swatch: string, label: string) => {
       const w = 22 + label.length * 6;
-      if (x + w > W - 8) return;
+      if (x + w > limit) return;
       items.push(`${swatch}<text class="uc-t uc-m" x="${n1(x + 18)}" y="${yy + 4}">${xml(label)}</text>`);
       x += w + 8;
     };
@@ -495,23 +710,9 @@ export function chartSvg(data: ChartData, opts: ChartSvgOptions = {}): string {
       if (!present.has(g.id)) continue;
       add(`<rect x="${n1(x)}" y="${yy - 5}" width="14" height="10" rx="2" fill="${g.color}" fill-opacity="0.5"/>`, g.name);
     }
+    if (note) items.push(`<text class="uc-t uc-m" x="${W - 8}" y="${yy + 4}" text-anchor="end">${xml(note)}</text>`);
     return `<g class="uc-legend">${items.join("")}</g>`;
   }
-}
-
-function zoneTitle(z: OverlayZone, v: Visible): string {
-  const st = ZONE_STYLE[z.kind];
-  let label = z.label?.trim() || st.name;
-  if (finite(z.score) && z.score > 1 && !label.includes("×")) label += ` ×${z.score}`;
-  if (z.timeframe) label += ` ${timeframeLabel(z.timeframe)}`;
-  if (z.state && z.state !== "fresh") label += ` (${z.state})`;
-  return v.channel ? `${v.channel} · ${label}` : label;
-}
-
-function lineTitle(l: OverlayLine, v: Visible): string {
-  let label = l.label?.trim() || LINE_STYLE[l.kind].name;
-  if (l.timeframe) label += ` ${timeframeLabel(l.timeframe)}`;
-  return v.channel ? `${v.channel} · ${label}` : label;
 }
 
 /** A native SVG tooltip: the label, the prices, why it is there and the evidence that cites it. */

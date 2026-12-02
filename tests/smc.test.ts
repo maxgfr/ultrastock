@@ -179,6 +179,17 @@ describe("Fibonacci and premium / discount", () => {
     expect(premiumDiscount(170, from, to)).toEqual({ equilibrium: 150, position: 0.7, zone: "premium" });
     expect(premiumDiscount(120, to, from)).toMatchObject({ zone: "discount", position: 0.2 });
     expect(premiumDiscount(150, from, to).zone).toBe("equilibrium");
+    expect(premiumDiscount(200, from, to).zone).toBe("premium");
+    expect(premiumDiscount(100, to, from).zone).toBe("discount");
+  });
+
+  it("beyond the impulse (outside 0–100 % of its range) is neither premium nor discount", () => {
+    const from = { date: day(0), price: 200 };
+    const to = { date: day(10), price: 100 };
+    const above = premiumDiscount(216.89, from, to);
+    expect(above.zone).toBe("above");
+    expect(above.position).toBeCloseTo(1.1689, 10);
+    expect(premiumDiscount(90, from, to)).toMatchObject({ zone: "below", position: -0.1 });
   });
 });
 
@@ -298,12 +309,13 @@ describe("supply / demand and reload zones", () => {
     const a = atr(bars.slice(0, 38))[37]!;
     expect(hl.low).toBeGreaterThanOrEqual(18.5 - 0.5 * a - 1e-9);
     expect(hl.high).toBeLessThanOrEqual(18.5 + 0.5 * a + 1e-9);
-    // … and inside the fib 0.5–0.786 of 15.5 → 24.5, 17.426–20
+    // … and inside the default fib band 0.382–0.786 of 15.5 → 24.5, 17.426–21.062
     expect(hl.low).toBeGreaterThanOrEqual(17.426 - 1e-9);
-    expect(hl.high).toBeLessThanOrEqual(20 + 1e-9);
+    expect(hl.high).toBeLessThanOrEqual(21.062 + 1e-9);
     // here the unfilled FVG of bar 27 (17.833–18.167) and the flipped 18.5 level overlap too: 4 confluences
     expect(best.confluences).toEqual(["fib", "fvg", "polarity-flip", "swing"]);
     expect(hl.reasons.some((x) => /last higher low/.test(x))).toBe(true);
+    expect(hl.reasons.some((x) => /^0\.382–0\.786 retracement/.test(x))).toBe(true);
     expect(r.every((z) => z.low < closes[37]!)).toBe(true);
   });
 

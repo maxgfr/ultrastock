@@ -14,6 +14,7 @@ import { ExprError } from "./core/expr.js";
 import { clockNow, FixtureMiss, setNetMode } from "./core/net.js";
 import { runDirFor } from "./core/paths.js";
 import { technicalsCommand, valuationCommand } from "./commands/analytics.js";
+import { analystVideoCommand, chartCommand, isVideoAnalyst } from "./commands/chart.js";
 import { calendarCommand } from "./commands/calendar.js";
 import {
   analystCommand,
@@ -115,11 +116,14 @@ USAGE
   ultrastock sectors [--market us|eu] [--out <dir>] [--json]
   ultrastock catalysts <symbol> [--days <1-90>] [--out <dir>] [--json]
   ultrastock technicals <symbol> [--interval 1d|1w|4h|1h|15m] [--indicators <name:k=v;…,…>] [--benchmark <symbol>] [--out <dir>] [--json]
+  ultrastock chart <symbol> [--interval 1d|1w|4h|1h|15m] [--lookback <days|6m|1y|2y>] [--analyst <run>[,<run>…]] [--out <dir>] [--json]
   ultrastock valuation <symbol> [--erp <pct>] [--terminal <pct>] [--out <dir>] [--json]
   ultrastock filings <US symbol> [--forms 8-K,10-Q] [--days <n>] [--limit <n>] | filings --search <text> [--out <dir>] [--json]
   ultrastock insiders <symbol> [--limit <n>] [--out <dir>] [--json]
   ultrastock holdings <manager|CIK> [--limit <n>] [--out <dir>] [--json]
   ultrastock analyst <US symbol> [--out <dir>] [--json]
+  ultrastock analyst <video url> --symbol <SYM> [--lang fr] [--frames low|med|high|none] [--out <run>] [--json]
+  ultrastock analyst --out <run> --levels <analyst-levels.json> [--json]   (after transcribing the video's levels)
   ultrastock short <US symbol> [--out <dir>] [--json]
   ultrastock dividends <US symbol> [--limit <n>] [--out <dir>] [--json]
   ultrastock congress [--member <name>] [--doc <DocID>] [--year <yyyy>] [--limit <n>] [--out <dir>] [--json]
@@ -187,6 +191,7 @@ USAGE
 SYMBOLS
   MC.PA, ASML.AS, CW8.PA, an EU ISIN   Euronext — official end-of-day prices
   NVDA, QQQ, BRK.B                     US stocks and ETFs (api.nasdaq.com, unofficial)
+  ^GSPC, SPX, ^DJI, VIX, ^GDAXI, CAC40 indices (Yahoo, daily; CAC40 is Euronext's own, by ISIN)
   BTCUSDT, ETH-EUR, SOL/USDC           Binance spot (official, real time; -USD reads USDT)
 
 COMMANDS
@@ -397,6 +402,16 @@ COMMANDS
             trend template, VCP, support and resistance, recent gaps, breakouts
             and candlesticks, and a bullish score with a reason per point;
             --indicators adds any of the 107 registry indicators. Writes TECHNICALS.md.
+  chart     The chart read the way a chartist reads it, every figure an [E#]:
+            swing structure (HH/HL/LH/LL, higher lows in a row, the last BOS and
+            CHoCH), the invalidation level, the structural stop, reload zones,
+            buy and sell zones, targets with their R, fair value gaps,
+            liquidity and sweeps, premium/discount, PO3, double bottoms and
+            tops, the SMA 200 — on the chart's timeframe and the weekly
+            (resampled from daily bars for stocks and indices). --analyst draws
+            a video analyst's checked levels and compares them with the
+            engine's. Writes CHART.md, chart.html (interactive), chart.svg,
+            chart.json, overlays.json and bars.json.
   valuation What the business earns and what the price assumes: Piotroski,
             Altman Z″ and Beneish scores with their components, quality (margins,
             ROIC, FCF after SBC, leverage, accruals), multiples, a bear/base/bull
@@ -411,6 +426,12 @@ COMMANDS
   holdings  An institution's latest 13F: top positions, weights, and what it
             bought, added, trimmed and sold since the previous quarter (45-day lag).
   analyst   Price targets, ratings, EPS estimates and surprises (Nasdaq, unofficial).
+            With a video URL instead: a chartist's YouTube video as a source —
+            passages that give levels (sponsor segments skipped, chapters
+            matched to --symbol) registered as untrusted documents, frames
+            listed; then --levels checks the levels the agent transcribed (a
+            number heard must be in its passage) and writes the analyst layer
+            for "chart --analyst".
   short     Short interest and days to cover (Nasdaq) and daily short volume (FINRA).
   dividends Dividend history, yield and ex-dates (Nasdaq).
   congress  US House periodic transaction reports, and one report's trades.
@@ -796,6 +817,9 @@ export const VALUE_FLAGS = [
   "min-cap-eur",
   "file",
   "fee-sign",
+  "frames",
+  "levels",
+  "analyst",
 ];
 export const BOOL_FLAGS = [
   "json",
@@ -851,6 +875,7 @@ export const COMMANDS = [
   "sectors",
   "catalysts",
   "technicals",
+  "chart",
   "valuation",
   "filings",
   "insiders",
@@ -977,11 +1002,12 @@ const SPEC: CliSpec = {
       ...NET,
     ],
     technicals: ["interval", "indicators", "benchmark", "out", ...NET],
+    chart: ["interval", "lookback", "analyst", "out", ...NET],
     valuation: ["erp", "terminal", "out", ...NET],
     filings: ["forms", "days", "limit", "search", "out", ...NET],
     insiders: ["limit", "out", ...NET],
     holdings: ["limit", "out", ...NET],
-    analyst: ["out", ...NET],
+    analyst: ["symbol", "lang", "frames", "levels", "out", ...NET],
     short: ["out", ...NET],
     dividends: ["limit", "out", ...NET],
     congress: ["member", "doc", "year", "limit", "out", ...NET],
@@ -1317,6 +1343,7 @@ async function run(args: CommandArgs): Promise<void> {
   if (cmd === "fundamentals") return fundamentalsCommand(args, asJson);
   if (cmd === "valuation") return valuationCommand(args, asJson);
   if (cmd === "technicals") return technicalsCommand(args, asJson);
+  if (cmd === "chart") return chartCommand(args, asJson);
   if (cmd === "screen") return screenCommand(args, asJson);
   if (cmd === "etf") return etfCommand(args, asJson);
   if (cmd === "value") return valueCommand(args, asJson);
@@ -1326,7 +1353,7 @@ async function run(args: CommandArgs): Promise<void> {
   if (cmd === "filings") return filingsCommand(args, asJson);
   if (cmd === "insiders") return insidersCommand(args, asJson);
   if (cmd === "holdings") return holdingsCommand(args, asJson);
-  if (cmd === "analyst") return analystCommand(args, asJson);
+  if (cmd === "analyst") return isVideoAnalyst(args) ? analystVideoCommand(args, asJson) : analystCommand(args, asJson);
   if (cmd === "short") return shortCommand(args, asJson);
   if (cmd === "dividends") return dividendsCommand(args, asJson);
   if (cmd === "congress") return congressCommand(args, asJson);

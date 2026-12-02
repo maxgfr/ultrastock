@@ -1,0 +1,13 @@
+{
+  "kind": "chart NDX — the Nasdaq-100's structure read (trend, swings, invalidation, structural stop, reload zone, targets, weekly context), CHART.md and the drawings",
+  "symbol": "NDX",
+  "fixture": "assets/fixtures/chart-ndx",
+  "chart": { "args": ["NDX"] },
+  "calcs": [],
+  "expect": {
+    "evidenceMin": 80,
+    "keys": ["NDX.chart.close", "NDX.chart.trend", "NDX.chart.invalidation", "NDX.chart.stop", "NDX.chart.reload.low", "NDX.chart.1w.trend"],
+    "files": ["CHART.md", "chart.html", "chart.svg", "chart.json", "overlays.json", "bars.json"]
+  },
+  "answers": { "good": 0, "bad": 3 }
+}

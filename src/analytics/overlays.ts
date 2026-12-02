@@ -37,6 +37,16 @@ export type ZoneKind =
   | "leg-up"
   | "leg-down";
 
+/**
+ * How much a drawing matters to a chartist reading the chart: 1 = essential (the
+ * focus view draws only these: the recent swings, the last BOS / CHoCH, the
+ * invalidation, the stop, the targets, the best reload zone, the nearest
+ * demand / supply, the nearest FVGs, an analyst's levels), 2 = secondary (the
+ * full view adds them), 3 = higher-timeframe context (full view, drawn faint).
+ * Absent: the renderers derive it from the kind (src/report/chart-focus.ts).
+ */
+export type Priority = 1 | 2 | 3;
+
 export type ZoneState = "fresh" | "tested" | "mitigated" | "unfilled" | "partial" | "filled";
 
 export interface ChartPoint {
@@ -64,6 +74,7 @@ export interface OverlayZone {
   timeframe?: Timeframe;
   /** Why the zone is there: each confluence or check, in words. */
   reasons?: string[];
+  priority?: Priority;
 }
 
 export type LineKind =
@@ -93,6 +104,7 @@ export interface OverlayLine {
   evidence?: string;
   timeframe?: Timeframe;
   reasons?: string[];
+  priority?: Priority;
 }
 
 export type MarkerKind = "HH" | "HL" | "LH" | "LL" | "BOS" | "CHoCH" | "sweep" | "swing-high" | "swing-low";
@@ -105,6 +117,7 @@ export interface OverlayMarker {
   text: string;
   position: "above" | "below";
   evidence?: string;
+  priority?: Priority;
 }
 
 export interface VolumeProfileBin {

@@ -534,3 +534,56 @@ describe("serve: hints instead of errors", () => {
     60_000,
   );
 });
+
+describe("serve: the chart", () => {
+  it("draws a symbol's structure with the interactive page, scripts allowed by a nonce for that answer alone", async () => {
+    await withFixture("chart-ndx", async () => {
+      const a = await call("/chart/NDX");
+      expect(a.status).toBe(200);
+      expect(a.headers["content-type"]).toMatch(/text\/html/);
+      const csp = String(a.headers["content-security-policy"]);
+      const nonce = /script-src 'nonce-([A-Za-z0-9+/=]+)'/.exec(csp)?.[1];
+      expect(nonce).toBeTruthy();
+      expect(csp).toMatch(
+        /^default-src 'none'; script-src 'nonce-[^']+'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'$/,
+      );
+      // every script of the page carries that nonce, none loads from elsewhere
+      const scripts = [...a.body.matchAll(/<script\b[^>]*>/g)].map((m) => m[0]);
+      expect(scripts.length).toBeGreaterThanOrEqual(3);
+      for (const s of scripts) {
+        expect(s).toContain(`nonce="${nonce}"`);
+        expect(s).not.toMatch(/\ssrc=/);
+      }
+      expect(a.headers["x-content-type-options"]).toBe("nosniff");
+      expect(a.headers["cache-control"]).toBe("no-store");
+      // a fresh nonce on the next answer
+      const b = await call("/chart/ndx");
+      expect(String(b.headers["content-security-policy"])).not.toContain(nonce!);
+      // the JSON twin: the read and the chart data
+      const j = await call("/api/chart/NDX");
+      expect(j.status).toBe(200);
+      const body = JSON.parse(j.body) as { symbol: string; read: { trend: string }; chart: { layers: Array<{ source: string }> } };
+      expect(body.symbol).toBe("NDX");
+      expect(["up", "down", "range"]).toContain(body.read.trend);
+      expect(body.chart.layers[0]!.source).toBe("engine");
+      // every other route keeps the CSP that allows no script
+      expect((await call("/watch")).headers["content-security-policy"]).toBe(
+        "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      );
+    });
+  });
+
+  it("needs the token, refuses a symbol that is not one and a bad interval, and says why without a stack", async () => {
+    expect((await call("/chart/NDX", { auth: false })).status).toBe(401);
+    expect((await call("/api/chart/NDX", { auth: false })).headers["content-type"]).toMatch(/application\/json/);
+    for (const path of ["/chart/", "/chart/a/b", "/chart/%2e%2e%2fetc", "/chart/%3Cscript%3E", "/chart/AAAAAAAAAAAAAAAAAAAAAAAAAAAAA"])
+      expect((await call(path)).status, path).toBe(404);
+    const bad = await call("/api/chart/NDX?interval=1y");
+    expect(bad.status).toBe(400);
+    expect(bad.body).toMatch(/interval is one of/);
+    expect(String((await call("/chart/NDX?interval=1y")).headers["content-security-policy"])).not.toMatch(/script-src/);
+    const r = await call(`/chart/NDX?token=${TOKEN}`, { auth: false });
+    expect(r.status).toBe(303);
+    expect(r.headers.location).toBe("/chart/NDX");
+  });
+});

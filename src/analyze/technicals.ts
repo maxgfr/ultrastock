@@ -5,9 +5,16 @@
 // exit), volume (OBV trend, MFI, Chaikin money flow), relative strength against
 // a benchmark, and the patterns (52-week range, Minervini's trend template, VCP,
 // support and resistance, recent gaps and breakouts, candlesticks) — plus a
-// bullish score whose every point says why. Closed bars only.
+// bullish score whose every point says why — and a few points of the chart
+// structure (trend, higher lows in a row, the last higher low, the structural
+// stop, the best reload zone, the supply overhead), drawn in chart.json so
+// `report` shows the chart. Closed bars only. A weekly read of a stock or an
+// index is resampled from its daily bars (only crypto venues serve weekly bars).
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { analyzeStructure } from "../analytics/chart-read.js";
+import type { ChartData } from "../analytics/overlays.js";
+import { resampleMonthly, resampleWeekly } from "../analytics/resample.js";
 import { computeIndicator, type IndicatorParams } from "../analytics/indicators/index.js";
 import { breakouts, fiftyTwoWeek, gaps, minerviniTrendTemplate, supportResistance, vcp } from "../analytics/patterns.js";
 import { type Dataset, formatDatasets, type Point, registerDatasets } from "../core/datasets.js";
@@ -17,6 +24,7 @@ import { writeArtifact } from "../engine.js";
 import { getHistory, resolveSymbol } from "../providers/router.js";
 import type { Bar, Interval, PriceSeries } from "../providers/types.js";
 import { type BenchmarkChoice, benchmarkNote, chooseBenchmark, listingConvention } from "./benchmark.js";
+import { idsByField, linkOverlayEvidence, structurePoints, TECHNICALS_STRUCTURE_FIELDS } from "./chart-evidence.js";
 
 export interface TechnicalsOptions {
   interval?: Interval;
@@ -191,15 +199,22 @@ export async function technicalsRun(raw: string, dir: string, opts: TechnicalsOp
   const resolved = await resolveSymbol(raw);
   const interval = opts.interval ?? "1d";
   const days = interval === "1d" ? 729 : interval === "1w" ? 3650 : interval === "4h" ? 330 : interval === "1h" ? 80 : 20;
-  const series = await getHistory(resolved, { from: new Date(now.getTime() - days * 86_400_000), to: now, interval });
+  // Weekly bars of a stock, an ETF or an index: resampled from its daily ones, the week still forming left out.
+  const resampled = interval === "1w" && resolved.instrument.market !== "crypto";
+  const series = await getHistory(resolved, { from: new Date(now.getTime() - days * 86_400_000), to: now, interval: resampled ? "1d" : interval });
   // A crypto pair is labelled by the book that answered (Kraken's BTC-USD in USD when Binance did not answer BTCUSDT).
   const inst = resolved.instrument.market === "crypto" ? series.instrument : resolved.instrument;
   const sym = inst.symbol;
-  const bars = series.bars;
+  const notes = [...series.notes];
+  let bars = series.bars;
+  if (resampled) {
+    const w = resampleWeekly(series.bars);
+    bars = w.partialLast ? w.bars.slice(0, -1) : w.bars;
+    notes.push(`weekly bars resampled from ${series.bars.length} daily bars${w.partialLast ? ", the week still forming left out" : ""}`);
+  }
   if (bars.length < 60) throw new Error(`only ${bars.length} bars for ${sym}: technicals need at least 60`);
   const at = bars.length - 1;
   const last = bars[at]!;
-  const notes = [...series.notes];
   const prov = { ...series.provenance, asOf: last.date };
   const unitOf = (u?: string) => (u === "price" ? inst.currency : u);
   const pts: Point[] = [{ key: `${sym}.ta.close`, label: `${sym} last close (${interval})`, value: last.close, unit: inst.currency }];
@@ -398,6 +413,13 @@ export async function technicalsRun(raw: string, dir: string, opts: TechnicalsOp
     });
   }
 
+  // Chart structure: a few points here, the whole read in `chart`.
+  const window = Math.min(bars.length, interval === "1d" ? 250 : 156);
+  const structure = analyzeStructure(bars, { symbol: sym, timeframe: interval, window });
+  const sp = structurePoints(structure.read, { prefix: `${sym}.chart`, currency: inst.currency, fields: TECHNICALS_STRUCTURE_FIELDS });
+  const structureFrom = pts.length;
+  pts.push(...sp.points);
+
   const ds: Dataset = {
     kind: "technicals",
     title: `${sym}${inst.name ? ` — ${inst.name}` : ""} — technicals (${interval}, ${bars.length} bars to ${last.date})`,
@@ -409,6 +431,19 @@ export async function technicalsRun(raw: string, dir: string, opts: TechnicalsOp
   mkdirSync(dir, { recursive: true });
   const store = EvidenceStore.open(dir, { subject: sym, createdAt: now.toISOString() });
   const reg = registerDatasets(store, [ds]);
+  linkOverlayEvidence(structure.overlays, structure.read, idsByField(sp.fields, reg[0]!.ids.slice(structureFrom)));
+  const daily = resampled ? series.bars : interval === "1d" ? bars : undefined;
+  const chart: ChartData = {
+    symbol: sym,
+    name: inst.name,
+    currency: inst.currency,
+    timeframe: interval,
+    bars: bars.slice(-window),
+    htf: daily ? { ...(interval === "1d" ? { "1w": resampleWeekly(daily).bars.slice(-12) } : {}), "1M": resampleMonthly(daily).bars.slice(-12) } : {},
+    layers: [structure.overlays],
+  };
+  writeArtifact(join(dir, "chart.json"), `${JSON.stringify(chart)}\n`);
+  writeArtifact(join(dir, "bars.json"), `${JSON.stringify(bars.slice(-window))}\n`);
   writeArtifact(
     join(dir, "TECHNICALS.md"),
     `# ${sym} — technicals\n\nEach figure is an [E#] of this run; formulas and reasons follow each reading.\n\n${formatDatasets(reg)}`,
