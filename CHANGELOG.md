@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+# [1.18.0](https://github.com/maxgfr/ultrastock/compare/v1.17.4...v1.18.0) (2026-12-02)
+
+### Features
+
+* **chart:** read and draw chart structure, with YouTube analysts as sources ([#80](https://github.com/maxgfr/ultrastock/issues/80)) ([1cdb988](https://github.com/maxgfr/ultrastock/commit/1cdb988d68cc61403ee0397a12424584d167c132)), closes [#79](https://github.com/maxgfr/ultrastock/issues/79)
+
 ## [1.17.4](https://github.com/maxgfr/ultrastock/compare/v1.17.3...v1.17.4) (2026-12-02)
 
 ### Bug Fixes
