@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 
 // src/cli.ts
-import { readFileSync as readFileSync56, realpathSync as realpathSync5 } from "fs";
+import { readFileSync as readFileSync56, realpathSync as realpathSync6 } from "fs";
 import { resolve as resolve26 } from "path";
 import { pathToFileURL } from "url";
 
 // src/analyze/pack.ts
 import { mkdirSync as mkdirSync9, readFileSync as readFileSync15 } from "fs";
-import { join as join15 } from "path";
+import { join as join16 } from "path";
 
 // src/vendor/webindex-engine.mjs
 import { tmpdir } from "os";
@@ -50,15 +50,30 @@ import { mkdir, open, readFile, rename, rm, stat, writeFile } from "fs/promises"
 import { existsSync as existsSync8, statSync as statSync6 } from "fs";
 import { isAbsolute as isAbsolute2, join as join11 } from "path";
 import { join as join12 } from "path";
+import { createHash as createHash3 } from "crypto";
+import { spawn as spawn4, spawnSync as spawnSync3 } from "child_process";
+import {
+  accessSync as accessSync2,
+  closeSync as closeSync2,
+  constants as constants2,
+  existsSync as existsSync10,
+  lstatSync as lstatSync3,
+  mkdirSync as mkdirSync6,
+  openSync as openSync2,
+  readFileSync as readFileSync11,
+  realpathSync as realpathSync2,
+  rmSync as rmSync7,
+  statSync as statSync8,
+  writeFileSync as writeFileSync6
+} from "fs";
+import { homedir as homedir3 } from "os";
+import { delimiter, dirname as dirname3, join as join15, resolve as resolve5, sep as sep2 } from "path";
 import { createContext, Script } from "vm";
 import { promisify } from "util";
 import { gunzip } from "zlib";
-import { spawnSync as spawnSync3 } from "child_process";
-import { existsSync as existsSync11, lstatSync as lstatSync3, mkdirSync as mkdirSync7, readFileSync as readFileSync12, statSync as statSync9, writeFileSync as writeFileSync7 } from "fs";
-import { dirname as dirname3, join as join17, resolve as resolve7 } from "path";
 import { createHash as createHash5 } from "crypto";
-import { existsSync as existsSync13, readdirSync as readdirSync9, readFileSync as readFileSync14, realpathSync as realpathSync2, statSync as statSync10 } from "fs";
-import { basename as basename5, dirname as dirname4, join as join21, relative, resolve as resolve9, sep as sep2 } from "path";
+import { existsSync as existsSync13, readdirSync as readdirSync9, readFileSync as readFileSync14, realpathSync as realpathSync3, statSync as statSync10 } from "fs";
+import { basename as basename5, dirname as dirname4, join as join21, relative, resolve as resolve9, sep as sep3 } from "path";
 import { fileURLToPath } from "url";
 import { createInterface } from "readline";
 import { createHash as createHash6, timingSafeEqual } from "crypto";
@@ -1429,9 +1444,9 @@ function columnOf(ref) {
 }
 function temporalOf(code) {
   if (code.length > 255 || /\[[hms]+\]/i.test(code)) return void 0;
-  const bare = code.replace(/"[^"]*"|[\\_*].|\[[^[\]]*\]|General|E[+-]/gi, "");
-  const time2 = /[hs]/i.test(bare);
-  const date = /[yd]/i.test(bare) || !time2 && /m/i.test(bare);
+  const bare2 = code.replace(/"[^"]*"|[\\_*].|\[[^[\]]*\]|General|E[+-]/gi, "");
+  const time2 = /[hs]/i.test(bare2);
+  const date = /[yd]/i.test(bare2) || !time2 && /m/i.test(bare2);
   return date && time2 ? "datetime" : date ? "date" : time2 ? "time" : void 0;
 }
 function cellTemporals(xml2) {
@@ -4728,9 +4743,18 @@ function looksLikeJunkExtraction(text2) {
   const prose = t.split("\n").filter((l) => l.trim().length >= 60 && !JUNK_PATTERNS.some(([re]) => re.test(l))).length;
   return prose < 3 ? strong[1] : void 0;
 }
+function readFellShort(res) {
+  if (REFUSED_STATUS.has(res.status)) return res.status ? `got HTTP ${res.status}` : "got no answer";
+  if (res.status < 200 || res.status >= 300) return void 0;
+  const junk = looksLikeJunkExtraction(res.text);
+  if (junk) return `read a ${junk}`;
+  return res.text.trim().length < THIN_READ_CHARS ? "found almost no text" : void 0;
+}
 var JUNK_PATTERNS;
 var CHALLENGE_PAGES;
 var CHALLENGE_MAX_CHARS;
+var REFUSED_STATUS;
+var THIN_READ_CHARS;
 var init_junk = __esm({
   "src/junk.ts"() {
     "use strict";
@@ -4763,9 +4787,19 @@ var init_junk = __esm({
       [/^\W*(?:#+\s*)?making sure you(?:'|’| a)re not a bot\b/i, "anti-bot proof-of-work challenge"],
       [/\bset up anubis to protect (?:the|this) server\b|\bprotected by anubis\b/i, "anti-bot proof-of-work challenge"],
       // Apple's forums interstitial and its kin.
-      [/^\W*(?:#+\s*)?security verification in progress\b|\bplease wait while we verify your browser\b/i, "anti-bot interstitial"]
+      [/^\W*(?:#+\s*)?security verification in progress\b|\bplease wait while we verify your browser\b/i, "anti-bot interstitial"],
+      // A bot-protection block page as a headless browser renders it — lemonde.fr
+      // serves Firecrawl Local this one: an apology, then a CAPTCHA.
+      [/\ba required part of this site couldn[’']t load\b/i, "anti-bot interstitial"],
+      // A CAPTCHA's prompt: Amazon's, the French one on lemonde.fr's block page, the generic one.
+      [
+        /\benter the characters (?:you see|shown|displayed)(?: (?:below|in the image))?\b|\btype the characters you see in (?:this|the) image\b|\bentrez les caractères affichés dans l[’']image\b/i,
+        "CAPTCHA challenge"
+      ]
     ];
     CHALLENGE_MAX_CHARS = 4e3;
+    REFUSED_STATUS = /* @__PURE__ */ new Set([0, 401, 402, 403, 429, 503]);
+    THIN_READ_CHARS = 200;
   }
 });
 function browserFetchMode(explicit) {
@@ -4775,13 +4809,6 @@ function browserFetchMode(explicit) {
 function browserFetchModeFor(opts) {
   const m = browserFetchMode(opts.browser);
   return m === "off" && opts.human && opts.browser !== "off" ? "fallback" : m;
-}
-function worthRendering(res) {
-  if (RENDER_STATUS.has(res.status)) return res.status ? `got HTTP ${res.status}` : "got no answer";
-  if (res.status < 200 || res.status >= 300) return void 0;
-  const junk = looksLikeJunkExtraction(res.text);
-  if (junk) return `read a ${junk}`;
-  return res.text.trim().length < 200 ? "found almost no text" : void 0;
 }
 function canShowWindow(platform = process.platform, env2 = process.env) {
   const ci = env2.CI?.trim().toLowerCase();
@@ -4795,7 +4822,7 @@ function humanWall(text2) {
   const t = text2.trim();
   return t && t.length < LOGIN_WALL_MAX && LOGIN_WALL.test(t.slice(0, 800)) ? "login wall" : void 0;
 }
-var RENDER_STATUS;
+var worthRendering;
 var LOGIN_WALL;
 var LOGIN_WALL_MAX;
 var init_mode = __esm({
@@ -4803,7 +4830,7 @@ var init_mode = __esm({
     "use strict";
     init_brand();
     init_junk();
-    RENDER_STATUS = /* @__PURE__ */ new Set([0, 401, 403, 429, 503]);
+    worthRendering = readFellShort;
     LOGIN_WALL = /\b(?:sign|log) ?in (?:to (?:continue|read|view|see|access|keep reading)|or (?:sign up|register|create an account))\b|\byou (?:must|need to|have to) (?:be )?(?:signed|logged) ?in\b|\bplease (?:sign|log) ?in\b/i;
     LOGIN_WALL_MAX = 1500;
   }
@@ -5082,10 +5109,10 @@ function detectBrowserBinary(opts = {}) {
   const home = opts.home ?? homedir();
   const explicit = opts.env ? opts.env("BROWSER_BIN") : env("BROWSER_BIN");
   if (explicit) {
-    const bare = !/[\\/]/.test(explicit);
+    const bare2 = !/[\\/]/.test(explicit);
     const win = platform === "win32";
     const names2 = win && !/\.[a-z0-9]+$/i.test(explicit) ? [explicit, `${explicit}.exe`] : [explicit];
-    const options = bare ? (sys.PATH ?? (win ? sys.Path : void 0) ?? "").split(win ? ";" : ":").filter(Boolean).flatMap((d) => names2.map((n2) => (win ? win32 : posix).join(d, n2))) : [explicit];
+    const options = bare2 ? (sys.PATH ?? (win ? sys.Path : void 0) ?? "").split(win ? ";" : ":").filter(Boolean).flatMap((d) => names2.map((n2) => (win ? win32 : posix).join(d, n2))) : [explicit];
     const found = options.find(exists);
     if (!found) throw new Error(`BROWSER_BIN points at "${explicit}", which is not an executable file`);
     return { kind: kindOf(found), path: found };
@@ -5155,9 +5182,9 @@ __export(discovery_exports, {
   parseCdpEndpoint: () => parseCdpEndpoint
 });
 function assertLoopback(host) {
-  const bare = host.replace(/^\[|\]$/g, "").toLowerCase();
-  if (!LOOPBACK.has(bare)) throw new Error(`refusing non-loopback DevTools host "${host}" (only 127.0.0.1, ::1 and localhost are allowed)`);
-  return bare;
+  const bare2 = host.replace(/^\[|\]$/g, "").toLowerCase();
+  if (!LOOPBACK.has(bare2)) throw new Error(`refusing non-loopback DevTools host "${host}" (only 127.0.0.1, ::1 and localhost are allowed)`);
+  return bare2;
 }
 function loopbackSocketUrl(wsUrl) {
   let url;
@@ -5191,8 +5218,8 @@ function checkPort(port, input) {
   return port;
 }
 function dialHost(host) {
-  const bare = assertLoopback(host);
-  return bare === "localhost" ? "127.0.0.1" : bare;
+  const bare2 = assertLoopback(host);
+  return bare2 === "localhost" ? "127.0.0.1" : bare2;
 }
 async function http(method, port, host, path2, timeoutMs = REQUEST_TIMEOUT_MS) {
   const { request } = await import("http");
@@ -7817,6 +7844,1216 @@ var init_locale = __esm({
     NO_REGION = "wt";
   }
 });
+function cacheDir() {
+  return namedCacheDir() ?? userTmpDir("cache");
+}
+function setCacheMode(next2) {
+  mode = { ...mode, ...next2 };
+}
+function cacheMode() {
+  return { ...mode };
+}
+var DEFAULT_TTL_MS;
+var namedCacheDir;
+var TEXT_VARIANTS;
+var MARKDOWN_VARIANTS;
+var PLAIN;
+var sameFormat;
+var PDF_CACHE_NS;
+var DOC_CACHE_NS;
+var VIDEO_CACHE_NS;
+var DOCUMENT_NAMESPACES;
+var WRITTEN_NAMESPACES;
+var mode;
+var hashBody;
+var ensured;
+var announced;
+var wouldRescue;
+var wouldRender;
+var WRITER_TMP;
+var ORPHAN_GRACE_MS;
+var init_cache = __esm({
+  "src/cache.ts"() {
+    "use strict";
+    init_fetch();
+    init_doc();
+    init_video();
+    init_firecrawl();
+    init_url();
+    init_no_write();
+    init_private_dir();
+    init_brand();
+    init_mode();
+    init_junk();
+    DEFAULT_TTL_MS = 24 * 60 * 60 * 1e3;
+    namedCacheDir = () => env("CACHE_DIR") ?? brand().cacheDir;
+    TEXT_VARIANTS = ["", "consent", "full"];
+    MARKDOWN_VARIANTS = ["md", "consent-md", "full-md"];
+    PLAIN = [""];
+    sameFormat = (variant) => MARKDOWN_VARIANTS.includes(variant) ? MARKDOWN_VARIANTS : TEXT_VARIANTS;
+    PDF_CACHE_NS = "pdf";
+    DOC_CACHE_NS = "doc";
+    VIDEO_CACHE_NS = "video";
+    DOCUMENT_NAMESPACES = [PDF_CACHE_NS, DOC_CACHE_NS, VIDEO_CACHE_NS, "pdf-inspector", "pdftotext", "anydoc", "ocr"];
+    WRITTEN_NAMESPACES = ["native", "firecrawl", "browser", ...DOCUMENT_NAMESPACES];
+    mode = { refresh: false, offline: false };
+    hashBody = (text2) => createHash3("sha256").update(text2).digest("hex").slice(0, 16);
+    ensured = /* @__PURE__ */ new Set();
+    announced = /* @__PURE__ */ new Set();
+    wouldRescue = (entry2) => !entry2.firecrawlTried && !entry2.documentType && (entry2.extractor ?? "native") === "native" && readFellShort(entry2) !== void 0;
+    wouldRender = (entry2) => !entry2.browserTried && !entry2.documentType && ["native", "firecrawl"].includes(entry2.extractor ?? "native") && worthRendering(entry2) !== void 0;
+    WRITER_TMP = /\.\d+\.\d+\.tmp$/;
+    ORPHAN_GRACE_MS = 10 * 60 * 1e3;
+  }
+});
+var FIRECRAWL_IMAGE_TAG;
+var FIRECRAWL_IMAGE_DIGEST;
+var FIRECRAWL_PLAYWRIGHT_DIGEST;
+var FIRECRAWL_POSTGRES_DIGEST;
+var FIRECRAWL_LOCAL_VERSION;
+var init_firecrawl_pins = __esm({
+  "src/firecrawl-pins.ts"() {
+    "use strict";
+    FIRECRAWL_IMAGE_TAG = "2.11.892";
+    FIRECRAWL_IMAGE_DIGEST = "sha256:ef3c128b37e933637882335249c28f201c19568eb13bc03a30f5d2673b5e22bd";
+    FIRECRAWL_PLAYWRIGHT_DIGEST = "sha256:227ce3d8059173925a5a0697c63a1e947662cca934a609151651f578774edd5d";
+    FIRECRAWL_POSTGRES_DIGEST = "sha256:ee267d9b736b15939c8306029d138ec98b38896bcdfb62f7aaa54f5118b61426";
+    FIRECRAWL_LOCAL_VERSION = "0.1.1";
+  }
+});
+function renderAsset(template) {
+  return template.replaceAll("{{CLI}}", brand().cli);
+}
+function composeAssets() {
+  const base3 = join15(cacheDir(), "compose");
+  return [
+    { path: join15(base3, "docker-compose.yml"), content: renderAsset(COMPOSE_YAML) },
+    { path: join15(base3, "docker", "searxng", "settings.yml"), content: renderAsset(SEARXNG_SETTINGS_YAML) },
+    { path: join15(base3, "docker", "firecrawl", "firecrawl.env"), content: renderAsset(FIRECRAWL_ENV) }
+  ];
+}
+function ensureComposeMaterialized() {
+  const assets = composeAssets();
+  for (const a of assets) writeIfChanged(a.path, a.content);
+  return assets[0].path;
+}
+function untrustedStack() {
+  const assets = composeAssets();
+  const searxngDir = resolve5(dirname3(assets[1].path));
+  const hint = (p, why2) => p === searxngDir || resolve5(p).startsWith(`${searxngDir}${sep2}`) ? `${why2} (a SearXNG container started by an earlier version took ${searxngDir} over \u2014 its entrypoint chowned its config mount; remove that directory, with sudo if need be, and retry)` : why2;
+  for (const a of assets) {
+    let body;
+    let unreadable = false;
+    try {
+      body = readFileSync11(a.path, "utf8");
+    } catch (e) {
+      unreadable = e.code === "EACCES";
+    }
+    if (body !== a.content) {
+      const why2 = `${a.path} does not hold the stack this binary ships, and could not be rewritten`;
+      return unreadable ? hint(a.path, why2) : why2;
+    }
+  }
+  const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
+  if (uid === void 0) return void 0;
+  const root = resolve5(cacheDir());
+  const chosen = !!(env("CACHE_DIR") ?? brand().cacheDir);
+  const top = chosen ? root : dirname3(root);
+  const paths = /* @__PURE__ */ new Set();
+  for (const a of assets) {
+    for (let p = resolve5(a.path); p !== top && p !== dirname3(p); p = dirname3(p)) paths.add(p);
+  }
+  for (const p of [top, ...paths]) {
+    try {
+      const st = p === top && chosen ? statSync8(p) : lstatSync3(p);
+      if (st.isSymbolicLink()) return `${p} is a symbolic link`;
+      if (st.uid !== uid) return hint(p, `${p} belongs to another user`);
+      if (st.mode & 2 && !(st.isDirectory() && st.mode & 512)) return `${p} is writable by anyone`;
+    } catch (e) {
+      return `${p} cannot be inspected (${e.message})`;
+    }
+  }
+  return void 0;
+}
+function writeIfChanged(path2, content) {
+  try {
+    if (existsSync10(path2) && readFileSync11(path2, "utf8") === content) return;
+    mkdirSync6(dirname3(path2), { recursive: true, mode: 448 });
+    writeFileSync6(path2, content);
+  } catch {
+  }
+}
+function pullTimeoutMs() {
+  return envInt("DOCKER_PULL_TIMEOUT_MS", DEFAULT_PULL_TIMEOUT_MS);
+}
+function embedModel() {
+  return env("EMBED_MODEL") ?? "nomic-embed-text";
+}
+function defaultRun(cmd, args, opts) {
+  const res = spawnSync3(cmd, args, {
+    encoding: "utf8",
+    timeout: opts.timeoutMs,
+    maxBuffer: 64 * 1024 * 1024,
+    stdio: opts.capture ? "pipe" : "inherit"
+  });
+  const code = res.error?.code;
+  return {
+    ok: !res.error && res.status === 0,
+    stdout: res.stdout ?? "",
+    stderr: res.stderr ?? (res.error ? String(res.error.message) : ""),
+    missing: code === "ENOENT",
+    ...code === "ETIMEDOUT" ? { timedOut: true } : {}
+  };
+}
+function defaultHas(cmd) {
+  const probe = defaultRun(process.platform === "win32" ? "where" : "which", [cmd], { timeoutMs: 1e4, capture: true });
+  return probe.ok && probe.stdout.trim().length > 0;
+}
+function combine(names2) {
+  const specs = names2.map((n2) => STACKS[n2]);
+  if (specs.some((x) => !x)) return null;
+  const found = specs;
+  if (found.length === 1) return found[0];
+  return {
+    profiles: [...new Set(found.flatMap((x) => x.profiles))],
+    summary: found.map((x) => x.summary).join("\n  "),
+    ports: [...new Map(found.flatMap((x) => x.ports).map((p) => [p[0], p])).values()],
+    postUp: (file, run3) => found.flatMap((x) => x.postUp?.(file, run3) ?? [])
+  };
+}
+function stackControl(service, action, deps = {}) {
+  const run3 = deps.run ?? defaultRun;
+  const has = deps.has ?? defaultHas;
+  const names2 = Array.isArray(service) ? service : [service];
+  const tag = `${brand().cli} ${names2.join("+")}`;
+  const spec = combine(names2);
+  if (!spec) {
+    const bad = names2.filter((n2) => !STACKS[n2]);
+    return { message: `${brand().cli}: unknown service ${bad.map((b) => `"${b}"`).join(", ")} \u2014 expected one of ${STACK_SERVICES.join(", ")}`, code: 1 };
+  }
+  if (action !== "up" && action !== "down" && action !== "status") {
+    return { message: `${tag}: unknown action "${action}" (use: up | down | status)`, code: 1 };
+  }
+  if (names2.length === 1 && names2[0] === "firecrawl") {
+    const engine = firecrawlStackEngine({ ...deps, has });
+    if (typeof engine !== "string") return { message: `${tag}: ${engine.error}`, code: 1 };
+    if (engine === "local") return localControl(action, tag, { ...deps, has });
+  }
+  if (!has("docker")) {
+    return { message: `${tag}: docker not found on PATH. The stack is optional \u2014 everything it provides degrades to a note.`, code: 1 };
+  }
+  const file = ensureComposeMaterialized();
+  const distrust = untrustedStack();
+  if (distrust) {
+    return {
+      message: `${tag}: refusing to run docker against the stack in ${dirname3(file)} \u2014 ${distrust}. Set ${envName("CACHE_DIR")} to a directory only you can write.`,
+      code: 1
+    };
+  }
+  const daemon = run3("docker", ["info", "--format", "{{.ServerVersion}}"], { timeoutMs: DAEMON_PROBE_TIMEOUT_MS, capture: true });
+  if (!daemon.ok) {
+    const why2 = daemon.stderr.trim().split("\n")[0];
+    return {
+      message: `${tag}: docker is installed but its daemon is not answering \u2014 start Docker (Docker Desktop, colima, or \`systemctl start docker\`) and retry.${why2 ? `
+${why2}` : ""}`,
+      code: 1
+    };
+  }
+  const profiles = spec.profiles.flatMap((p) => ["--profile", p]);
+  if (action === "down") {
+    const r3 = run3("docker", ["compose", "-f", file, ...profiles, "down"], { timeoutMs: DOWN_TIMEOUT_MS, capture: true });
+    return { message: r3.ok ? `${tag}: stopped.` : `${tag}: down failed.
+${r3.stderr}`, code: r3.ok ? 0 : 1 };
+  }
+  if (action === "status") {
+    const r3 = run3("docker", ["compose", "-f", file, ...profiles, "ps"], { timeoutMs: PS_TIMEOUT_MS, capture: true });
+    return { message: r3.ok ? r3.stdout.trim() || `${tag}: no services running.` : `${tag}: status failed.
+${r3.stderr}`, code: r3.ok ? 0 : 1 };
+  }
+  const pulled = run3("docker", ["compose", "-f", file, ...profiles, "pull"], { timeoutMs: pullTimeoutMs() });
+  if (!pulled.ok) {
+    const why2 = pulled.timedOut ? ` after ${pullTimeoutMs()}ms (the images are large \u2014 raise ${envName("DOCKER_PULL_TIMEOUT_MS")})` : " \u2014 docker's output above says why";
+    return { message: `${tag}: pulling the images failed${why2}.${pulled.stderr ? `
+${pulled.stderr}` : ""}`, code: 1 };
+  }
+  const up = run3("docker", ["compose", "-f", file, ...profiles, "up", "-d", "--wait"], { timeoutMs: UP_TIMEOUT_MS });
+  if (!up.ok) {
+    const why2 = up.timedOut ? ` \u2014 the services were not healthy within ${UP_TIMEOUT_MS / 1e3}s` : "";
+    const taken = up.timedOut ? "" : `
+  a port already taken? ${spec.ports.map(([port, name, variable]) => `:${port} (${name}, ${envName(variable)})`).join(", ")} \u2014 stop what holds it, or point that variable at it and leave this service down.`;
+    return { message: `${tag}: up failed${why2}.${taken}${up.stderr ? `
+${up.stderr}` : ""}`, code: 1 };
+  }
+  return { message: [`${tag}: ${spec.summary}`, ...spec.postUp?.(file, run3) ?? []].join("\n"), code: 0 };
+}
+function localFiles() {
+  const dir2 = join15(cacheDir(), "firecrawl-local");
+  return {
+    dir: dir2,
+    pid: join15(dir2, "serve.pid"),
+    log: join15(dir2, "serve.log"),
+    updateLock: join15(dir2, "update.lock"),
+    updateState: join15(dir2, "update.json"),
+    updateLog: join15(dir2, "update.log")
+  };
+}
+function firecrawlStackEngine(deps = {}) {
+  const raw = (env("FIRECRAWL_ENGINE") ?? "auto").trim().toLowerCase();
+  if (raw === "local" || raw === "docker") return raw;
+  if (raw !== "auto" && raw !== "") return { error: `${envName("FIRECRAWL_ENGINE")}=${raw} is not one of auto, local, docker.` };
+  if (firecrawlLocalPid(deps) !== void 0) return "local";
+  return (deps.has ?? defaultHas)(LOCAL_BIN) ? "local" : "docker";
+}
+function firecrawlLocalPid(deps = {}) {
+  return liveLocal(deps)?.pid;
+}
+function readPidFile(path2) {
+  let raw;
+  try {
+    raw = readFileSync11(path2, "utf8");
+  } catch {
+    return void 0;
+  }
+  const [first, second] = raw.trim().split(/\s+/);
+  const pid = Number.parseInt(first ?? "", 10);
+  if (!Number.isInteger(pid) || pid <= 0) return void 0;
+  return { pid, auto: second === "auto" };
+}
+function liveLocal(deps) {
+  const rec = readPidFile(localFiles().pid);
+  if (!rec) return void 0;
+  const cmd = (deps.commandOf ?? defaultCommandOf)(rec.pid);
+  return cmd?.includes(LOCAL_BIN) ? rec : void 0;
+}
+function describeHolder(health, probe) {
+  const engine = engineFromHealth(health.body);
+  if (engine.kind === "firecrawl-local") return engine;
+  const root = probe(`${LOCAL_BASE}/`, 0);
+  return root && looksLikeFirecrawl(root.contentType ?? null, root.body) ? { kind: "self-hosted" } : { kind: "other" };
+}
+function localControl(action, tag, deps) {
+  const probe = deps.probe ?? defaultProbe;
+  const kill = deps.kill ?? defaultKill;
+  const commandOf = deps.commandOf ?? defaultCommandOf;
+  const files = localFiles();
+  const live = liveLocal(deps);
+  const ours = live?.pid;
+  const cli = brand().cli;
+  const docker = `${envName("FIRECRAWL_ENGINE")}=docker ${cli} firecrawl`;
+  const versionOf = (h2) => {
+    const engine = engineFromHealth(h2.body);
+    return engine.kind === "firecrawl-local" ? engine.version : void 0;
+  };
+  const localLine = (version2) => `firecrawl-local${version2 ? ` ${version2}` : ""} answering at ${LOCAL_BASE}` + (ours !== void 0 ? ` \u2014 started by ${cli}${live?.auto ? " on first use" : ""} (pid ${ours}), cloud off` : ` \u2014 not started by ${cli}: its own FIRECRAWL_CLOUD decides what it passes on to Firecrawl Cloud`);
+  const heldBy = (h2) => {
+    const who = describeHolder(h2, probe);
+    if (who.kind === "firecrawl-local") return void 0;
+    return {
+      message: who.kind === "self-hosted" ? `${tag}: :${LOCAL_PORT} is held by the self-hosted Firecrawl (Docker), not firecrawl-local \u2014 \`${docker} ${action === "status" ? "status" : "down"}\` drives that one.` : `${tag}: :${LOCAL_PORT} is held by another program, not Firecrawl \u2014 stop it, or point ${envName("FIRECRAWL")} at a Firecrawl elsewhere.`,
+      // A status is an answer either way; up and down did not do what was asked.
+      code: action === "status" ? 0 : 1
+    };
+  };
+  if (action === "status") {
+    const h2 = probe(`${LOCAL_BASE}/health`, 0);
+    const versions = (running) => {
+      const state = firecrawlLocalUpdateState({ running, ours: running !== void 0 && ours !== void 0 }, deps);
+      return state.binary ? `
+  versions: ${state.summary}` : "";
+    };
+    if (!h2) return { message: `${tag}: firecrawl-local is not running${deps.has(LOCAL_BIN) ? "" : " (and not on PATH)"}.${versions(void 0)}`, code: 0 };
+    return heldBy(h2) ?? { message: `${tag}: ${localLine(versionOf(h2))}.${versions(versionOf(h2))}`, code: 0 };
+  }
+  if (action === "down") {
+    if (ours !== void 0) {
+      kill(ours);
+      for (const end = Date.now() + LOCAL_STOP_WAIT_MS; Date.now() < end && commandOf(ours)?.includes(LOCAL_BIN); ) sleepSync(100);
+      rmSync7(files.pid, { force: true });
+      return { message: `${tag}: stopped firecrawl-local (pid ${ours}).`, code: 0 };
+    }
+    rmSync7(files.pid, { force: true });
+    const h2 = probe(`${LOCAL_BASE}/health`, 0);
+    if (!h2) return { message: `${tag}: firecrawl-local is not running.`, code: 0 };
+    return heldBy(h2) ?? { message: `${tag}: firecrawl-local answers at ${LOCAL_BASE} but was not started by ${cli} \u2014 stop it where it was started.`, code: 1 };
+  }
+  if (!deps.has(LOCAL_BIN)) {
+    return {
+      message: `${tag}: firecrawl-local not found on PATH \u2014 install it (\`cargo install firecrawl-local\`), or set ${envName("FIRECRAWL_ENGINE")}=docker for the Docker stack.`,
+      code: 1
+    };
+  }
+  const before = probe(`${LOCAL_BASE}/health`, 0);
+  if (before) return heldBy(before) ?? { message: `${tag}: already up \u2014 ${localLine(versionOf(before))}.`, code: 0 };
+  try {
+    mkdirSync6(files.dir, { recursive: true, mode: 448 });
+  } catch {
+  }
+  const started = (deps.spawnDetached ?? defaultSpawnDetached)(LOCAL_BIN, ["serve", "--port", String(LOCAL_PORT)], {
+    env: { ...process.env, FIRECRAWL_CLOUD: "off" },
+    logPath: files.log
+  });
+  if (!started.pid) return { message: `${tag}: could not start firecrawl-local${started.error ? ` \u2014 ${started.error}` : ""}.`, code: 1 };
+  try {
+    writeFileSync6(files.pid, `${started.pid}
+`, { mode: 384 });
+  } catch {
+  }
+  const h = probe(`${LOCAL_BASE}/health`, LOCAL_UP_TIMEOUT_MS);
+  const version = h ? engineFromHealth(h.body) : void 0;
+  if (version?.kind !== "firecrawl-local") {
+    kill(started.pid);
+    rmSync7(files.pid, { force: true });
+    const tail = logTail(files.log);
+    return {
+      message: `${tag}: firecrawl-local did not answer ${LOCAL_BASE}/health within ${LOCAL_UP_TIMEOUT_MS / 1e3} s \u2014 stopped it. Its log: ${files.log}${tail ? `
+${tail}` : ""}`,
+      code: 1
+    };
+  }
+  return {
+    message: [
+      `${tag}: firecrawl-local${version.version ? ` ${version.version}` : ""} is up (:${LOCAL_PORT}, pid ${started.pid}) \u2014 one binary, no Docker.`,
+      "  cloud:   off (FIRECRAWL_CLOUD=off) \u2014 nothing is passed on to Firecrawl Cloud; search skips it rather than ask.",
+      "  effect:  it rescues the pages the built-in reader cannot read (refused, walled, a JavaScript shell, almost no text); a site crawl is handed to it only when the per-host delay is 0 (at any other delay the built-in walk is faster); --firecrawl off opts out of both.",
+      `  next:    optional \u2014 on the default base the engine starts it on first need (${envName("FIRECRAWL_AUTOSTART")}=0 turns that off); it runs until \`firecrawl down\`.`,
+      `  log:     ${files.log}`
+    ].join("\n"),
+    code: 0
+  };
+}
+function firecrawlAutostartSetting() {
+  const raw = env("FIRECRAWL_AUTOSTART");
+  if (raw !== void 0 && !envFlag("FIRECRAWL_AUTOSTART")) return { enabled: false, why: `${envName("FIRECRAWL_AUTOSTART")}=${raw}` };
+  const engine = (env("FIRECRAWL_ENGINE") ?? "auto").toLowerCase();
+  if (engine !== "auto" && engine !== "local") return { enabled: false, why: `${envName("FIRECRAWL_ENGINE")}=${engine}` };
+  return { enabled: true };
+}
+function autostartFirecrawlLocal(deps = {}) {
+  const setting = firecrawlAutostartSetting();
+  if (!setting.enabled) return Promise.resolve({ answered: false, why: `auto-start is off (${setting.why})` });
+  if (autostartAttempt && Date.now() - autostartAttempt.at < AUTOSTART_RETRY_MS) return autostartAttempt.result;
+  const result = (async () => {
+    if (firecrawlAutoupdateSetting().enabled) updateLocalInBackground(deps);
+    return startLocalOnce(deps, { auto: true });
+  })().catch((e) => ({ answered: false, why: e.message }));
+  autostartAttempt = { at: Date.now(), result };
+  return result;
+}
+async function startLocalOnce(deps, opts) {
+  const has = deps.has ?? defaultHas;
+  const health = deps.health ?? defaultHealth;
+  const alive = deps.alive ?? defaultAlive;
+  const commandOf = deps.commandOf ?? defaultCommandOf;
+  const waitMs = deps.waitMs ?? AUTOSTART_WAIT_MS;
+  const pollMs = deps.pollMs ?? AUTOSTART_POLL_MS;
+  const url = `${LOCAL_BASE}/health`;
+  const files = localFiles();
+  const end = Date.now() + waitMs;
+  const waitForHealth = async (stop) => {
+    for (; ; ) {
+      if (await health(url)) return true;
+      if (stop?.() || Date.now() >= end) return false;
+      await new Promise((r3) => setTimeout(r3, pollMs));
+    }
+  };
+  if (!has(LOCAL_BIN)) return { answered: false, why: `${LOCAL_BIN} is not on PATH` };
+  if (await health(url)) return { answered: true };
+  try {
+    mkdirSync6(files.dir, { recursive: true, mode: 448 });
+  } catch {
+  }
+  const claim = claimStart(files.pid, commandOf);
+  if (claim === "busy") {
+    return await waitForHealth() ? { answered: true } : { answered: false, why: `${LOCAL_BIN} is starting elsewhere and has not answered ${url} yet` };
+  }
+  const started = (deps.spawnDetached ?? defaultSpawnDetached)(LOCAL_BIN, ["serve", "--port", String(LOCAL_PORT)], {
+    env: { ...process.env, FIRECRAWL_CLOUD: "off" },
+    logPath: files.log
+  });
+  const release = (pid2) => {
+    if (claim !== "ours") return;
+    const rec = readPidFile(files.pid);
+    if (rec === void 0 ? isEmptyFile(files.pid) : rec.pid === pid2) rmSync7(files.pid, { force: true });
+  };
+  if (!started.pid) {
+    release();
+    return { answered: false, why: `could not start ${LOCAL_BIN}${started.error ? ` \u2014 ${started.error}` : ""}` };
+  }
+  const pid = started.pid;
+  if (claim === "ours") {
+    try {
+      writeFileSync6(files.pid, `${pid}
+${opts.auto ? "auto\n" : ""}`, { mode: 384 });
+    } catch {
+    }
+  }
+  let exited = false;
+  const answered3 = await waitForHealth(() => exited = !alive(pid));
+  if (answered3 && !exited && alive(pid)) return { answered: true, pid };
+  if (exited || !alive(pid)) {
+    release(pid);
+    if (answered3 || await waitForHealth()) return { answered: true };
+    return { answered: false, why: `${LOCAL_BIN} exited at once \u2014 its log: ${files.log}` };
+  }
+  return { answered: false, pid, why: `${LOCAL_BIN} (pid ${pid}) did not answer ${url} within ${waitMs / 1e3} s \u2014 left running; its log: ${files.log}` };
+}
+function claimStart(path2, commandOf) {
+  for (let attempt2 = 0; attempt2 < 2; attempt2++) {
+    try {
+      closeSync2(openSync2(path2, "wx", 384));
+      return "ours";
+    } catch (e) {
+      if (e.code !== "EEXIST") return "unclaimed";
+    }
+    const rec = readPidFile(path2);
+    if (rec ? commandOf(rec.pid)?.includes(LOCAL_BIN) : isEmptyFile(path2) && fileAgeMs(path2) < CLAIM_STALE_MS) return "busy";
+    rmSync7(path2, { force: true });
+  }
+  return "busy";
+}
+function isEmptyFile(path2) {
+  try {
+    return readFileSync11(path2, "utf8").trim() === "";
+  } catch {
+    return false;
+  }
+}
+function fileAgeMs(path2) {
+  try {
+    return Date.now() - statSync8(path2).mtimeMs;
+  } catch {
+    return Number.POSITIVE_INFINITY;
+  }
+}
+function compareVersions(a, b) {
+  const x = VERSION_RE.exec(a);
+  const y = VERSION_RE.exec(b);
+  if (!x || !y) return void 0;
+  for (let i = 1; i <= 3; i++) {
+    const d = Number(x[i]) - Number(y[i]);
+    if (d !== 0) return Math.sign(d);
+  }
+  const preX = x[4] !== void 0;
+  const preY = y[4] !== void 0;
+  return preX === preY ? 0 : preX ? -1 : 1;
+}
+function firecrawlAutoupdateSetting() {
+  const raw = env("FIRECRAWL_AUTOUPDATE");
+  if (raw !== void 0 && !envFlag("FIRECRAWL_AUTOUPDATE")) return { enabled: false, why: `${envName("FIRECRAWL_AUTOUPDATE")}=${raw}` };
+  return firecrawlAutostartSetting();
+}
+function firecrawlLocalInstalled(deps = {}) {
+  const path2 = (deps.which ?? defaultWhich)(LOCAL_BIN);
+  if (!path2) return void 0;
+  const mtime = (deps.mtimeOf ?? defaultMtime)(path2);
+  const hit = installedMemo.get(path2);
+  if (hit && mtime !== void 0 && hit.mtime === mtime) return { path: path2, ...hit.version ? { version: hit.version } : {} };
+  const r3 = (deps.run ?? defaultRun)(path2, ["--version"], { timeoutMs: VERSION_TIMEOUT_MS, capture: true });
+  const version = r3.ok ? VERSION_RE.exec(r3.stdout)?.[0] : void 0;
+  if (mtime !== void 0) installedMemo.set(path2, { mtime, ...version ? { version } : {} });
+  return { path: path2, ...version ? { version } : {} };
+}
+function installCommand() {
+  return `cargo install ${LOCAL_BIN} --version ${FIRECRAWL_LOCAL_VERSION} --locked`;
+}
+function cargoBinDir() {
+  const root = process.env.CARGO_INSTALL_ROOT?.trim() || process.env.CARGO_HOME?.trim() || join15(homedir3(), ".cargo");
+  return resolve5(root, "bin");
+}
+function updateFacts(deps) {
+  const validated = FIRECRAWL_LOCAL_VERSION;
+  const found = firecrawlLocalInstalled(deps);
+  if (!found) return { validated };
+  const facts = { validated, binary: found.path, ...found.version ? { installed: found.version } : {} };
+  if (!found.version) return facts;
+  const cmp = compareVersions(found.version, validated);
+  if (cmp === void 0) return facts;
+  facts.cmp = cmp;
+  if (cmp >= 0) return facts;
+  const bin = cargoBinDir();
+  let real3;
+  try {
+    real3 = realpathSync2(found.path);
+  } catch {
+  }
+  if (resolve5(dirname3(found.path)) !== bin && (real3 === void 0 || dirname3(real3) !== bin)) {
+    facts.manual = `${found.path} was not installed by cargo (not in ${bin})`;
+    return facts;
+  }
+  const cargo = (deps.which ?? defaultWhich)("cargo");
+  if (!cargo) facts.manual = "cargo is not on PATH";
+  else facts.cargo = cargo;
+  return facts;
+}
+function readUpdateAttempt(path2) {
+  try {
+    const o = JSON.parse(readFileSync11(path2, "utf8"));
+    if (typeof o.version !== "string" || typeof o.at !== "number") return void 0;
+    return { version: o.version, at: o.at, ...typeof o.ok === "boolean" ? { ok: o.ok } : {} };
+  } catch {
+    return void 0;
+  }
+}
+function writeUpdateAttempt(path2, attempt2) {
+  try {
+    writeFileSync6(path2, `${JSON.stringify(attempt2)}
+`, { mode: 384 });
+  } catch {
+  }
+}
+function updateRunning(path2) {
+  return fileAgeMs(path2) < UPDATE_STALE_MS;
+}
+function claimUpdate(path2) {
+  for (let attempt2 = 0; attempt2 < 2; attempt2++) {
+    try {
+      closeSync2(openSync2(path2, "wx", 384));
+      return true;
+    } catch (e) {
+      if (e.code !== "EEXIST") return false;
+    }
+    if (updateRunning(path2)) return false;
+    rmSync7(path2, { force: true });
+  }
+  return false;
+}
+function updateLocalInBackground(deps) {
+  const facts = updateFacts(deps);
+  if (facts.cmp === void 0 || facts.cmp >= 0) return { started: false, why: "not behind the validated version" };
+  if (!facts.cargo) return { started: false, why: facts.manual ?? "cargo is not on PATH" };
+  const files = localFiles();
+  const recent = (a) => a?.version === facts.validated && Date.now() - a.at < UPDATE_RETRY_MS;
+  if (recent(readUpdateAttempt(files.updateState))) return { started: false, why: `${facts.validated} was tried in the last 24 h` };
+  try {
+    mkdirSync6(files.dir, { recursive: true, mode: 448 });
+  } catch {
+  }
+  if (!claimUpdate(files.updateLock)) return { started: false, why: "another install holds the claim" };
+  if (recent(readUpdateAttempt(files.updateState))) {
+    rmSync7(files.updateLock, { force: true });
+    return { started: false, why: `${facts.validated} was tried in the last 24 h` };
+  }
+  const at = Date.now();
+  writeUpdateAttempt(files.updateState, { version: facts.validated, at });
+  const started = (deps.spawnDetached ?? defaultSpawnDetached)(
+    process.execPath,
+    ["-e", UPDATE_SCRIPT, facts.cargo, facts.validated, files.updateState, files.updateLock, String(UPDATE_TIMEOUT_MS)],
+    { env: process.env, logPath: files.updateLog }
+  );
+  if (!started.pid) {
+    writeUpdateAttempt(files.updateState, { version: facts.validated, at, ok: false });
+    rmSync7(files.updateLock, { force: true });
+    return { started: false, why: `could not start cargo${started.error ? ` \u2014 ${started.error}` : ""}` };
+  }
+  return { started: true, why: `${installCommand()} (pid ${started.pid}), log ${files.updateLog}` };
+}
+function keepFirecrawlLocalCurrent(deps = {}) {
+  const setting = firecrawlAutoupdateSetting();
+  if (!setting.enabled) return Promise.resolve({ why: `auto-update is off (${setting.why})` });
+  if (upkeepAttempt && Date.now() - upkeepAttempt.at < UPKEEP_RETRY_MS) return upkeepAttempt.result;
+  const result = (async () => {
+    const update = updateLocalInBackground(deps);
+    const restart = await restartIfStale(deps);
+    return { ...update.started ? { updating: true } : {}, ...restart, why: [update.why, restart.why].filter(Boolean).join("; ") };
+  })().catch((e) => ({ why: e.message }));
+  upkeepAttempt = { at: Date.now(), result };
+  return result;
+}
+async function restartIfStale(deps) {
+  const commandOf = deps.commandOf ?? defaultCommandOf;
+  const live = liveLocal({ commandOf });
+  if (!live) return {};
+  const h = await (deps.health ?? defaultHealth)(`${LOCAL_BASE}/health`);
+  const engine = h ? engineFromHealth(h.body) : void 0;
+  if (engine?.kind !== "firecrawl-local" || !engine.version) return {};
+  const installed2 = firecrawlLocalInstalled(deps)?.version;
+  const cmp = installed2 ? compareVersions(engine.version, installed2) : void 0;
+  if (cmp === void 0 || cmp >= 0) return {};
+  const alive = deps.alive ?? defaultAlive;
+  const pollMs = deps.pollMs ?? AUTOSTART_POLL_MS;
+  const running = () => alive(live.pid) && commandOf(live.pid)?.includes(LOCAL_BIN) === true;
+  (deps.kill ?? defaultKill)(live.pid);
+  for (const end = Date.now() + LOCAL_STOP_WAIT_MS; running() && Date.now() < end; ) await new Promise((r3) => setTimeout(r3, pollMs));
+  if (running()) return { why: `${LOCAL_BIN} ${engine.version} (pid ${live.pid}) did not stop within ${LOCAL_STOP_WAIT_MS / 1e3} s \u2014 left running` };
+  const files = localFiles();
+  if (readPidFile(files.pid)?.pid === live.pid) rmSync7(files.pid, { force: true });
+  const started = await startLocalOnce(deps, { auto: live.auto });
+  return {
+    restarted: true,
+    answered: started.answered,
+    ...started.pid ? { pid: started.pid } : {},
+    why: `restarted ${LOCAL_BIN} ${engine.version} \u2192 ${installed2}${started.why ? ` \u2014 ${started.why}` : ""}`
+  };
+}
+function firecrawlLocalUpdateState(opts = {}, deps = {}) {
+  const facts = updateFacts(deps);
+  const files = localFiles();
+  const setting = firecrawlAutoupdateSetting();
+  const autoUpdate = setting.enabled ? { enabled: true } : { enabled: false, why: setting.why };
+  const ours = opts.ours ?? (opts.running !== void 0 && liveLocal({ commandOf: deps.commandOf ?? defaultCommandOf }) !== void 0);
+  const attempt2 = readUpdateAttempt(files.updateState);
+  const lastAttempt = attempt2?.version === facts.validated ? attempt2 : void 0;
+  const cli = brand().cli;
+  const command2 = installCommand();
+  let state;
+  if (!facts.binary) state = "not-installed";
+  else if (facts.cmp === void 0) state = "unknown";
+  else if (facts.cmp > 0) state = "ahead";
+  else if (facts.cmp === 0) state = "current";
+  else if (existsSync10(files.updateLock) && updateRunning(files.updateLock)) state = "updating";
+  else if (lastAttempt?.ok === false && Date.now() - lastAttempt.at < UPDATE_RETRY_MS) state = "update-failed";
+  else state = "update-available";
+  const restartCmp = opts.running && facts.installed ? compareVersions(opts.running, facts.installed) : void 0;
+  const restartPending = restartCmp !== void 0 && restartCmp < 0;
+  const head = [
+    opts.running ? `${opts.running} running` : "not running",
+    facts.installed ? `${facts.installed} installed` : facts.binary ? "installed (version unknown)" : "not installed",
+    `${facts.validated} validated`
+  ].join(", ");
+  const byHand = `update: ${command2}`;
+  const tail = [];
+  if (state === "not-installed") tail.push(`install: ${command2}`);
+  else if (state === "ahead") tail.push("newer than validated, left as is");
+  else if (state === "updating") tail.push(`updating in background (log ${files.updateLog})`);
+  else if (state === "update-failed") tail.push(`the update failed (log ${files.updateLog}), tried again a day after; ${byHand}`);
+  else if (state === "update-available") {
+    if (!autoUpdate.enabled) tail.push(`${byHand} (auto-update off: ${autoUpdate.why})`);
+    else if (facts.manual) tail.push(`${byHand} (${facts.manual})`);
+    else if (lastAttempt && Date.now() - lastAttempt.at < UPDATE_RETRY_MS)
+      tail.push(`${byHand} (last tried ${new Date(lastAttempt.at).toISOString()}, not again before a day has passed \u2014 log ${files.updateLog})`);
+    else tail.push(`updates in background on next use (log ${files.updateLog})`);
+  }
+  if (restartPending) {
+    tail.push(
+      !ours ? `restart pending \u2014 not started by ${cli}: restart it where it was started` : autoUpdate.enabled ? "restart pending \u2014 on next use" : `restart pending \u2014 \`${cli} firecrawl down && ${cli} firecrawl up\``
+    );
+  }
+  return {
+    validated: facts.validated,
+    ...facts.binary ? { binary: facts.binary } : {},
+    ...facts.installed ? { installed: facts.installed } : {},
+    ...opts.running ? { running: opts.running } : {},
+    ours,
+    autoUpdate,
+    state,
+    restartPending,
+    ...facts.manual ? { manual: facts.manual } : {},
+    command: command2,
+    log: files.updateLog,
+    ...lastAttempt ? { lastAttempt } : {},
+    summary: `${LOCAL_BIN} ${head}${tail.length ? ` \u2014 ${tail.join("; ")}` : ""}`
+  };
+}
+function defaultWhich(cmd) {
+  const win = process.platform === "win32";
+  const exts = win ? (process.env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";").filter(Boolean) : [""];
+  for (const dir2 of (process.env.PATH ?? "").split(delimiter)) {
+    if (!dir2) continue;
+    for (const ext of exts) {
+      const p = join15(dir2, cmd + ext);
+      try {
+        if (!statSync8(p).isFile()) continue;
+        if (!win) accessSync2(p, constants2.X_OK);
+        return p;
+      } catch {
+      }
+    }
+  }
+  return void 0;
+}
+function defaultMtime(path2) {
+  try {
+    return statSync8(path2).mtimeMs;
+  } catch {
+    return void 0;
+  }
+}
+async function defaultHealth(url) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 1e3);
+  try {
+    const key2 = env("FIRECRAWL_KEY");
+    const res = await fetch(url, { signal: ctrl.signal, headers: key2 ? { authorization: `Bearer ${key2}` } : {} });
+    const body = (await res.text()).slice(0, 4096);
+    return { status: res.status, contentType: res.headers.get("content-type"), body };
+  } catch {
+    return void 0;
+  } finally {
+    clearTimeout(t);
+  }
+}
+function defaultAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+}
+function logTail(path2, lines = 5) {
+  try {
+    return readFileSync11(path2, "utf8").trimEnd().split("\n").slice(-lines).map((l) => `  ${l}`).join("\n");
+  } catch {
+    return "";
+  }
+}
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+function defaultSpawnDetached(cmd, args, opts) {
+  let fd;
+  try {
+    fd = openSync2(opts.logPath, "a", 384);
+    const child = spawn4(cmd, args, { detached: true, stdio: ["ignore", fd, fd], env: opts.env, windowsHide: true });
+    child.on("error", () => {
+    });
+    child.unref();
+    return child.pid ? { pid: child.pid } : { error: `${cmd} did not start` };
+  } catch (e) {
+    return { error: e.message };
+  } finally {
+    if (fd !== void 0) closeSync2(fd);
+  }
+}
+function defaultProbe(url, waitMs) {
+  const key2 = env("FIRECRAWL_KEY");
+  const res = spawnSync3(process.execPath, ["-e", PROBE_SCRIPT, url, String(waitMs)], {
+    encoding: "utf8",
+    timeout: waitMs + 1e4,
+    env: { ...process.env, ...key2 ? { STACK_PROBE_BEARER: key2 } : {} }
+  });
+  try {
+    const out = JSON.parse(res.stdout || "null");
+    return out && typeof out.status === "number" ? { status: out.status, contentType: out.contentType ?? null, body: String(out.body ?? "") } : void 0;
+  } catch {
+    return void 0;
+  }
+}
+function defaultKill(pid) {
+  try {
+    process.kill(pid, "SIGTERM");
+    return true;
+  } catch {
+    return false;
+  }
+}
+function defaultCommandOf(pid) {
+  const r3 = process.platform === "win32" ? defaultRun("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], { timeoutMs: 1e4, capture: true }) : defaultRun("ps", ["-p", String(pid), "-o", "command="], { timeoutMs: 1e4, capture: true });
+  const out = r3.ok ? r3.stdout.trim() : "";
+  return out && !/^INFO:/i.test(out) ? out : void 0;
+}
+var COMPOSE_YAML;
+var SEARXNG_SETTINGS_YAML;
+var FIRECRAWL_ENV;
+var DEFAULT_PULL_TIMEOUT_MS;
+var UP_TIMEOUT_MS;
+var DOWN_TIMEOUT_MS;
+var PS_TIMEOUT_MS;
+var MODEL_PULL_TIMEOUT_MS;
+var DAEMON_PROBE_TIMEOUT_MS;
+var STACKS;
+var STACK_SERVICES;
+var SERVICE_PROFILES;
+var LOCAL_BIN;
+var LOCAL_PORT;
+var LOCAL_BASE;
+var LOCAL_UP_TIMEOUT_MS;
+var LOCAL_STOP_WAIT_MS;
+var AUTOSTART_RETRY_MS;
+var AUTOSTART_WAIT_MS;
+var AUTOSTART_POLL_MS;
+var CLAIM_STALE_MS;
+var autostartAttempt;
+var UPKEEP_RETRY_MS;
+var UPDATE_RETRY_MS;
+var UPDATE_STALE_MS;
+var UPDATE_TIMEOUT_MS;
+var VERSION_TIMEOUT_MS;
+var VERSION_RE;
+var installedMemo;
+var UPDATE_SCRIPT;
+var upkeepAttempt;
+var PROBE_SCRIPT;
+var init_stack = __esm({
+  "src/stack.ts"() {
+    "use strict";
+    init_brand();
+    init_cache();
+    init_firecrawl();
+    init_firecrawl_pins();
+    COMPOSE_YAML = `# Optional, fully-local, no-API-key stack for a semantic mode, web
+# search and content extraction. Start it with \`{{CLI}} semantic up\` (or
+# \`docker compose --profile all up -d\`). The published bundle stays
+# dependency-free \u2014 it only speaks HTTP to these containers on localhost;
+# nothing here is required for Tier-1 retrieval.
+#
+# Profiles let you start subsets:
+#   --profile semantic  \u2192 qdrant + ollama (vector search)
+#   --profile search    \u2192 searxng (web discovery)
+#   --profile all       \u2192 everything above
+#   --profile extract   \u2192 firecrawl (content cleaning; \`{{CLI}} firecrawl up\`)
+# \u2500\u2500 One stack, however many tools use it \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
+# Any tool needing SearXNG or Firecrawl binds the SAME host ports. Run two from
+# separate compose projects and only one can ever be up: the second fails with
+# "port is already allocated", after leaving its sidecars running.
+#
+# So this file uses one fixed project name, one set of container names and one
+# set of volumes. A second tool bringing the stack up is a no-op against the
+# containers already running, and the whole thing costs one machine's worth of
+# RAM rather than one per tool.
+#
+# WARNING: any tool shipping its own copy of these service blocks must keep them
+# byte-identical. Docker compares the RESOLVED config, so a divergence makes an
+# up from one recreate the other's running containers.
+
+name: skills
+
+services:
+  # Vector database \u2014 Apache-2.0, self-hosted, no key.
+  qdrant:
+    image: qdrant/qdrant:v1.18.2
+    container_name: skills-qdrant
+    ports:
+      - "127.0.0.1:6333:6333"
+    volumes:
+      - qdrant:/qdrant/storage
+    restart: unless-stopped
+    profiles: ["semantic", "all"]
+    healthcheck:
+      # The image ships no curl/wget \u2014 probe the REST port over bash's /dev/tcp.
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Local embedding server \u2014 no key, no data leaves the machine. Pull the model
+  # once: \`docker compose exec ollama ollama pull nomic-embed-text\`
+  # (\`{{CLI}} semantic up\` does this for you).
+  ollama:
+    image: ollama/ollama:0.30.7
+    container_name: skills-ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    restart: unless-stopped
+    profiles: ["semantic", "all"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Self-hosted metasearch for keyless web discovery. JSON output is enabled in
+  # docker/searxng/settings.yml so the engine can be queried programmatically.
+  # Also backs Firecrawl's keyless /search through SEARXNG_ENDPOINT.
+  searxng:
+    image: searxng/searxng:2026.6.11-a1490676e
+    container_name: skills-searxng
+    ports:
+      - "127.0.0.1:8888:8080"
+    environment:
+      - SEARXNG_BASE_URL=http://localhost:8888/
+      # The image's entrypoint runs as root and, by default, chowns its config
+      # mount to its own user (uid 977) \u2014 on Linux that is the host directory,
+      # which then belongs to someone else, cannot even be read back, and the
+      # stack refuses to be driven from it. Told not to, it only warns.
+      - FORCE_OWNERSHIP=false
+    volumes:
+      # Read-only: the settings are this binary's, verified before every docker
+      # call, and nothing in the container may change them \u2014 not the chown
+      # above, nor the settings.yml.new it drops beside a file older than its
+      # own template.
+      - ./docker/searxng:/etc/searxng:ro
+    restart: unless-stopped
+    profiles: ["search", "all"]
+    healthcheck:
+      # busybox wget is in the image; /healthz answers on the container port.
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  # Self-hosted Firecrawl \u2014 keyless content cleaning. Fetches a page with a real
+  # browser and returns main-content markdown, which beats the built-in regex
+  # HTML stripper on nav/cookie chrome and is the only way JS-rendered pages
+  # yield any text at all. Keyless because USE_DB_AUTHENTICATION=false; see
+  # docker/firecrawl/firecrawl.env for the tunables.
+  #
+  # Deliberately NOT in the "all" profile: it is ~3 GB of images and 5
+  # containers, and \`{{CLI}} semantic up\` must stay cheap.
+  #
+  #   docker compose --profile search --profile extract up -d --wait
+  firecrawl:
+    image: ghcr.io/firecrawl/firecrawl:${FIRECRAWL_IMAGE_TAG}@${FIRECRAWL_IMAGE_DIGEST}
+    container_name: skills-firecrawl
+    ports:
+      - "127.0.0.1:3002:3002"
+    env_file:
+      - ./docker/firecrawl/firecrawl.env
+    environment:
+      # Wiring lives here; tunables live in the env file above.
+      - HOST=0.0.0.0
+      - PORT=3002
+      - ENV=local
+      - REDIS_URL=redis://firecrawl-redis:6379
+      - REDIS_RATE_LIMIT_URL=redis://firecrawl-redis:6379
+      - PLAYWRIGHT_MICROSERVICE_URL=http://firecrawl-playwright:3000/scrape
+      - POSTGRES_HOST=firecrawl-postgres
+      - NUQ_RABBITMQ_URL=amqp://firecrawl-rabbitmq:5672
+      # Keeps /search keyless by delegating to the searxng service above.
+      # Unreachable when the \`search\` profile is down \u2014 Firecrawl then falls
+      # back to DuckDuckGo on its own.
+      - SEARXNG_ENDPOINT=http://searxng:8080
+    command: node dist/src/harness.js --start-docker
+    depends_on:
+      firecrawl-redis:
+        condition: service_started
+      firecrawl-playwright:
+        condition: service_started
+      firecrawl-postgres:
+        condition: service_started
+      firecrawl-rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    profiles: ["extract"]
+    # The image ships no curl/wget, but it is a Node image \u2014 probe with node.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    # Trimmed for a 16 GB laptop; upstream asks for 4 CPU / 8 GB. Measured at
+    # 2.3 GB steady under 5 concurrent scrapes, so 3 GB was too tight a cap \u2014
+    # MAX_RAM=0.8 in the env file makes Firecrawl self-throttle at ~3.2 GB
+    # (through 2.10; 2.11 no longer reads it, and this cap is what bounds it).
+    cpus: 2.0
+    mem_limit: 4g
+    memswap_limit: 4g
+
+  # Headless-browser sidecar \u2014 this is what makes JS-rendered pages extractable.
+  firecrawl-playwright:
+    image: ghcr.io/firecrawl/playwright-service:latest@${FIRECRAWL_PLAYWRIGHT_DIGEST}
+    container_name: skills-firecrawl-playwright
+    environment:
+      - PORT=3000
+      - BLOCK_MEDIA=true
+      - MAX_CONCURRENT_PAGES=4
+    restart: unless-stopped
+    profiles: ["extract"]
+    cpus: 1.5
+    mem_limit: 2g
+    memswap_limit: 2g
+    tmpfs:
+      - /tmp/.cache:noexec,nosuid,size=512m
+
+  firecrawl-redis:
+    image: redis:alpine
+    container_name: skills-firecrawl-redis
+    command: redis-server --bind 0.0.0.0
+    restart: unless-stopped
+    profiles: ["extract"]
+
+  firecrawl-rabbitmq:
+    image: rabbitmq:3-management
+    container_name: skills-firecrawl-rabbitmq
+    restart: unless-stopped
+    profiles: ["extract"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  firecrawl-postgres:
+    image: ghcr.io/firecrawl/nuq-postgres:latest@${FIRECRAWL_POSTGRES_DIGEST}
+    container_name: skills-firecrawl-postgres
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+    volumes:
+      - firecrawl_pg:/var/lib/postgresql/data
+    restart: unless-stopped
+    profiles: ["extract"]
+
+volumes:
+  qdrant:
+  ollama:
+  firecrawl_pg:
+`;
+    SEARXNG_SETTINGS_YAML = `# Minimal SearXNG config for keyless, self-hosted web discovery. The important
+# bit is enabling the JSON output format so the CLI can query it
+# programmatically (\`/search?format=json\`) \u2014 most PUBLIC instances disable it,
+# which is why a local one ships here.
+#
+# The service names and ports below are deliberately stable, so several tools on
+# one machine share a single container rather than each starting their own.
+use_default_settings: true
+
+server:
+  # Override with a real random secret if you expose this beyond localhost.
+  secret_key: "searxng-local-dev-change-me"
+  # The limiter/bot-detection middleware answers 403 to format=json requests.
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: ""
+  formats:
+    - html
+    - json
+`;
+    FIRECRAWL_ENV = `# Tunables for the self-hosted Firecrawl stack (docker compose --profile extract).
+# Wiring (hostnames, ports, SEARXNG_ENDPOINT) lives in docker-compose.yml and
+# overrides anything set here.
+
+# THIS is what makes the API keyless through 2.10. Turning it on would require a
+# Supabase project; there is no reason to for a localhost stack. 2.11 dropped
+# the setting: its open-source build has no authentication to turn on.
+USE_DB_AUTHENTICATION=false
+
+# Firecrawl's Rust PDF extractor, which is OFF by default upstream. Without it
+# Firecrawl falls back to pdf-parse (JS) for PDFs. Still keyless: this is the
+# local Rust path, not the MinerU / Fire PDF routes, which need API credentials.
+# Reached as a rung of the PDF ladder when the built-in reader finds no text.
+PDF_RUST_EXTRACT_ENABLE=true
+
+# Postgres credentials for the bundled nuq-postgres container. It is not
+# published on a host port, so these never leave the compose network.
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+POSTGRES_DB=postgres
+POSTGRES_PORT=5432
+
+# Admin queue dashboard at http://localhost:3002/admin/CHANGEME/queues
+BULL_AUTH_KEY=CHANGEME
+
+# Concurrency, trimmed for a laptop. Upstream defaults are 8/5/5/10 and assume
+# a 4-CPU / 8-GB box; these keep the stack near ~4 GB total. Read through 2.10
+# only, like MAX_CPU / MAX_RAM below: 2.11 runs NUQ_WORKER_COUNT scrape workers
+# (5 by default) and is bounded by the container's cpus / mem_limit.
+NUM_WORKERS_PER_QUEUE=2
+MAX_CONCURRENT_JOBS=3
+BROWSER_POOL_SIZE=2
+CRAWL_CONCURRENT_REQUESTS=4
+
+# Back off before the host runs out of headroom.
+MAX_CPU=0.8
+MAX_RAM=0.8
+
+LOGGING_LEVEL=info
+`;
+    DEFAULT_PULL_TIMEOUT_MS = 12e5;
+    UP_TIMEOUT_MS = 3e5;
+    DOWN_TIMEOUT_MS = 12e4;
+    PS_TIMEOUT_MS = 3e4;
+    MODEL_PULL_TIMEOUT_MS = 6e5;
+    DAEMON_PROBE_TIMEOUT_MS = 15e3;
+    STACKS = {
+      searxng: {
+        profiles: ["search"],
+        summary: "SearXNG is up (:8888) \u2014 keyless discovery, JSON API enabled.",
+        ports: [[8888, "SearXNG", "SEARXNG"]]
+      },
+      firecrawl: {
+        profiles: ["search", "extract"],
+        summary: "Firecrawl is up (:3002 \xB7 playwright \xB7 redis \xB7 rabbitmq \xB7 postgres), with SearXNG behind it.",
+        ports: [
+          [8888, "SearXNG", "SEARXNG"],
+          [3002, "Firecrawl", "FIRECRAWL"]
+        ],
+        postUp: () => [
+          "  keyless: USE_DB_AUTHENTICATION=false \u2014 no API key is sent or needed.",
+          "  effect:  pages are now cleaned by a real browser; --firecrawl off opts out."
+        ]
+      },
+      semantic: {
+        profiles: ["semantic"],
+        summary: "Qdrant (:6333) and Ollama (:11434) are up.",
+        ports: [
+          [6333, "Qdrant", "QDRANT"],
+          [11434, "Ollama", "OLLAMA"]
+        ],
+        postUp: (file, run3) => {
+          const model = embedModel();
+          const pull = run3("docker", ["compose", "-f", file, "exec", "-T", "ollama", "ollama", "pull", model], { timeoutMs: MODEL_PULL_TIMEOUT_MS, capture: true });
+          return [pull.ok ? `  model:   ${model} ready` : `  model:   pull it yourself: docker compose -f ${file} exec ollama ollama pull ${model}`];
+        }
+      },
+      all: {
+        profiles: ["all", "extract"],
+        summary: "The whole stack is up (Qdrant \xB7 Ollama \xB7 SearXNG \xB7 Firecrawl).",
+        ports: [
+          [6333, "Qdrant", "QDRANT"],
+          [11434, "Ollama", "OLLAMA"],
+          [8888, "SearXNG", "SEARXNG"],
+          [3002, "Firecrawl", "FIRECRAWL"]
+        ],
+        postUp: (file, run3) => STACKS.semantic.postUp(file, run3)
+      }
+    };
+    STACK_SERVICES = Object.keys(STACKS);
+    SERVICE_PROFILES = Object.fromEntries(Object.entries(STACKS).map(([k, v]) => [k, v.profiles]));
+    LOCAL_BIN = "firecrawl-local";
+    LOCAL_PORT = 3002;
+    LOCAL_BASE = `http://127.0.0.1:${LOCAL_PORT}`;
+    LOCAL_UP_TIMEOUT_MS = 2e4;
+    LOCAL_STOP_WAIT_MS = 5e3;
+    AUTOSTART_RETRY_MS = 3e4;
+    AUTOSTART_WAIT_MS = 3e3;
+    AUTOSTART_POLL_MS = 100;
+    CLAIM_STALE_MS = 1e4;
+    UPKEEP_RETRY_MS = 3e4;
+    UPDATE_RETRY_MS = 24 * 60 * 60 * 1e3;
+    UPDATE_STALE_MS = 30 * 60 * 1e3;
+    UPDATE_TIMEOUT_MS = 25 * 60 * 1e3;
+    VERSION_TIMEOUT_MS = 1e4;
+    VERSION_RE = /(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?/;
+    installedMemo = /* @__PURE__ */ new Map();
+    UPDATE_SCRIPT = `
+const { spawnSync } = require("node:child_process");
+const { rmSync, writeFileSync } = require("node:fs");
+const [cargo, version, statePath, lockPath, timeoutMs] = process.argv.slice(1);
+const at = Date.now();
+const args = ["install", "firecrawl-local", "--version", version, "--locked"];
+console.log("[" + new Date(at).toISOString() + "] " + cargo + " " + args.join(" "));
+const r = spawnSync(cargo, args, { stdio: "inherit", timeout: Number(timeoutMs) });
+const ok = !r.error && r.status === 0;
+console.log("[" + new Date().toISOString() + "] " + (ok ? "installed firecrawl-local " + version : "failed: " + (r.error ? r.error.message : "exit " + r.status)));
+try { writeFileSync(statePath, JSON.stringify({ version, at, ok }) + "\\n", { mode: 0o600 }); } catch {}
+rmSync(lockPath, { force: true });
+`;
+    PROBE_SCRIPT = `
+const url = process.argv[1];
+const end = Date.now() + Number(process.argv[2]);
+const bearer = process.env.STACK_PROBE_BEARER;
+(async () => {
+  for (;;) {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 2000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, headers: bearer ? { authorization: "Bearer " + bearer } : {} });
+      const body = (await res.text()).slice(0, 4096);
+      process.stdout.write(JSON.stringify({ status: res.status, contentType: res.headers.get("content-type"), body }));
+      return;
+    } catch {
+    } finally {
+      clearTimeout(t);
+    }
+    if (Date.now() >= end) return;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+})();
+`;
+  }
+});
 function firecrawlBase(opts = {}) {
   const raw = (opts.firecrawl ?? env("FIRECRAWL") ?? FIRECRAWL_DEFAULT_BASE).trim();
   if (!raw || raw.toLowerCase() === "off") return null;
@@ -7831,6 +9068,45 @@ function authHeaders() {
 }
 function markFirecrawlDown(base3) {
   for (const explicit of [true, false]) probeCache.markDown(`${base3}|${explicit}`);
+  engineCache.delete(base3);
+  refusedScrapeKeys.delete(base3);
+}
+function engineFromHealth(body) {
+  let json22 = body;
+  if (typeof body === "string") {
+    try {
+      json22 = JSON.parse(body);
+    } catch {
+      return { kind: "self-hosted" };
+    }
+  }
+  const o = json22 && typeof json22 === "object" && !Array.isArray(json22) ? json22 : {};
+  if (o.engine !== "firecrawl-local") return { kind: "self-hosted" };
+  return { kind: "firecrawl-local", ...typeof o.version === "string" && o.version ? { version: o.version } : {} };
+}
+function firecrawlEngine(base3) {
+  const hit = engineCache.get(base3);
+  if (hit && (hit.failedAt === void 0 || Date.now() - hit.failedAt < PROBE_DOWN_TTL_MS)) return hit.verdict;
+  const entry2 = {};
+  engineCache.set(base3, entry2);
+  entry2.verdict = (async () => {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), PROBE_TIMEOUT_MS2);
+    try {
+      const res = await fetch(`${base3}/health`, { signal: ctrl.signal, headers: authHeaders() });
+      const body = await readCappedBytes(res, PROBE_BODY_BYTES).then(
+        (b) => b.toString("utf8"),
+        () => ""
+      );
+      return engineFromHealth(body);
+    } catch {
+      entry2.failedAt = Date.now();
+      return { kind: "self-hosted" };
+    } finally {
+      clearTimeout(t);
+    }
+  })();
+  return entry2.verdict;
 }
 function looksLikeFirecrawl(contentType, body) {
   if (/firecrawl/i.test(body.slice(0, 4096))) return true;
@@ -7854,6 +9130,35 @@ function probeFirecrawl(base3, explicit = false) {
     }
   });
 }
+async function firecrawlReady(base3, opts = {}, start = () => autostartFirecrawlLocal(), upkeep = () => keepFirecrawlLocalCurrent()) {
+  const explicit = firecrawlIsExplicit(opts);
+  const mayStart = !explicit && opts.autostart !== false && base3 === FIRECRAWL_DEFAULT_BASE;
+  if (await probeFirecrawl(base3, explicit)) {
+    if (!mayStart) return true;
+    const kept = await upkeep();
+    if (kept.restarted) {
+      engineCache.delete(base3);
+      if (!kept.answered) {
+        markFirecrawlDown(base3);
+        return false;
+      }
+    }
+    return true;
+  }
+  if (!mayStart) return false;
+  const started = await start();
+  if (!started.answered) return false;
+  probeCache.forgetDown(`${base3}|${explicit}`);
+  if (engineCache.get(base3)?.failedAt !== void 0) engineCache.delete(base3);
+  return probeFirecrawl(base3, explicit);
+}
+async function firecrawlRole(opts = {}) {
+  const base3 = firecrawlBase(opts);
+  if (!base3) return "off";
+  const explicit = firecrawlIsExplicit(opts);
+  if (await probeFirecrawl(base3, explicit)) return (await firecrawlEngine(base3)).kind === "firecrawl-local" ? "rescue" : "first";
+  return explicit || base3 !== FIRECRAWL_DEFAULT_BASE ? "unreachable" : "rescue";
+}
 function apiPrefix(base3) {
   return prefixCache.get(base3) ?? "/v2";
 }
@@ -7867,8 +9172,24 @@ async function postJson(base3, path2, body, opts) {
 }
 function serverReason(data) {
   const raw = typeof data === "string" ? data : typeof data?.error === "string" ? data.error : "";
-  const line2 = cleanInline(raw).slice(0, 200);
+  const keys = unrecognizedKeys(data);
+  const line2 = cleanInline(`${raw}${keys.length ? ` (${keys.join(", ")})` : ""}`).slice(0, 200);
   return line2 || void 0;
+}
+function unrecognizedKeys(data) {
+  const details = data?.details;
+  if (!Array.isArray(details)) return [];
+  const out = [];
+  for (const issue of details) {
+    if (!issue || typeof issue !== "object" || issue.code !== "unrecognized_keys") continue;
+    const path2 = issue.path;
+    if (Array.isArray(path2) && path2.length > 0) continue;
+    const keys = issue.keys;
+    if (Array.isArray(keys)) {
+      for (const k of keys) if (typeof k === "string" && !out.includes(k)) out.push(k);
+    }
+  }
+  return out;
 }
 function mapScrapeResponse(json22) {
   if (!json22 || typeof json22 !== "object" || Array.isArray(json22)) return null;
@@ -7913,13 +9234,12 @@ function mapSearchResponse(json22) {
 async function scrapeViaFirecrawl(url, opts = {}) {
   const base3 = firecrawlBase(opts);
   if (!base3) return {};
-  if (!await probeFirecrawl(base3, firecrawlIsExplicit(opts))) {
+  if (!await firecrawlReady(base3, opts)) {
     return firecrawlIsExplicit(opts) ? { why: `Firecrawl not reachable at ${base3} \u2014 used the built-in extractor.` } : {};
   }
-  const r3 = await postJson(
-    base3,
-    "/scrape",
-    () => ({
+  const send2 = () => {
+    const refused = refusedScrapeKeys.get(base3);
+    const body = {
       url,
       formats: ["markdown"],
       onlyMainContent: true,
@@ -7927,15 +9247,35 @@ async function scrapeViaFirecrawl(url, opts = {}) {
       removeBase64Images: true,
       maxAge: SCRAPE_MAX_AGE_MS,
       timeout: SCRAPE_TIMEOUT_MS - SERVER_MARGIN_MS.scrape
-    }),
-    // No retry: the built-in extractor is the fallback, and a second attempt
-    // at a browser render that just failed doubles the wait for nothing.
-    { timeoutMs: SCRAPE_TIMEOUT_MS, retries: 0 }
-  );
+    };
+    for (const k of refused ?? []) delete body[k];
+    return postJson(
+      base3,
+      "/scrape",
+      () => body,
+      // No retry: the built-in extractor is the fallback, and a second attempt
+      // at a browser render that just failed doubles the wait for nothing.
+      { timeoutMs: SCRAPE_TIMEOUT_MS, retries: 0 }
+    );
+  };
+  let r3 = await send2();
+  if (r3.status === 400) {
+    const keys = unrecognizedKeys(r3.data);
+    if (keys.length && keys.every((k) => OPTIONAL_SCRAPE_KEYS.has(k))) {
+      const refused = refusedScrapeKeys.get(base3) ?? /* @__PURE__ */ new Set();
+      const fresh = keys.filter((k) => !refused.has(k));
+      if (fresh.length) {
+        for (const k of fresh) refused.add(k);
+        refusedScrapeKeys.set(base3, refused);
+        r3 = await send2();
+      }
+    }
+  }
   if (!r3.ok) {
     if (!r3.status) markFirecrawlDown(base3);
-    const why2 = r3.status ? `status ${r3.status}` : r3.error ?? "no response";
-    return { why: `Firecrawl could not scrape ${url} (${why2}) \u2014 fell back to the built-in extractor.` };
+    const reason = r3.status ? serverReason(r3.data) : void 0;
+    const why2 = r3.status ? `status ${r3.status}${reason ? `: ${reason}` : ""}` : r3.error ?? "no response";
+    return { why: `Firecrawl could not scrape ${url} (${why2}) \u2014 fell back to the built-in extractor.`, status: r3.status };
   }
   const data = mapScrapeResponse(r3.data);
   if (!data) return { why: `Firecrawl returned no markdown for ${url} \u2014 fell back to the built-in extractor.` };
@@ -7946,6 +9286,9 @@ async function searchViaFirecrawl(query2, limit, opts = {}) {
   if (!base3) return { why: `Firecrawl disabled (--firecrawl off / ${envName("FIRECRAWL")}=off). Skipping.` };
   if (!await probeFirecrawl(base3, firecrawlIsExplicit(opts))) {
     return { why: `Firecrawl not reachable at ${base3} (bring it up with \`${brand().cli} firecrawl up\`). Skipping.`, status: 0 };
+  }
+  if ((await firecrawlEngine(base3)).kind === "firecrawl-local") {
+    return { why: `Firecrawl Local at ${base3} has no local search (it would pass the query on to Firecrawl Cloud). Skipping.` };
   }
   const n2 = Number.isFinite(limit) ? Math.min(100, Math.max(1, Math.trunc(limit))) : 10;
   const locale = {};
@@ -7998,13 +9341,21 @@ var SCRAPE_MAX_AGE_MS;
 var PROBE_DOWN_TTL_MS;
 var ProbeMemo;
 var probeCache;
+var engineCache;
+var CRAWL_POLL_MS;
+var CRAWL_STATUS_MAX_BYTES;
+var CRAWL_START_TIMEOUT_MS;
+var CRAWL_CANCEL_TIMEOUT_MS;
 var prefixCache;
+var OPTIONAL_SCRAPE_KEYS;
+var refusedScrapeKeys;
 var init_firecrawl = __esm({
   "src/firecrawl.ts"() {
     "use strict";
     init_brand();
     init_fetch();
     init_locale();
+    init_stack();
     init_trim();
     FIRECRAWL_DEFAULT_BASE = "http://localhost:3002";
     PROBE_TIMEOUT_MS2 = 2e3;
@@ -8027,6 +9378,15 @@ var init_firecrawl = __esm({
         this.entries.set(key2, entry2);
         return entry2.verdict;
       }
+      /**
+       * Drop `key`'s verdict if it is a settled "down", so the next `get` probes
+       * again. An "up" one, or one still being probed, is kept: of many callers
+       * that saw the same "down", the first to forget it starts the new probe and
+       * the rest share it.
+       */
+      forgetDown(key2) {
+        if (this.entries.get(key2)?.downAt !== void 0) this.entries.delete(key2);
+      }
       markDown(key2) {
         this.entries.set(key2, { verdict: Promise.resolve(false), downAt: Date.now() });
       }
@@ -8035,13 +9395,401 @@ var init_firecrawl = __esm({
       }
     };
     probeCache = new ProbeMemo();
+    engineCache = /* @__PURE__ */ new Map();
+    CRAWL_POLL_MS = 250;
+    CRAWL_STATUS_MAX_BYTES = 256 * 1024 * 1024;
+    CRAWL_START_TIMEOUT_MS = 15e3;
+    CRAWL_CANCEL_TIMEOUT_MS = 5e3;
     prefixCache = /* @__PURE__ */ new Map();
+    OPTIONAL_SCRAPE_KEYS = /* @__PURE__ */ new Set(["maxAge"]);
+    refusedScrapeKeys = /* @__PURE__ */ new Map();
+  }
+});
+function closeBracket(s, open2) {
+  let depth = 0;
+  const stop = Math.min(s.length, open2 + LABEL_MAX);
+  for (let i = open2; i < stop; i++) {
+    const c = s[i];
+    if (c === "\\") {
+      i++;
+      continue;
+    }
+    if (c === "[") {
+      if (++depth > 4) return -1;
+    } else if (c === "]") {
+      if (--depth === 0) return i + 1;
+    } else if (c === "\n") return -1;
+  }
+  return -1;
+}
+function closeDestination(s, open2) {
+  let depth = 0;
+  let quote2 = "";
+  const stop = Math.min(s.length, open2 + DESTINATION_MAX);
+  for (let i = open2; i < stop; i++) {
+    const c = s[i];
+    if (c === "\\") {
+      i++;
+      continue;
+    }
+    if (c === "\n") return -1;
+    if (quote2) {
+      if (c === quote2) quote2 = "";
+      continue;
+    }
+    if ((c === '"' || c === "'") && /\s/.test(s[i - 1] ?? "")) {
+      quote2 = c;
+      continue;
+    }
+    if (c === "(") {
+      if (++depth > 8) return -1;
+    } else if (c === ")") {
+      if (--depth === 0) return i + 1;
+    }
+  }
+  return -1;
+}
+function closeReference(s, open2) {
+  if (s[open2] !== "[") return -1;
+  const end = s.indexOf("]", open2);
+  if (end < 0 || end - open2 > LABEL_MAX || s.slice(open2 + 1, end).includes("[")) return -1;
+  return end + 1;
+}
+function linkAt(s, i) {
+  const image = s[i] === "!";
+  const open2 = image ? i + 1 : i;
+  const close = closeBracket(s, open2);
+  if (close < 0) return void 0;
+  const label2 = s.slice(open2 + 1, close - 1);
+  if (s[close] === "(") {
+    const end = closeDestination(s, close);
+    if (end > 0) return { end, label: label2, image };
+  }
+  const ref = closeReference(s, close);
+  if (ref > 0) return { end: ref, label: label2, image };
+  return void 0;
+}
+function scanInline(s, literals, depth = 0) {
+  const literal = (text2) => `${LITERAL_OPEN}${literals.push(text2) - 1}${LITERAL_CLOSE}`;
+  let out = "";
+  let lastLinkEnd = -1;
+  const unclosed = /* @__PURE__ */ new Set();
+  for (let i = 0; i < s.length; ) {
+    const c = s[i];
+    if (c === "\\" && i + 1 < s.length && ASCII_PUNCT.test(s[i + 1])) {
+      out += literal(s[i + 1]);
+      i += 2;
+      continue;
+    }
+    if (c === "`") {
+      let n2 = 0;
+      while (s[i + n2] === "`") n2++;
+      const fence2 = "`".repeat(n2);
+      let close = unclosed.has(n2) ? -1 : s.indexOf(fence2, i + n2);
+      while (close >= 0) {
+        let m = close;
+        while (s[m] === "`") m++;
+        if (m - close === n2) break;
+        close = s.indexOf(fence2, m);
+      }
+      if (close < 0) {
+        unclosed.add(n2);
+        out += fence2;
+        i += n2;
+        continue;
+      }
+      let code = s.slice(i + n2, close);
+      if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim()) code = code.slice(1, -1);
+      out += literal(code);
+      i = close + n2;
+      continue;
+    }
+    if ((c === "[" || c === "!" && s[i + 1] === "[") && depth < 4) {
+      const link = linkAt(s, i);
+      if (link) {
+        if (!link.image) {
+          const label2 = scanInline(link.label, literals, depth + 1);
+          if (label2.trim()) out += (lastLinkEnd === i && out && !/\s$/.test(out) ? " " : "") + label2;
+        }
+        i = lastLinkEnd = link.end;
+        continue;
+      }
+    }
+    if (c === "<") {
+      const rest = s.slice(i, i + 2048);
+      if (rest.startsWith("<!--")) {
+        const end = s.indexOf(HTML_COMMENT_END, i + 4);
+        i = end < 0 ? s.length : end + HTML_COMMENT_END.length;
+        continue;
+      }
+      const auto = AUTOLINK.exec(rest);
+      if (auto) {
+        out += auto[1].replace(/^mailto:/i, "");
+        i += auto[0].length;
+        continue;
+      }
+      const tag = INLINE_HTML.exec(rest);
+      if (tag) {
+        out += /^<br\b/i.test(tag[0]) ? " " : "";
+        i += tag[0].length;
+        continue;
+      }
+    }
+    out += c;
+    i++;
+  }
+  return out;
+}
+function inlineText(s) {
+  const literals = [];
+  const flat2 = scanInline(s, literals).replace(STAR_EMPHASIS, "").replace(UNDERSCORE_EMPHASIS, "").replace(STRIKE2, "");
+  return decodeEntities(flat2).replace(LITERALS, (_, i) => literals[Number(i)] ?? "").replace(/[ \t\u00a0]+/g, " ").trim();
+}
+function tableCells(line2) {
+  const cells = [];
+  let cell22 = "";
+  let code = 0;
+  for (let i = 0; i < line2.length; i++) {
+    const c = line2[i];
+    if (c === "\\" && line2[i + 1] === "|") {
+      cell22 += "|";
+      i++;
+      continue;
+    }
+    if (c === "`") code = code ? 0 : 1;
+    if (c === "|" && !code) {
+      cells.push(cell22);
+      cell22 = "";
+      continue;
+    }
+    cell22 += c;
+  }
+  cells.push(cell22);
+  if (line2.trim().startsWith("|")) cells.shift();
+  if (line2.trim().endsWith("|") && !line2.trim().endsWith("\\|")) cells.pop();
+  return cells;
+}
+function frontMatter(lines) {
+  if (lines[0]?.trim() !== "---") return void 0;
+  for (let i = 1; i < Math.min(lines.length, 60); i++) {
+    if (lines[i].trim() === "---") return i > 1 ? { start: 0, end: i } : void 0;
+    if (!FRONT_MATTER_LINE.test(lines[i])) return void 0;
+  }
+  return void 0;
+}
+function markdownToText(md) {
+  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  const out = [];
+  let para = [];
+  const flush = () => {
+    if (!para.length) return;
+    const text2 = inlineText(para.join(" "));
+    if (text2) out.push(text2);
+    para = [];
+  };
+  const front = frontMatter(lines);
+  let fence2;
+  let table2 = false;
+  for (let i = 0; i < lines.length; i++) {
+    let line2 = lines[i];
+    if (front && i <= front.end) {
+      if (i > front.start && i < front.end && line2.trim()) out.push(line2.trim());
+      continue;
+    }
+    if (fence2 !== void 0) {
+      const close = FENCE.exec(line2);
+      if (close && close[1][0] === fence2[0] && close[1].length >= fence2.length && !line2.trim().slice(close[1].length).trim()) fence2 = void 0;
+      else out.push(line2);
+      continue;
+    }
+    const open2 = FENCE.exec(line2);
+    if (open2) {
+      flush();
+      fence2 = open2[1];
+      continue;
+    }
+    if (!line2.trim()) {
+      flush();
+      table2 = false;
+      continue;
+    }
+    const setext = SETEXT.exec(line2);
+    if (setext && para.length) {
+      const text2 = inlineText(para.join(" "));
+      para = [];
+      if (text2) out.push(`${setext[1][0] === "=" ? "#" : "##"} ${text2}`);
+      continue;
+    }
+    if (THEMATIC_BREAK.test(line2) || REFERENCE_DEFINITION.test(line2)) {
+      flush();
+      continue;
+    }
+    let container = false;
+    for (let guard = 0; guard < 8; guard++) {
+      const quote2 = BLOCKQUOTE.exec(line2);
+      if (quote2) {
+        line2 = line2.slice(quote2[0].length);
+        container = true;
+        continue;
+      }
+      const item = LIST_MARKER.exec(line2);
+      if (item) {
+        line2 = line2.slice(item[0].length).replace(TASK_BOX, "");
+        container = true;
+        flush();
+        continue;
+      }
+      break;
+    }
+    if (!line2.trim()) continue;
+    const atx = ATX.exec(line2);
+    if (atx) {
+      flush();
+      table2 = false;
+      const text2 = inlineText(atx[2].replace(ATX_CLOSE2, ""));
+      if (text2) out.push(`${atx[1]} ${text2}`);
+      continue;
+    }
+    if (!container && line2.includes("|") && (table2 || TABLE_DELIMITER.test(lines[i + 1] ?? "") && lines[i + 1].includes("|"))) {
+      flush();
+      table2 = true;
+      if (TABLE_DELIMITER.test(line2)) continue;
+      for (const cell22 of tableCells(line2)) {
+        const text2 = inlineText(cell22);
+        if (text2) out.push(text2);
+      }
+      continue;
+    }
+    table2 = false;
+    if (container) flush();
+    para.push(line2.trim());
+    if (container) flush();
+  }
+  flush();
+  return out.join("\n");
+}
+function linksOf(line2) {
+  const labels = [];
+  let rest = "";
+  for (let i = 0; i < line2.length; ) {
+    if (line2[i] === "[" || line2[i] === "!" && line2[i + 1] === "[") {
+      const link = linkAt(line2, i);
+      if (link) {
+        labels.push(link.image ? "" : inlineText(link.label));
+        i = link.end;
+        continue;
+      }
+    }
+    rest += line2[i];
+    i++;
+  }
+  return labels.length ? { labels, rest } : void 0;
+}
+function isSkipLine(line2) {
+  const t = bare(line2);
+  const links = linksOf(t);
+  if (links) return NAV_FILLER.test(links.rest) && links.labels.every((l) => SKIP_LABEL.test(l));
+  return t.length <= 48 && SKIP_LABEL.test(inlineText(t));
+}
+function isNavLine(line2) {
+  const t = bare(line2);
+  if (!t) return true;
+  const links = linksOf(t);
+  if (links) return NAV_FILLER.test(links.rest) || inlineText(links.rest).length <= NAV_WORD_MAX;
+  return LIST_MARKER.test(line2) && (NAV_FILLER.test(t) || inlineText(t).length <= NAV_WORD_MAX && !/[.!?]$/.test(t));
+}
+function dropSkipChrome(md) {
+  const lines = md.replace(/\r\n?/g, "\n").split("\n");
+  let i = 0;
+  for (; ; ) {
+    while (i < lines.length && !lines[i].trim()) i++;
+    if (i >= lines.length) break;
+    if (isSkipLine(lines[i])) {
+      i++;
+      continue;
+    }
+    if (NAV_HEADING.test(lines[i])) {
+      let j = i + 1;
+      let links = 0;
+      while (j < lines.length && !ATX.test(lines[j]) && isNavLine(lines[j])) {
+        if (linksOf(bare(lines[j]))) links++;
+        j++;
+      }
+      if (links > 0 && j < lines.length && ATX.test(lines[j])) {
+        i = j;
+        continue;
+      }
+    }
+    break;
+  }
+  return i === 0 ? md : lines.slice(i).join("\n");
+}
+var LABEL_MAX;
+var DESTINATION_MAX;
+var LITERAL_OPEN;
+var LITERAL_CLOSE;
+var AUTOLINK;
+var INLINE_HTML;
+var HTML_COMMENT_END;
+var ASCII_PUNCT;
+var STAR_EMPHASIS;
+var UNDERSCORE_EMPHASIS;
+var STRIKE2;
+var LITERALS;
+var FENCE;
+var ATX;
+var ATX_CLOSE2;
+var SETEXT;
+var THEMATIC_BREAK;
+var REFERENCE_DEFINITION;
+var BLOCKQUOTE;
+var LIST_MARKER;
+var TASK_BOX;
+var TABLE_DELIMITER;
+var FRONT_MATTER_LINE;
+var SKIP_LABEL;
+var NAV_HEADING;
+var NAV_FILLER;
+var NAV_WORD_MAX;
+var bare;
+var init_markdown_text = __esm({
+  "src/markdown-text.ts"() {
+    "use strict";
+    init_entities();
+    LABEL_MAX = 2e3;
+    DESTINATION_MAX = 8e3;
+    LITERAL_OPEN = "\uE000";
+    LITERAL_CLOSE = "\uE001";
+    AUTOLINK = /^<([a-z][a-z0-9+.-]{1,31}:[^<>\s]*)>/i;
+    INLINE_HTML = /^<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/;
+    HTML_COMMENT_END = "-->";
+    ASCII_PUNCT = /[!-/:-@[-`{-~]/;
+    STAR_EMPHASIS = /(?<![\\*])\*{1,3}(?=[^\s*])|(?<=[^\s*])\*{1,3}(?!\*)/g;
+    UNDERSCORE_EMPHASIS = /(?<![\p{L}\p{N}_])_{1,3}(?=[^\s_])|(?<=[^\s_])_{1,3}(?![\p{L}\p{N}_])/gu;
+    STRIKE2 = /~~(?=\S)|(?<=\S)~~/g;
+    LITERALS = /\uE000(\d+)\uE001/g;
+    FENCE = /^ {0,3}(`{3,}|~{3,})/;
+    ATX = /^ {0,3}(#{1,6})(?:[ \t]+|$)(.*)$/;
+    ATX_CLOSE2 = /[ \t]+#+[ \t]*$/;
+    SETEXT = /^ {0,3}(=+|-+)[ \t]*$/;
+    THEMATIC_BREAK = /^ {0,3}(?:(?:\*[ \t]*){3,}|(?:-[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+    REFERENCE_DEFINITION = /^ {0,3}\[[^\]]+\]:[ \t]*\S+/;
+    BLOCKQUOTE = /^ {0,3}>[ \t]?/;
+    LIST_MARKER = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]+|$)/;
+    TASK_BOX = /^\[[ xX]\][ \t]+/;
+    TABLE_DELIMITER = /^[ \t]*(?:\|[ \t]*)?:?-+:?[ \t]*(?:\|[ \t]*:?-+:?[ \t]*)*(?:\|[ \t]*)?$/;
+    FRONT_MATTER_LINE = /^(?:[\w-]+:(?:[ \t].*)?|[ \t]+\S.*|- .*)?$/;
+    SKIP_LABEL = /^(?:(?:skip|jump)(?: directly)? to (?:the )?(?:main |page |primary )?(?:content|navigation|nav|search|menu|footer|main)(?: content)?|skip navigation|skip to main|(?:aller|passer|accéder) (?:directement )?au (?:contenu|menu)(?: principal)?|(?:direkt )?zum inhalt(?: springen)?|(?:saltar|ir) al contenido(?: principal)?)$/i;
+    NAV_HEADING = /^ {0,3}#{1,6}[ \t]+(?:site |main |primary )?navigation(?: menu)?[ \t]*#*[ \t]*$/i;
+    NAV_FILLER = /^[\s|·•»›/>–—-]*$/;
+    NAV_WORD_MAX = 24;
+    bare = (line2) => line2.replace(LIST_MARKER, "").trim();
   }
 });
 function normalizeForgeHost(host) {
   const h = host.trim().toLowerCase();
-  const bare = h.replace(/^www\./, "");
-  return WWW_ALIASED.has(bare) ? bare : h;
+  const bare2 = h.replace(/^www\./, "");
+  return WWW_ALIASED.has(bare2) ? bare2 : h;
 }
 function githubRawUrl(url) {
   let u;
@@ -8799,23 +10547,52 @@ async function renderInBrowser(url, opts) {
     return { note: `The browser could not read ${url} (${e instanceof Error ? e.message : String(e)})` };
   }
 }
+function firecrawlText(markdown, format) {
+  const md = dropSkipChrome(markdown);
+  return format === "markdown" ? md : markdownToText(md);
+}
+function firecrawlPage(url, data, format) {
+  if ((data.statusCode ?? 200) >= 400) return void 0;
+  const text2 = firecrawlText(data.markdown, format);
+  if (!text2.trim()) return void 0;
+  return { text: text2, title: data.title, finalUrl: data.finalUrl || url, status: data.statusCode ?? 200, extractor: "firecrawl" };
+}
 async function readWithoutBrowser(url, opts, wantsPdf, wantsDoc, seen) {
-  const cancelled = () => ({ text: "", finalUrl: url, status: 0, note: `Fetching ${url} was cancelled.` });
+  const role = !wantsPdf && !wantsDoc && !opts.authorizeUrl && !opts.fullPage && !opts.headers ? await firecrawlRole(opts) : "off";
   let firecrawlNote;
-  if (!wantsPdf && !wantsDoc && !opts.authorizeUrl && !opts.fullPage && !opts.headers) {
+  if (role === "first" || role === "unreachable") {
     const fc = await scrapeViaFirecrawl(url, opts);
-    if (fc.data && (fc.data.statusCode ?? 200) < 400) {
+    const page = fc.data && firecrawlPage(url, fc.data, opts.format);
+    if (page) {
       seen.page = true;
-      return {
-        text: fc.data.markdown,
-        title: fc.data.title,
-        finalUrl: fc.data.finalUrl || url,
-        status: fc.data.statusCode ?? 200,
-        extractor: "firecrawl"
-      };
+      return page;
     }
     firecrawlNote = fc.data ? `Firecrawl got HTTP ${fc.data.statusCode} for ${url} \u2014 fell back to the built-in extractor.` : fc.why;
   }
+  const res = await readNatively(url, opts, wantsPdf, wantsDoc, seen, firecrawlNote);
+  if (role !== "rescue" || !seen.page || opts.signal?.aborted) return res;
+  return rescueWithFirecrawl(url, opts, res);
+}
+async function rescueWithFirecrawl(url, opts, res) {
+  const why2 = readFellShort(res);
+  if (!why2) return res;
+  const fc = await scrapeViaFirecrawl(url, opts);
+  const page = fc.data && firecrawlPage(url, fc.data, opts.format);
+  if (!page || looksLikeJunkExtraction(page.text)) return res;
+  const ok = res.status >= 200 && res.status < 300;
+  const had = ok && !looksLikeJunkExtraction(res.text) ? usefulChars(res.text) : 0;
+  if (usefulChars(page.text) <= had) return res;
+  return {
+    ...page,
+    title: page.title ?? (ok ? res.title : void 0),
+    // What the built-in read found in the page's <head>, which Firecrawl's Markdown has no room for.
+    ...ok && res.canonical ? { canonical: res.canonical } : {},
+    ...ok && res.metaDescription ? { metaDescription: res.metaDescription } : {},
+    note: `Read ${url} through Firecrawl Local: the built-in fetch ${why2}.`
+  };
+}
+async function readNatively(url, opts, wantsPdf, wantsDoc, seen, firecrawlNote) {
+  const cancelled = () => ({ text: "", finalUrl: url, status: 0, note: `Fetching ${url} was cancelled.` });
   const base3 = wantsPdf ? PDF_FETCH_OPTS : wantsDoc ? DOC_FETCH_OPTS : { accept: "text/html,text/plain,*/*", acceptLanguage: opts.acceptLanguage };
   const fetchOpts = {
     ...base3,
@@ -9153,6 +10930,7 @@ var init_fetch = __esm({
     init_pdf();
     init_doc();
     init_firecrawl();
+    init_markdown_text();
     init_forge_host();
     init_video();
     init_mode();
@@ -10307,7 +12085,7 @@ var init_read = __esm({
     ASK_GRACE_MS = 15e3;
   }
 });
-var ENGINE_VERSION = "1.39.1";
+var ENGINE_VERSION = "1.42.2";
 init_brand();
 init_pdf();
 init_doc();
@@ -10333,6 +12111,7 @@ var OPENCODE_PERMISSIONS = JSON.stringify({
 init_exec();
 init_fetch();
 init_markdown2();
+init_markdown_text();
 init_firecrawl();
 init_text();
 init_url();
@@ -11383,496 +13162,11 @@ function closingNote(rungs, cancelled) {
   }
   return `No engine answered (${rungs.filter((r3) => r3.outcome !== "disabled").map((r3) => `${r3.rung} ${r3.outcome}`).join(", ")}) \u2014 nothing was searched, which is not the same as nothing being there. Try again later, or run \`${cli} stack up\` for a local SearXNG.`;
 }
-init_brand();
-init_fetch();
-init_doc();
-init_video();
-init_firecrawl();
-init_url();
-init_no_write();
-init_private_dir();
-init_brand();
-init_mode();
-var DEFAULT_TTL_MS = 24 * 60 * 60 * 1e3;
-function cacheDir() {
-  return namedCacheDir() ?? userTmpDir("cache");
-}
-var namedCacheDir = () => env("CACHE_DIR") ?? brand().cacheDir;
-var PDF_CACHE_NS = "pdf";
-var DOC_CACHE_NS = "doc";
-var VIDEO_CACHE_NS = "video";
-var DOCUMENT_NAMESPACES = [PDF_CACHE_NS, DOC_CACHE_NS, VIDEO_CACHE_NS, "pdf-inspector", "pdftotext", "anydoc", "ocr"];
-var WRITTEN_NAMESPACES = ["native", "firecrawl", "browser", ...DOCUMENT_NAMESPACES];
-var mode = { refresh: false, offline: false };
-function setCacheMode(next2) {
-  mode = { ...mode, ...next2 };
-}
-function cacheMode() {
-  return { ...mode };
-}
-var ORPHAN_GRACE_MS = 10 * 60 * 1e3;
-var COMPOSE_YAML = `# Optional, fully-local, no-API-key stack for a semantic mode, web
-# search and content extraction. Start it with \`{{CLI}} semantic up\` (or
-# \`docker compose --profile all up -d\`). The published bundle stays
-# dependency-free \u2014 it only speaks HTTP to these containers on localhost;
-# nothing here is required for Tier-1 retrieval.
-#
-# Profiles let you start subsets:
-#   --profile semantic  \u2192 qdrant + ollama (vector search)
-#   --profile search    \u2192 searxng (web discovery)
-#   --profile all       \u2192 everything above
-#   --profile extract   \u2192 firecrawl (content cleaning; \`{{CLI}} firecrawl up\`)
-# \u2500\u2500 One stack, however many tools use it \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-# Any tool needing SearXNG or Firecrawl binds the SAME host ports. Run two from
-# separate compose projects and only one can ever be up: the second fails with
-# "port is already allocated", after leaving its sidecars running.
-#
-# So this file uses one fixed project name, one set of container names and one
-# set of volumes. A second tool bringing the stack up is a no-op against the
-# containers already running, and the whole thing costs one machine's worth of
-# RAM rather than one per tool.
-#
-# WARNING: any tool shipping its own copy of these service blocks must keep them
-# byte-identical. Docker compares the RESOLVED config, so a divergence makes an
-# up from one recreate the other's running containers.
-
-name: skills
-
-services:
-  # Vector database \u2014 Apache-2.0, self-hosted, no key.
-  qdrant:
-    image: qdrant/qdrant:v1.18.2
-    container_name: skills-qdrant
-    ports:
-      - "127.0.0.1:6333:6333"
-    volumes:
-      - qdrant:/qdrant/storage
-    restart: unless-stopped
-    profiles: ["semantic", "all"]
-    healthcheck:
-      # The image ships no curl/wget \u2014 probe the REST port over bash's /dev/tcp.
-      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-
-  # Local embedding server \u2014 no key, no data leaves the machine. Pull the model
-  # once: \`docker compose exec ollama ollama pull nomic-embed-text\`
-  # (\`{{CLI}} semantic up\` does this for you).
-  ollama:
-    image: ollama/ollama:0.30.7
-    container_name: skills-ollama
-    ports:
-      - "127.0.0.1:11434:11434"
-    volumes:
-      - ollama:/root/.ollama
-    restart: unless-stopped
-    profiles: ["semantic", "all"]
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-
-  # Self-hosted metasearch for keyless web discovery. JSON output is enabled in
-  # docker/searxng/settings.yml so the engine can be queried programmatically.
-  # Also backs Firecrawl's keyless /search through SEARXNG_ENDPOINT.
-  searxng:
-    image: searxng/searxng:2026.6.11-a1490676e
-    container_name: skills-searxng
-    ports:
-      - "127.0.0.1:8888:8080"
-    environment:
-      - SEARXNG_BASE_URL=http://localhost:8888/
-    volumes:
-      - ./docker/searxng:/etc/searxng:rw
-    restart: unless-stopped
-    profiles: ["search", "all"]
-    healthcheck:
-      # busybox wget is in the image; /healthz answers on the container port.
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/healthz || exit 1"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-
-  # Self-hosted Firecrawl \u2014 keyless content cleaning. Fetches a page with a real
-  # browser and returns main-content markdown, which beats the built-in regex
-  # HTML stripper on nav/cookie chrome and is the only way JS-rendered pages
-  # yield any text at all. Keyless because USE_DB_AUTHENTICATION=false; see
-  # docker/firecrawl/firecrawl.env for the tunables.
-  #
-  # Deliberately NOT in the "all" profile: it is ~3 GB of images and 5
-  # containers, and \`{{CLI}} semantic up\` must stay cheap.
-  #
-  #   docker compose --profile search --profile extract up -d --wait
-  firecrawl:
-    image: ghcr.io/firecrawl/firecrawl:2.10.5@sha256:8ce1af201332e1de046d70d5d516fbfe7f0f6229820d271d880873eeca531ea6
-    container_name: skills-firecrawl
-    ports:
-      - "127.0.0.1:3002:3002"
-    env_file:
-      - ./docker/firecrawl/firecrawl.env
-    environment:
-      # Wiring lives here; tunables live in the env file above.
-      - HOST=0.0.0.0
-      - PORT=3002
-      - ENV=local
-      - REDIS_URL=redis://firecrawl-redis:6379
-      - REDIS_RATE_LIMIT_URL=redis://firecrawl-redis:6379
-      - PLAYWRIGHT_MICROSERVICE_URL=http://firecrawl-playwright:3000/scrape
-      - POSTGRES_HOST=firecrawl-postgres
-      - NUQ_RABBITMQ_URL=amqp://firecrawl-rabbitmq:5672
-      # Keeps /search keyless by delegating to the searxng service above.
-      # Unreachable when the \`search\` profile is down \u2014 Firecrawl then falls
-      # back to DuckDuckGo on its own.
-      - SEARXNG_ENDPOINT=http://searxng:8080
-    command: node dist/src/harness.js --start-docker
-    depends_on:
-      firecrawl-redis:
-        condition: service_started
-      firecrawl-playwright:
-        condition: service_started
-      firecrawl-postgres:
-        condition: service_started
-      firecrawl-rabbitmq:
-        condition: service_healthy
-    restart: unless-stopped
-    profiles: ["extract"]
-    # The image ships no curl/wget, but it is a Node image \u2014 probe with node.
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"]
-      interval: 15s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-    # Trimmed for a 16 GB laptop; upstream asks for 4 CPU / 8 GB. Measured at
-    # 2.3 GB steady under 5 concurrent scrapes, so 3 GB was too tight a cap \u2014
-    # MAX_RAM=0.8 in the env file makes Firecrawl self-throttle at ~3.2 GB.
-    cpus: 2.0
-    mem_limit: 4g
-    memswap_limit: 4g
-
-  # Headless-browser sidecar \u2014 this is what makes JS-rendered pages extractable.
-  firecrawl-playwright:
-    image: ghcr.io/firecrawl/playwright-service:latest@sha256:8c50add7293201e575110e6c7489fa383a9dfc46f168936526a458e06ffc5c28
-    container_name: skills-firecrawl-playwright
-    environment:
-      - PORT=3000
-      - BLOCK_MEDIA=true
-      - MAX_CONCURRENT_PAGES=4
-    restart: unless-stopped
-    profiles: ["extract"]
-    cpus: 1.5
-    mem_limit: 2g
-    memswap_limit: 2g
-    tmpfs:
-      - /tmp/.cache:noexec,nosuid,size=512m
-
-  firecrawl-redis:
-    image: redis:alpine
-    container_name: skills-firecrawl-redis
-    command: redis-server --bind 0.0.0.0
-    restart: unless-stopped
-    profiles: ["extract"]
-
-  firecrawl-rabbitmq:
-    image: rabbitmq:3-management
-    container_name: skills-firecrawl-rabbitmq
-    restart: unless-stopped
-    profiles: ["extract"]
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-
-  firecrawl-postgres:
-    image: ghcr.io/firecrawl/nuq-postgres:latest@sha256:aed86f62858f29bd971abddcdeb301c12888098d2cf5d33c1ba42b053bc460f6
-    container_name: skills-firecrawl-postgres
-    environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=postgres
-    volumes:
-      - firecrawl_pg:/var/lib/postgresql/data
-    restart: unless-stopped
-    profiles: ["extract"]
-
-volumes:
-  qdrant:
-  ollama:
-  firecrawl_pg:
-`;
-var SEARXNG_SETTINGS_YAML = `# Minimal SearXNG config for keyless, self-hosted web discovery. The important
-# bit is enabling the JSON output format so the CLI can query it
-# programmatically (\`/search?format=json\`) \u2014 most PUBLIC instances disable it,
-# which is why a local one ships here.
-#
-# The service names and ports below are deliberately stable, so several tools on
-# one machine share a single container rather than each starting their own.
-use_default_settings: true
-
-server:
-  # Override with a real random secret if you expose this beyond localhost.
-  secret_key: "searxng-local-dev-change-me"
-  # The limiter/bot-detection middleware answers 403 to format=json requests.
-  limiter: false
-  image_proxy: false
-
-search:
-  safe_search: 0
-  autocomplete: ""
-  formats:
-    - html
-    - json
-`;
-var FIRECRAWL_ENV = `# Tunables for the self-hosted Firecrawl stack (docker compose --profile extract).
-# Wiring (hostnames, ports, SEARXNG_ENDPOINT) lives in docker-compose.yml and
-# overrides anything set here.
-
-# THIS is what makes the API keyless. Turning it on would require a Supabase
-# project; there is no reason to for a localhost stack.
-USE_DB_AUTHENTICATION=false
-
-# Firecrawl's Rust PDF extractor, which is OFF by default upstream. Without it
-# Firecrawl falls back to pdf-parse (JS) for PDFs. Still keyless: this is the
-# local Rust path, not the MinerU / Fire PDF routes, which need API credentials.
-# Reached as a rung of the PDF ladder when the built-in reader finds no text.
-PDF_RUST_EXTRACT_ENABLE=true
-
-# Postgres credentials for the bundled nuq-postgres container. It is not
-# published on a host port, so these never leave the compose network.
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
-POSTGRES_DB=postgres
-POSTGRES_PORT=5432
-
-# Admin queue dashboard at http://localhost:3002/admin/CHANGEME/queues
-BULL_AUTH_KEY=CHANGEME
-
-# Concurrency, trimmed for a laptop. Upstream defaults are 8/5/5/10 and assume
-# a 4-CPU / 8-GB box; these keep the stack near ~4 GB total.
-NUM_WORKERS_PER_QUEUE=2
-MAX_CONCURRENT_JOBS=3
-BROWSER_POOL_SIZE=2
-CRAWL_CONCURRENT_REQUESTS=4
-
-# Back off before the host runs out of headroom.
-MAX_CPU=0.8
-MAX_RAM=0.8
-
-LOGGING_LEVEL=info
-`;
-function renderAsset(template) {
-  return template.replaceAll("{{CLI}}", brand().cli);
-}
-function composeAssets() {
-  const base3 = join17(cacheDir(), "compose");
-  return [
-    { path: join17(base3, "docker-compose.yml"), content: renderAsset(COMPOSE_YAML) },
-    { path: join17(base3, "docker", "searxng", "settings.yml"), content: renderAsset(SEARXNG_SETTINGS_YAML) },
-    { path: join17(base3, "docker", "firecrawl", "firecrawl.env"), content: renderAsset(FIRECRAWL_ENV) }
-  ];
-}
-function ensureComposeMaterialized() {
-  const assets = composeAssets();
-  for (const a of assets) writeIfChanged(a.path, a.content);
-  return assets[0].path;
-}
-function untrustedStack() {
-  const assets = composeAssets();
-  for (const a of assets) {
-    let body;
-    try {
-      body = readFileSync12(a.path, "utf8");
-    } catch {
-    }
-    if (body !== a.content) return `${a.path} does not hold the stack this binary ships, and could not be rewritten`;
-  }
-  const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
-  if (uid === void 0) return void 0;
-  const root = resolve7(cacheDir());
-  const chosen = !!(env("CACHE_DIR") ?? brand().cacheDir);
-  const top = chosen ? root : dirname3(root);
-  const paths = /* @__PURE__ */ new Set();
-  for (const a of assets) {
-    for (let p = resolve7(a.path); p !== top && p !== dirname3(p); p = dirname3(p)) paths.add(p);
-  }
-  for (const p of [top, ...paths]) {
-    try {
-      const st = p === top && chosen ? statSync9(p) : lstatSync3(p);
-      if (st.isSymbolicLink()) return `${p} is a symbolic link`;
-      if (st.uid !== uid) return `${p} belongs to another user`;
-      if (st.mode & 2 && !(st.isDirectory() && st.mode & 512)) return `${p} is writable by anyone`;
-    } catch (e) {
-      return `${p} cannot be inspected (${e.message})`;
-    }
-  }
-  return void 0;
-}
-function writeIfChanged(path2, content) {
-  try {
-    if (existsSync11(path2) && readFileSync12(path2, "utf8") === content) return;
-    mkdirSync7(dirname3(path2), { recursive: true, mode: 448 });
-    writeFileSync7(path2, content);
-  } catch {
-  }
-}
-var DEFAULT_PULL_TIMEOUT_MS = 12e5;
-var UP_TIMEOUT_MS = 3e5;
-var DOWN_TIMEOUT_MS = 12e4;
-var PS_TIMEOUT_MS = 3e4;
-var MODEL_PULL_TIMEOUT_MS = 6e5;
-var DAEMON_PROBE_TIMEOUT_MS = 15e3;
-function pullTimeoutMs() {
-  return envInt("DOCKER_PULL_TIMEOUT_MS", DEFAULT_PULL_TIMEOUT_MS);
-}
-function embedModel() {
-  return env("EMBED_MODEL") ?? "nomic-embed-text";
-}
-function defaultRun(cmd, args, opts) {
-  const res = spawnSync3(cmd, args, {
-    encoding: "utf8",
-    timeout: opts.timeoutMs,
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: opts.capture ? "pipe" : "inherit"
-  });
-  const code = res.error?.code;
-  return {
-    ok: !res.error && res.status === 0,
-    stdout: res.stdout ?? "",
-    stderr: res.stderr ?? (res.error ? String(res.error.message) : ""),
-    missing: code === "ENOENT",
-    ...code === "ETIMEDOUT" ? { timedOut: true } : {}
-  };
-}
-function defaultHas(cmd) {
-  const probe = defaultRun(process.platform === "win32" ? "where" : "which", [cmd], { timeoutMs: 1e4, capture: true });
-  return probe.ok && probe.stdout.trim().length > 0;
-}
-var STACKS = {
-  searxng: {
-    profiles: ["search"],
-    summary: "SearXNG is up (:8888) \u2014 keyless discovery, JSON API enabled.",
-    ports: [[8888, "SearXNG", "SEARXNG"]]
-  },
-  firecrawl: {
-    profiles: ["search", "extract"],
-    summary: "Firecrawl is up (:3002 \xB7 playwright \xB7 redis \xB7 rabbitmq \xB7 postgres), with SearXNG behind it.",
-    ports: [
-      [8888, "SearXNG", "SEARXNG"],
-      [3002, "Firecrawl", "FIRECRAWL"]
-    ],
-    postUp: () => [
-      "  keyless: USE_DB_AUTHENTICATION=false \u2014 no API key is sent or needed.",
-      "  effect:  pages are now cleaned by a real browser; --firecrawl off opts out."
-    ]
-  },
-  semantic: {
-    profiles: ["semantic"],
-    summary: "Qdrant (:6333) and Ollama (:11434) are up.",
-    ports: [
-      [6333, "Qdrant", "QDRANT"],
-      [11434, "Ollama", "OLLAMA"]
-    ],
-    postUp: (file, run3) => {
-      const model = embedModel();
-      const pull = run3("docker", ["compose", "-f", file, "exec", "-T", "ollama", "ollama", "pull", model], { timeoutMs: MODEL_PULL_TIMEOUT_MS, capture: true });
-      return [pull.ok ? `  model:   ${model} ready` : `  model:   pull it yourself: docker compose -f ${file} exec ollama ollama pull ${model}`];
-    }
-  },
-  all: {
-    profiles: ["all", "extract"],
-    summary: "The whole stack is up (Qdrant \xB7 Ollama \xB7 SearXNG \xB7 Firecrawl).",
-    ports: [
-      [6333, "Qdrant", "QDRANT"],
-      [11434, "Ollama", "OLLAMA"],
-      [8888, "SearXNG", "SEARXNG"],
-      [3002, "Firecrawl", "FIRECRAWL"]
-    ],
-    postUp: (file, run3) => STACKS.semantic.postUp(file, run3)
-  }
-};
-function combine(names2) {
-  const specs = names2.map((n2) => STACKS[n2]);
-  if (specs.some((x) => !x)) return null;
-  const found = specs;
-  if (found.length === 1) return found[0];
-  return {
-    profiles: [...new Set(found.flatMap((x) => x.profiles))],
-    summary: found.map((x) => x.summary).join("\n  "),
-    ports: [...new Map(found.flatMap((x) => x.ports).map((p) => [p[0], p])).values()],
-    postUp: (file, run3) => found.flatMap((x) => x.postUp?.(file, run3) ?? [])
-  };
-}
-var STACK_SERVICES = Object.keys(STACKS);
-var SERVICE_PROFILES = Object.fromEntries(Object.entries(STACKS).map(([k, v]) => [k, v.profiles]));
-function stackControl(service, action, deps = {}) {
-  const run3 = deps.run ?? defaultRun;
-  const has = deps.has ?? defaultHas;
-  const names2 = Array.isArray(service) ? service : [service];
-  const tag = `${brand().cli} ${names2.join("+")}`;
-  const spec = combine(names2);
-  if (!spec) {
-    const bad = names2.filter((n2) => !STACKS[n2]);
-    return { message: `${brand().cli}: unknown service ${bad.map((b) => `"${b}"`).join(", ")} \u2014 expected one of ${STACK_SERVICES.join(", ")}`, code: 1 };
-  }
-  if (action !== "up" && action !== "down" && action !== "status") {
-    return { message: `${tag}: unknown action "${action}" (use: up | down | status)`, code: 1 };
-  }
-  if (!has("docker")) {
-    return { message: `${tag}: docker not found on PATH. The stack is optional \u2014 everything it provides degrades to a note.`, code: 1 };
-  }
-  const file = ensureComposeMaterialized();
-  const distrust = untrustedStack();
-  if (distrust) {
-    return {
-      message: `${tag}: refusing to run docker against the stack in ${dirname3(file)} \u2014 ${distrust}. Set ${envName("CACHE_DIR")} to a directory only you can write.`,
-      code: 1
-    };
-  }
-  const daemon = run3("docker", ["info", "--format", "{{.ServerVersion}}"], { timeoutMs: DAEMON_PROBE_TIMEOUT_MS, capture: true });
-  if (!daemon.ok) {
-    const why2 = daemon.stderr.trim().split("\n")[0];
-    return {
-      message: `${tag}: docker is installed but its daemon is not answering \u2014 start Docker (Docker Desktop, colima, or \`systemctl start docker\`) and retry.${why2 ? `
-${why2}` : ""}`,
-      code: 1
-    };
-  }
-  const profiles = spec.profiles.flatMap((p) => ["--profile", p]);
-  if (action === "down") {
-    const r3 = run3("docker", ["compose", "-f", file, ...profiles, "down"], { timeoutMs: DOWN_TIMEOUT_MS, capture: true });
-    return { message: r3.ok ? `${tag}: stopped.` : `${tag}: down failed.
-${r3.stderr}`, code: r3.ok ? 0 : 1 };
-  }
-  if (action === "status") {
-    const r3 = run3("docker", ["compose", "-f", file, ...profiles, "ps"], { timeoutMs: PS_TIMEOUT_MS, capture: true });
-    return { message: r3.ok ? r3.stdout.trim() || `${tag}: no services running.` : `${tag}: status failed.
-${r3.stderr}`, code: r3.ok ? 0 : 1 };
-  }
-  const pulled = run3("docker", ["compose", "-f", file, ...profiles, "pull"], { timeoutMs: pullTimeoutMs() });
-  if (!pulled.ok) {
-    const why2 = pulled.timedOut ? ` after ${pullTimeoutMs()}ms (the images are large \u2014 raise ${envName("DOCKER_PULL_TIMEOUT_MS")})` : " \u2014 docker's output above says why";
-    return { message: `${tag}: pulling the images failed${why2}.${pulled.stderr ? `
-${pulled.stderr}` : ""}`, code: 1 };
-  }
-  const up = run3("docker", ["compose", "-f", file, ...profiles, "up", "-d", "--wait"], { timeoutMs: UP_TIMEOUT_MS });
-  if (!up.ok) {
-    const why2 = up.timedOut ? ` \u2014 the services were not healthy within ${UP_TIMEOUT_MS / 1e3}s` : "";
-    const taken = up.timedOut ? "" : `
-  a port already taken? ${spec.ports.map(([port, name, variable]) => `:${port} (${name}, ${envName(variable)})`).join(", ")} \u2014 stop what holds it, or point that variable at it and leave this service down.`;
-    return { message: `${tag}: up failed${why2}.${taken}${up.stderr ? `
-${up.stderr}` : ""}`, code: 1 };
-  }
-  return { message: [`${tag}: ${spec.summary}`, ...spec.postUp?.(file, run3) ?? []].join("\n"), code: 0 };
-}
+init_stack();
+init_firecrawl_pins();
 init_pool();
 init_run_lock();
+init_cache();
 init_no_write();
 init_no_write();
 function pad(n2) {
@@ -11892,7 +13186,9 @@ init_fetch();
 init_pool();
 init_html();
 init_markdown2();
+init_text();
 init_url();
+init_firecrawl();
 var nextFree = /* @__PURE__ */ new Map();
 var holdUntil = /* @__PURE__ */ new Map();
 async function sleepFor(ms, signal) {
@@ -11938,6 +13234,7 @@ async function awaitHostSlot(url, delayMs = hostDelayMs(), now = Date.now(), sig
 init_brand();
 init_fetch();
 init_pool();
+init_stack();
 init_trim();
 var MIN_ANSWER_BYTES = 4 * 1024 * 1024;
 var ANSWER_BYTES_PER_VECTOR = 128 * 1024;
@@ -11985,7 +13282,7 @@ var isTableSeparator = (line2) => /\|/.test(line2) && /^[\s:|-]+$/.test(line2.tr
 var isTableRow = (line2) => /\|/.test(line2.trim()) && !isTableSeparator(line2);
 var isListItem = (line2) => /^\s*([-*+]|\d+\.)\s+\S/.test(line2);
 var isReferenceDefinition = (line2) => /^ {0,3}\[[^\]\n]+\]:[ \t]*(?:<[^>\n]*>|\S+)(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/.test(line2);
-function tableCells(line2) {
+function tableCells2(line2) {
   return line2.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()).join(" ");
 }
 function extractClaimUnits(text2, opts = {}) {
@@ -12027,7 +13324,7 @@ function extractClaimUnits(text2, opts = {}) {
     if (isTableRow(line2)) {
       flush();
       const next2 = i + 1 < lines.length && !skip(i + 1) ? stripInlineCode(lines[i + 1]) : "";
-      if (!(skipHeader && isTableSeparator(next2))) units.push(tag({ kind: "text", text: tableCells(stored(raw)) }));
+      if (!(skipHeader && isTableSeparator(next2))) units.push(tag({ kind: "text", text: tableCells2(stored(raw)) }));
       i++;
       continue;
     }
@@ -12232,18 +13529,18 @@ function readResource(uri, moduleDir) {
   const rel = uri.slice(URI_SCHEME.length);
   if (!rel) throw new ResourceError("empty resource path");
   const target = resolve9(root, rel);
-  const served = relative(root, target).split(sep2).join("/");
+  const served = relative(root, target).split(sep3).join("/");
   if (served !== "SKILL.md" && !/^references\/[^/]+\.md$/.test(served)) {
     throw new ResourceError(`not a resource this server serves: ${uri} (resources/list names them)`);
   }
-  const rootReal = realpathSync2(root);
+  const rootReal = realpathSync3(root);
   let targetReal;
   try {
-    targetReal = realpathSync2(target);
+    targetReal = realpathSync3(target);
   } catch {
     throw new ResourceError(`no such resource: ${uri}`);
   }
-  if (targetReal !== rootReal && !targetReal.startsWith(rootReal + sep2)) {
+  if (targetReal !== rootReal && !targetReal.startsWith(rootReal + sep3)) {
     throw new ResourceError(`resource path escapes the skill root: ${uri}`);
   }
   if (!statSync10(targetReal).isFile()) throw new ResourceError(`not a file: ${uri}`);
@@ -12253,8 +13550,8 @@ var ResourceError = class extends Error {
 };
 function describe(root, rel, fallbackTitle) {
   const decl = {
-    uri: `${URI_SCHEME}${rel.split(sep2).join("/")}`,
-    name: rel.split(sep2).join("/"),
+    uri: `${URI_SCHEME}${rel.split(sep3).join("/")}`,
+    name: rel.split(sep3).join("/"),
     title: fallbackTitle,
     mimeType: "text/markdown"
   };
@@ -13001,11 +14298,11 @@ function lastValue(xs) {
 }
 
 // src/core/evidence.ts
-import { existsSync as existsSync5, mkdirSync as mkdirSync5, readFileSync as readFileSync10, rmSync as rmSync7 } from "fs";
+import { existsSync as existsSync5, mkdirSync as mkdirSync5, readFileSync as readFileSync10, rmSync as rmSync8 } from "fs";
 import { isAbsolute as isAbsolute3, join as join7, relative as relative2, resolve as resolve3 } from "path";
 
 // src/core/lock.ts
-import { closeSync as closeSync2, fsyncSync, mkdirSync as mkdirSync2, openSync as openSync2, readFileSync as readFileSync7, rmSync as rmSync6, statSync as statSync2, unlinkSync as unlinkSync3, writeSync as writeSync2 } from "fs";
+import { closeSync as closeSync3, fsyncSync, mkdirSync as mkdirSync2, openSync as openSync3, readFileSync as readFileSync7, rmSync as rmSync6, statSync as statSync2, unlinkSync as unlinkSync3, writeSync as writeSync2 } from "fs";
 import { hostname } from "os";
 import { dirname } from "path";
 var UNWRITTEN_GRACE_MS = 5e3;
@@ -13031,7 +14328,7 @@ function isStaleLock(path2) {
 function tryAcquire(path2) {
   let fd;
   try {
-    fd = openSync2(path2, "wx");
+    fd = openSync3(path2, "wx");
   } catch (e) {
     if (e.code === "EEXIST") return false;
     throw e;
@@ -13040,7 +14337,7 @@ function tryAcquire(path2) {
     writeSync2(fd, JSON.stringify({ pid: process.pid, hostname: hostname(), createdAt: (/* @__PURE__ */ new Date()).toISOString() }));
     fsyncSync(fd);
   } finally {
-    closeSync2(fd);
+    closeSync3(fd);
   }
   return true;
 }
@@ -13268,7 +14565,7 @@ var EvidenceStore = class _EvidenceStore {
       }
       const path2 = this.write();
       if (this.block && readReserved(this.dir) === this.block.end) {
-        rmSync7(join7(this.dir, EVIDENCE_IDS_FILE), { force: true });
+        rmSync8(join7(this.dir, EVIDENCE_IDS_FILE), { force: true });
         this.block = void 0;
       }
       return path2;
@@ -13324,22 +14621,22 @@ function readDocText(dir2, item) {
 }
 
 // src/core/net.ts
-import { existsSync as existsSync9, mkdirSync as mkdirSync6, readdirSync as readdirSync5, readFileSync as readFileSync11, rmSync as rmSync8, statSync as statSync7, utimesSync, writeFileSync as writeFileSync6 } from "fs";
+import { existsSync as existsSync9, mkdirSync as mkdirSync7, readdirSync as readdirSync5, readFileSync as readFileSync12, rmSync as rmSync9, statSync as statSync7, utimesSync, writeFileSync as writeFileSync7 } from "fs";
 import { join as join13 } from "path";
 
 // src/core/paths.ts
-import { homedir as homedir3 } from "os";
-import { join as join8, resolve as resolve5 } from "path";
+import { homedir as homedir4 } from "os";
+import { join as join8, resolve as resolve6 } from "path";
 function homeDir() {
   const configured = env("HOME");
-  return configured ? resolve5(configured) : join8(homedir3(), ".ultrastock");
+  return configured ? resolve6(configured) : join8(homedir4(), ".ultrastock");
 }
 function runDirFor(out, name) {
-  return out ? resolve5(out) : join8(homeDir(), "runs", name);
+  return out ? resolve6(out) : join8(homeDir(), "runs", name);
 }
 function dataCacheDir() {
   const configured = env("CACHE_DIR");
-  return configured ? resolve5(configured) : join8(homeDir(), "cache");
+  return configured ? resolve6(configured) : join8(homeDir(), "cache");
 }
 
 // src/core/net.ts
@@ -13369,7 +14666,7 @@ function setNetMode(next2) {
   mode2 = next2;
   memo.clear();
   if (next2.kind === "record") {
-    mkdirSync6(next2.dir, { recursive: true });
+    mkdirSync7(next2.dir, { recursive: true });
     const meta2 = join13(next2.dir, "fixture.json");
     if (!existsSync9(meta2)) writeFileAtomic(meta2, `${JSON.stringify({ recordedAt: (/* @__PURE__ */ new Date()).toISOString(), tool: `ultrastock ${VERSION}` }, null, 2)}
 `);
@@ -13379,7 +14676,7 @@ function clockNow() {
   if (mode2.kind !== "live") {
     const meta2 = join13(mode2.dir, "fixture.json");
     if (existsSync9(meta2)) {
-      const at = JSON.parse(readFileSync11(meta2, "utf8")).recordedAt;
+      const at = JSON.parse(readFileSync12(meta2, "utf8")).recordedAt;
       if (at && !Number.isNaN(Date.parse(at))) return new Date(at);
     }
   }
@@ -13409,7 +14706,7 @@ async function fetchText(url, opts = {}) {
     const path2 = fixturePath(mode2.dir, key2);
     if (!existsSync9(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded answer for ${opts.method ?? "GET"} ${shown} \u2014 re-record it with --record`);
-    const rec = JSON.parse(readFileSync11(path2, "utf8"));
+    const rec = JSON.parse(readFileSync12(path2, "utf8"));
     return { ...rec.response, replayed: true };
   }
   if ((opts.method ?? "GET") !== "GET" || opts.authorizeUrl || opts.fresh) return requestText(url, opts, shown, key2);
@@ -13441,9 +14738,9 @@ function sweepHostSlotsIfDue(dir2) {
   } catch {
   }
   try {
-    mkdirSync6(dir2, { recursive: true });
+    mkdirSync7(dir2, { recursive: true });
     if (existsSync9(marker)) utimesSync(marker, now / 1e3, now / 1e3);
-    else writeFileSync6(marker, "");
+    else writeFileSync7(marker, "");
     for (const name of readdirSync5(dir2)) {
       if (!name.endsWith(".next")) continue;
       const path2 = join13(dir2, name);
@@ -13452,7 +14749,7 @@ function sweepHostSlotsIfDue(dir2) {
         withFileLockSync(
           `${path2}.lock`,
           () => {
-            if ((Number(readFileSync11(path2, "utf8")) || 0) <= Date.now()) rmSync8(path2, { force: true });
+            if ((Number(readFileSync12(path2, "utf8")) || 0) <= Date.now()) rmSync9(path2, { force: true });
           },
           0
         );
@@ -13480,12 +14777,12 @@ function reserveSharedSlot(url, intervalMs) {
         const now = Date.now();
         let next2 = 0;
         try {
-          next2 = Number(readFileSync11(path2, "utf8")) || 0;
+          next2 = Number(readFileSync12(path2, "utf8")) || 0;
         } catch {
         }
         if (next2 - now > MAX_QUEUED_INTERVALS * intervalMs) next2 = 0;
         const at = Math.max(now, next2);
-        writeFileSync6(path2, String(at + intervalMs));
+        writeFileSync7(path2, String(at + intervalMs));
         return at - now;
       },
       2e3
@@ -13527,7 +14824,7 @@ async function requestText(url, opts, shown, key2) {
     res = { ok: r3.ok, status: r3.status, body: r3.data === void 0 ? "" : JSON.stringify(r3.data), url, fetchedAt, error: r3.error };
   }
   if (mode2.kind === "record" && res.ok) {
-    mkdirSync6(join13(mode2.dir, "http"), { recursive: true });
+    mkdirSync7(join13(mode2.dir, "http"), { recursive: true });
     writeFileAtomic(
       fixturePath(mode2.dir, key2),
       `${JSON.stringify(
@@ -13557,7 +14854,7 @@ async function fetchBytes(url, opts = {}) {
   if (mode2.kind === "fixture") {
     const path2 = fixturePath(mode2.dir, key2);
     if (!existsSync9(path2)) throw new FixtureMiss(`fixture ${mode2.dir} has no recorded bytes for GET ${url} \u2014 re-record it with --record`);
-    const rec = JSON.parse(readFileSync11(path2, "utf8"));
+    const rec = JSON.parse(readFileSync12(path2, "utf8"));
     const { bodyBase64, contentType, ...response } = rec.response;
     return { ...response, bytes: Buffer.from(bodyBase64 ?? "", "base64"), contentType: contentType ?? "", replayed: true };
   }
@@ -13586,7 +14883,7 @@ async function fetchBytes(url, opts = {}) {
     contentType: r3.contentType ?? ""
   };
   if (mode2.kind === "record" && res.ok) {
-    mkdirSync6(join13(mode2.dir, "http"), { recursive: true });
+    mkdirSync7(join13(mode2.dir, "http"), { recursive: true });
     const { bytes: _bytes, ...rest } = res;
     writeFileAtomic(
       fixturePath(mode2.dir, key2),
@@ -13602,11 +14899,11 @@ async function recordedCall(kind, call2, live, keep = () => true) {
     const path2 = join13(mode2.dir, kind, `${key2}.json`);
     if (!existsSync9(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded ${kind} call ${JSON.stringify(call2).slice(0, 160)} \u2014 re-record it with --record`);
-    return JSON.parse(readFileSync11(path2, "utf8")).value;
+    return JSON.parse(readFileSync12(path2, "utf8")).value;
   }
   const value2 = await live();
   if (mode2.kind === "record" && keep(value2)) {
-    mkdirSync6(join13(mode2.dir, kind), { recursive: true });
+    mkdirSync7(join13(mode2.dir, kind), { recursive: true });
     writeFileAtomic(join13(mode2.dir, kind, `${key2}.json`), `${JSON.stringify({ call: call2, value: value2 }, null, 1)}
 `);
   }
@@ -13686,10 +14983,10 @@ function resolveBinance(symbol) {
   let substituted;
   let base3;
   let quote2;
-  const sep3 = /^([A-Z0-9]+)[-/]([A-Z0-9]+)$/.exec(s);
-  if (sep3) {
-    base3 = sep3[1];
-    quote2 = sep3[2];
+  const sep4 = /^([A-Z0-9]+)[-/]([A-Z0-9]+)$/.exec(s);
+  if (sep4) {
+    base3 = sep4[1];
+    quote2 = sep4[2];
   } else {
     quote2 = QUOTES.find((q) => s.endsWith(q) && s.length > q.length) ?? "USDT";
     base3 = s.slice(0, s.length - quote2.length);
@@ -13793,7 +15090,7 @@ async function binanceQuote(instrument, notes = []) {
 }
 
 // src/core/cache.ts
-import { closeSync as closeSync3, existsSync as existsSync10, mkdirSync as mkdirSync8, openSync as openSync3, readdirSync as readdirSync7, readFileSync as readFileSync13, readSync, rmSync as rmSync9, statSync as statSync8, utimesSync as utimesSync2, writeFileSync as writeFileSync8 } from "fs";
+import { closeSync as closeSync4, existsSync as existsSync11, mkdirSync as mkdirSync8, openSync as openSync4, readdirSync as readdirSync7, readFileSync as readFileSync13, readSync, rmSync as rmSync10, statSync as statSync9, utimesSync as utimesSync2, writeFileSync as writeFileSync8 } from "fs";
 import { join as join14 } from "path";
 var TTL = {
   quote: 6e4,
@@ -13818,7 +15115,7 @@ var LONGEST_TTL_MS = Math.max(...Object.values(TTL));
 function storedTtl(path2) {
   let fd;
   try {
-    fd = openSync3(path2, "r");
+    fd = openSync4(path2, "r");
     const head = Buffer.alloc(96);
     const n2 = readSync(fd, head, 0, head.length, 0);
     const m = /"ttlMs":(\d+)/.exec(head.subarray(0, n2).toString("utf8"));
@@ -13826,7 +15123,7 @@ function storedTtl(path2) {
   } catch {
     return LONGEST_TTL_MS;
   } finally {
-    if (fd !== void 0) closeSync3(fd);
+    if (fd !== void 0) closeSync4(fd);
   }
 }
 function sweepDatasetCache(opts = {}) {
@@ -13835,15 +15132,15 @@ function sweepDatasetCache(opts = {}) {
   try {
     mkdirSync8(dir2, { recursive: true });
     const marker = join14(dir2, SWEEP_MARKER);
-    if (existsSync10(marker)) utimesSync2(marker, now / 1e3, now / 1e3);
+    if (existsSync11(marker)) utimesSync2(marker, now / 1e3, now / 1e3);
     else writeFileSync8(marker, "");
     const kept = [];
     for (const name of readdirSync7(dir2)) {
       if (!name.endsWith(".json")) continue;
       const path2 = join14(dir2, name);
       try {
-        const st = statSync8(path2);
-        if (now - st.mtimeMs > Math.max(EVICT_FLOOR_MS, EVICT_TTL_FACTOR * storedTtl(path2))) rmSync9(path2, { force: true });
+        const st = statSync9(path2);
+        if (now - st.mtimeMs > Math.max(EVICT_FLOOR_MS, EVICT_TTL_FACTOR * storedTtl(path2))) rmSync10(path2, { force: true });
         else kept.push({ path: path2, at: st.mtimeMs, size: st.size });
       } catch {
       }
@@ -13854,7 +15151,7 @@ function sweepDatasetCache(opts = {}) {
     kept.sort((a, b) => a.at - b.at);
     for (const e of kept) {
       if (total <= maxBytes) break;
-      rmSync9(e.path, { force: true });
+      rmSync10(e.path, { force: true });
       total -= e.size;
     }
   } catch {
@@ -13862,14 +15159,14 @@ function sweepDatasetCache(opts = {}) {
 }
 function sweepIfDue() {
   try {
-    if (Date.now() - statSync8(join14(datasetsDir(), SWEEP_MARKER)).mtimeMs < SWEEP_INTERVAL_MS) return;
+    if (Date.now() - statSync9(join14(datasetsDir(), SWEEP_MARKER)).mtimeMs < SWEEP_INTERVAL_MS) return;
   } catch {
   }
   sweepDatasetCache();
 }
 function peekCache(key2) {
   const path2 = pathFor(key2);
-  if (!existsSync10(path2)) return void 0;
+  if (!existsSync11(path2)) return void 0;
   try {
     const e = JSON.parse(readFileSync13(path2, "utf8"));
     return e.key === key2 ? { value: e.value, ageMs: Date.now() - e.storedAt } : void 0;
@@ -13895,9 +15192,9 @@ async function cachedJson(key2, ttlMs, produce) {
 }
 
 // src/core/csv.ts
-function parseCsvText(text2, delimiter2) {
+function parseCsvText(text2, delimiter3) {
   const src2 = text2.charCodeAt(0) === 65279 ? text2.slice(1) : text2;
-  const sep3 = delimiter2 ?? sniffDelimiter(src2);
+  const sep4 = delimiter3 ?? sniffDelimiter(src2);
   const rows = [];
   let row = [];
   let cell4 = "";
@@ -13914,7 +15211,7 @@ function parseCsvText(text2, delimiter2) {
       continue;
     }
     if (ch === '"' && cell4 === "") quoted = true;
-    else if (ch === sep3) {
+    else if (ch === sep4) {
       row.push(cell4);
       cell4 = "";
     } else if (ch === "\n" || ch === "\r") {
@@ -14270,8 +15567,8 @@ var GRANULARITY = { "15m": 900, "1h": 3600, "1d": 86400 };
 var QUOTES2 = ["USDT", "USDC", "FDUSD", "EUR", "USD", "GBP", "BTC", "ETH", "DAI"];
 function splitCryptoPair(symbol) {
   const s = symbol.toUpperCase().trim();
-  const sep3 = /^([A-Z0-9]+)[-/_]([A-Z0-9]+)$/.exec(s);
-  if (sep3) return { base: sep3[1], quote: sep3[2] };
+  const sep4 = /^([A-Z0-9]+)[-/_]([A-Z0-9]+)$/.exec(s);
+  if (sep4) return { base: sep4[1], quote: sep4[2] };
   const quote2 = QUOTES2.find((q) => s.endsWith(q) && s.length > q.length + 1);
   return quote2 ? { base: s.slice(0, s.length - quote2.length), quote: quote2 } : void 0;
 }
@@ -14899,8 +16196,8 @@ function asWrittenPair(r3) {
   return sub ? { symbol: sub.written, notes: r3.notes.filter((n2) => n2 !== sub.note) } : { symbol: r3.instrument.symbol, notes: r3.notes };
 }
 function samePair(a, b) {
-  const bare = (i) => i.symbol.toUpperCase().replace(/[-/_]/g, "");
-  return a.currency === b.currency && bare(a) === bare(b);
+  const bare2 = (i) => i.symbol.toUpperCase().replace(/[-/_]/g, "");
+  return a.currency === b.currency && bare2(a) === bare2(b);
 }
 async function cryptoRead(r3, ask) {
   const pinned = r3.answered;
@@ -15101,12 +16398,12 @@ async function analyzeSymbol(raw, dir2, opts = {}) {
   mkdirSync9(dir2, { recursive: true });
   store.save();
   const notes = [...series.notes, ...quote2.notes.filter((n2) => !series.notes.includes(n2))];
-  writeArtifact(join15(dir2, "BRIEF.md"), briefMarkdown(store, instrument.symbol, instrument.name, series, quote2, notes));
-  writeArtifact(join15(dir2, "RUNBOOK.md"), runbookMarkdown(dir2, instrument.symbol));
-  writeArtifact(join15(dir2, "bars.json"), `${JSON.stringify(bars.slice(-perYear))}
+  writeArtifact(join16(dir2, "BRIEF.md"), briefMarkdown(store, instrument.symbol, instrument.name, series, quote2, notes));
+  writeArtifact(join16(dir2, "RUNBOOK.md"), runbookMarkdown(dir2, instrument.symbol));
+  writeArtifact(join16(dir2, "bars.json"), `${JSON.stringify(bars.slice(-perYear))}
 `);
   writeArtifact(
-    join15(dir2, "manifest.json"),
+    join16(dir2, "manifest.json"),
     `${JSON.stringify(
       {
         kind: "analyze",
@@ -15159,7 +16456,7 @@ function runbookMarkdown(dir2, symbol) {
 `;
 }
 function readBrief(dir2) {
-  return readFileSync15(join15(dir2, "BRIEF.md"), "utf8");
+  return readFileSync15(join16(dir2, "BRIEF.md"), "utf8");
 }
 
 // src/analyze/full.ts
@@ -15168,7 +16465,7 @@ import { join as join36 } from "path";
 
 // src/commands/emit.ts
 import { AsyncLocalStorage } from "async_hooks";
-import { resolve as resolve6 } from "path";
+import { resolve as resolve7 } from "path";
 
 // src/core/datasets.ts
 var round2 = (v) => Number.isInteger(v) ? v : Number(v.toPrecision(12));
@@ -15253,9 +16550,9 @@ function emitDatasets(args, datasets, asJson) {
     return;
   }
   const out = argValue(args, "out");
-  const registered = registerDatasets(out ? resolve6(out) : void 0, datasets);
+  const registered = registerDatasets(out ? resolve7(out) : void 0, datasets);
   if (asJson) {
-    process.stdout.write(jsonLine({ dir: out ? resolve6(out) : void 0, datasets: registered.map((r3) => ({ ...r3.dataset, ids: r3.ids, points: r3.items })) }));
+    process.stdout.write(jsonLine({ dir: out ? resolve7(out) : void 0, datasets: registered.map((r3) => ({ ...r3.dataset, ids: r3.ids, points: r3.items })) }));
     return;
   }
   process.stdout.write(formatDatasets(registered));
@@ -15263,9 +16560,9 @@ function emitDatasets(args, datasets, asJson) {
 }
 
 // src/providers/external/crible.ts
-import { spawn as spawn4 } from "child_process";
-import { existsSync as existsSync12, readFileSync as readFileSync16, realpathSync as realpathSync3 } from "fs";
-import { delimiter, join as join16 } from "path";
+import { spawn as spawn5 } from "child_process";
+import { existsSync as existsSync12, readFileSync as readFileSync16, realpathSync as realpathSync4 } from "fs";
+import { delimiter as delimiter2, join as join17 } from "path";
 var SOURCE8 = "crible";
 var CRIBLE_TAG = "v0.17.0";
 var REPO = "https://github.com/maxgfr/crible";
@@ -15279,13 +16576,13 @@ function servesPin(version, tag = CRIBLE_TAG) {
   return v.length === 3 && p.length === 3 && v[0] === p[0] && v[1] === p[1] && v[2] >= p[2];
 }
 function brewCrible(pathEnv = process.env.PATH ?? "") {
-  for (const dir2 of pathEnv.split(delimiter)) {
+  for (const dir2 of pathEnv.split(delimiter2)) {
     if (!dir2) continue;
-    const bin = join16(dir2, "crible");
+    const bin = join17(dir2, "crible");
     if (!existsSync12(bin)) continue;
     let real3;
     try {
-      real3 = realpathSync3(bin);
+      real3 = realpathSync4(bin);
     } catch {
       continue;
     }
@@ -15310,7 +16607,7 @@ function cribleInvocation() {
   };
 }
 function cribleDataDir() {
-  return env("CRIBLE_DATA_DIR") ?? join16(homeDir(), "crible");
+  return env("CRIBLE_DATA_DIR") ?? join17(homeDir(), "crible");
 }
 function cribleAvailable() {
   if (netMode().kind === "fixture") return true;
@@ -15318,7 +16615,7 @@ function cribleAvailable() {
 }
 function cribleBootstrapped(dir2 = cribleDataDir()) {
   if (netMode().kind === "fixture") return true;
-  return existsSync12(join16(dir2, "universe.parquet")) || existsSync12(join16(dir2, "crible.duckdb")) || existsSync12(join16(dir2, "snapshot"));
+  return existsSync12(join17(dir2, "universe.parquet")) || existsSync12(join17(dir2, "crible.duckdb")) || existsSync12(join17(dir2, "snapshot"));
 }
 async function run(sub, timeoutMs = 12e4) {
   if (sub[0] === "bootstrap") return runLive(sub, timeoutMs);
@@ -15344,7 +16641,7 @@ function cribleLocalBuiltAt(dir2 = cribleDataDir()) {
     ["status.json", "ts"]
   ]) {
     try {
-      const v = JSON.parse(readFileSync16(join16(dir2, file), "utf8"))[field2];
+      const v = JSON.parse(readFileSync16(join17(dir2, file), "utf8"))[field2];
       if (typeof v === "number" && Number.isFinite(v) && v > 0) return new Date(v * 1e3);
     } catch {
     }
@@ -15414,7 +16711,7 @@ async function cribleMcpCall(tool, toolArgs, timeoutMs = 12e4) {
 async function cribleMcpLive(tool, toolArgs, timeoutMs) {
   if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
   const { cmd, args } = cribleInvocation();
-  return mcpToolCall(spawn4(cmd, [...args, "--data-dir", cribleDataDir(), "mcp"], { stdio: ["pipe", "pipe", "pipe"] }), tool, toolArgs, timeoutMs);
+  return mcpToolCall(spawn5(cmd, [...args, "--data-dir", cribleDataDir(), "mcp"], { stdio: ["pipe", "pipe", "pipe"] }), tool, toolArgs, timeoutMs);
 }
 function mcpToolCall(child, tool, toolArgs, timeoutMs) {
   const send2 = (msg) => {
@@ -23689,7 +24986,7 @@ function followUpAngles(s, under, opts = {}) {
 }
 
 // src/research/delegate.ts
-import { mkdtempSync as mkdtempSync3, readFileSync as readFileSync21, rmSync as rmSync10, writeFileSync as writeFileSync9 } from "fs";
+import { mkdtempSync as mkdtempSync3, readFileSync as readFileSync21, rmSync as rmSync11, writeFileSync as writeFileSync9 } from "fs";
 import { tmpdir as tmpdir4 } from "os";
 import { join as join23 } from "path";
 var SEARCH_DELEGATES = ["claude", "codex", "ccs"];
@@ -23817,7 +25114,7 @@ async function runBatch(who, batch, model) {
     }
     return parseDelegateAnswer(who, r3.stdout, last2);
   } finally {
-    rmSync10(work, { recursive: true, force: true });
+    rmSync11(work, { recursive: true, force: true });
   }
 }
 async function delegatedSearch(who, queries, opts = {}) {
@@ -30542,7 +31839,7 @@ import { appendFileSync as appendFileSync3, existsSync as existsSync23, mkdirSyn
 import { join as join27 } from "path";
 
 // src/portfolio/jsonl.ts
-import { appendFileSync as appendFileSync2, closeSync as closeSync4, existsSync as existsSync22, openSync as openSync4, readFileSync as readFileSync25, readSync as readSync2, statSync as statSync12, truncateSync } from "fs";
+import { appendFileSync as appendFileSync2, closeSync as closeSync5, existsSync as existsSync22, openSync as openSync5, readFileSync as readFileSync25, readSync as readSync2, statSync as statSync12, truncateSync } from "fs";
 var warnOnStderr = (m) => void process.stderr.write(`ultrastock: warning: ${m}
 `);
 function readJsonl(path2, warn = warnOnStderr) {
@@ -30573,12 +31870,12 @@ function sealJsonlTail(path2) {
   if (!existsSync22(path2)) return;
   const size = statSync12(path2).size;
   if (!size) return;
-  const fd = openSync4(path2, "r");
+  const fd = openSync5(path2, "r");
   const last2 = Buffer.alloc(1);
   try {
     readSync2(fd, last2, 0, 1, size - 1);
   } finally {
-    closeSync4(fd);
+    closeSync5(fd);
   }
   if (last2[0] === 10) return;
   const bytes = readFileSync25(path2);
@@ -30680,7 +31977,7 @@ import { appendFileSync as appendFileSync4, mkdirSync as mkdirSync16 } from "fs"
 import { join as join29 } from "path";
 
 // src/core/db.ts
-import { chmodSync, closeSync as closeSync5, existsSync as existsSync24, mkdirSync as mkdirSync15, openSync as openSync5, readFileSync as readFileSync26 } from "fs";
+import { chmodSync, closeSync as closeSync6, existsSync as existsSync24, mkdirSync as mkdirSync15, openSync as openSync6, readFileSync as readFileSync26 } from "fs";
 import { createRequire } from "module";
 import { join as join28 } from "path";
 var SQLITE_UNAVAILABLE = "the SQLite store needs Node \u2265 22.5 (unflagged from 22.13) with node:sqlite \u2014 the JSONL ledger keeps working; upgrade Node to use `portfolio db`";
@@ -30814,7 +32111,7 @@ function openStore(opts = {}) {
   if (!existsSync24(path2)) {
     if (!opts.create || opts.readOnly) throw new Error(`no local store at ${path2}: run \`ultrastock portfolio db init\` first`);
     mkdirSync15(homeDir(), { recursive: true });
-    closeSync5(openSync5(path2, "a", 384));
+    closeSync6(openSync6(path2, "a", 384));
   }
   const db = new DatabaseSync(path2, opts.readOnly ? { readOnly: true } : {});
   try {
@@ -31299,7 +32596,7 @@ function xirr(flows) {
 }
 
 // src/trading/tickets.ts
-import { closeSync as closeSync6, existsSync as existsSync26, fsyncSync as fsyncSync2, mkdirSync as mkdirSync17, openSync as openSync6, readdirSync as readdirSync12, readFileSync as readFileSync27, writeSync as writeSync3 } from "fs";
+import { closeSync as closeSync7, existsSync as existsSync26, fsyncSync as fsyncSync2, mkdirSync as mkdirSync17, openSync as openSync7, readdirSync as readdirSync12, readFileSync as readFileSync27, writeSync as writeSync3 } from "fs";
 import { join as join31 } from "path";
 
 // src/trading/riskgate.ts
@@ -31462,13 +32759,13 @@ function audit(event) {
   mkdirSync17(join31(homeDir(), "audit"), { recursive: true });
   withFileLockSync(`${path2}.lock`, () => {
     sealJsonlTail(path2);
-    const fd = openSync6(path2, "a", 384);
+    const fd = openSync7(path2, "a", 384);
     try {
       writeSync3(fd, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), ...event })}
 `);
       fsyncSync2(fd);
     } finally {
-      closeSync6(fd);
+      closeSync7(fd);
     }
   });
 }
@@ -36974,9 +38271,9 @@ async function criblePresets() {
 var looksLikePresetId = (q) => /^[a-z0-9][a-z0-9-]*$/i.test(q.trim());
 var KEYWORDS = /* @__PURE__ */ new Set(["AND", "OR", "NOT", "IN", "TRUE", "FALSE"]);
 function dslFields(dsl) {
-  const bare = dsl.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, " ");
+  const bare2 = dsl.replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/g, " ");
   const out = [];
-  for (const m of bare.matchAll(/[A-Za-z_][A-Za-z0-9_.]*/g)) if (!KEYWORDS.has(m[0].toUpperCase()) && !out.includes(m[0])) out.push(m[0]);
+  for (const m of bare2.matchAll(/[A-Za-z_][A-Za-z0-9_.]*/g)) if (!KEYWORDS.has(m[0].toUpperCase()) && !out.includes(m[0])) out.push(m[0]);
   return out;
 }
 function primaryListingsOnly(dsl) {
@@ -42211,11 +43508,11 @@ function layerName(source2) {
 // src/report/chart-focus.ts
 var DEFAULT_VISIBLE_BARS = 130;
 var RIGHT_OFFSET_BARS = 12;
-var LABEL_MAX = 32;
+var LABEL_MAX2 = 32;
 var MERGE_FRACTION = 6e-3;
 var FOCUS_PIVOTS = 12;
 var maxPriority = (detail) => detail === "full" ? 3 : 1;
-function clip3(s, max = LABEL_MAX) {
+function clip3(s, max = LABEL_MAX2) {
   const t = s.trim();
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}\u2026` : t;
 }
@@ -44368,12 +45665,12 @@ function formatRound(r3, todoFile) {
 }
 
 // src/commands/stack.ts
-import { homedir as homedir4 } from "os";
+import { homedir as homedir5 } from "os";
 import { join as join41 } from "path";
 function withSharedStack(action) {
   const key2 = `${brand().envPrefix}_CACHE_DIR`;
   const saved = process.env[key2];
-  process.env[key2] = process.env.ULTRA_STACK_CACHE_DIR || join41(homedir4(), ".cache", "skills");
+  process.env[key2] = process.env.ULTRA_STACK_CACHE_DIR || join41(homedir5(), ".cache", "skills");
   try {
     return action();
   } finally {
@@ -45735,7 +47032,7 @@ header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}h1{font-size:15
 .uc-tip-title{font-weight:600}.uc-tip-ev{color:var(--on);margin-top:2px}
 footer{color:var(--muted);font-size:11px;margin-top:6px}footer a{color:inherit}
 noscript svg{width:100%;height:auto}`;
-var VIEW_OPTS = { visibleBars: DEFAULT_VISIBLE_BARS, rightOffset: RIGHT_OFFSET_BARS, mergeFraction: MERGE_FRACTION, labelMax: LABEL_MAX };
+var VIEW_OPTS = { visibleBars: DEFAULT_VISIBLE_BARS, rightOffset: RIGHT_OFFSET_BARS, mergeFraction: MERGE_FRACTION, labelMax: LABEL_MAX2 };
 function styleTable() {
   return {
     groups: GROUPS,
@@ -47185,7 +48482,7 @@ function indexId(name) {
   const n2 = name.trim().toUpperCase();
   return INDICES[n2] ? n2 : INDEX_ALIASES2[n2];
 }
-function splitTop(s, sep3) {
+function splitTop(s, sep4) {
   const out = [];
   let depth = 0;
   let cur = "";
@@ -47199,10 +48496,10 @@ function splitTop(s, sep3) {
       depth--;
       cur += two3;
       i++;
-    } else if (depth === 0 && s.startsWith(sep3, i)) {
+    } else if (depth === 0 && s.startsWith(sep4, i)) {
       out.push(cur);
       cur = "";
-      i += sep3.length - 1;
+      i += sep4.length - 1;
     } else cur += s[i];
   }
   out.push(cur);
@@ -49362,7 +50659,7 @@ import { mkdirSync as mkdirSync24 } from "fs";
 import { join as join47 } from "path";
 
 // src/providers/external/binance-historical.ts
-import { mkdtempSync as mkdtempSync4, readdirSync as readdirSync15, readFileSync as readFileSync37, rmSync as rmSync11 } from "fs";
+import { mkdtempSync as mkdtempSync4, readdirSync as readdirSync15, readFileSync as readFileSync37, rmSync as rmSync12 } from "fs";
 import { tmpdir as tmpdir5 } from "os";
 import { join as join46 } from "path";
 var SOURCE35 = "binance-historical";
@@ -49443,7 +50740,7 @@ async function bulkKlines(req) {
     });
     return { bars, report: report2 };
   } finally {
-    rmSync11(out, { recursive: true, force: true });
+    rmSync12(out, { recursive: true, force: true });
   }
 }
 
@@ -52586,7 +53883,7 @@ function ibkrAdapter(opts) {
 }
 
 // src/trading/brokers/kalshi.ts
-import { constants as constants2, createPrivateKey, sign } from "crypto";
+import { constants as constants3, createPrivateKey, sign } from "crypto";
 var LIVE = "https://api.elections.kalshi.com";
 var DEMO = "https://demo-api.kalshi.co";
 var ROOT = "/trade-api/v2";
@@ -52594,8 +53891,8 @@ function kalshiSign(pem, timestampMs, method, path2) {
   const key2 = createPrivateKey(pem.replace(/\\n/g, "\n"));
   return sign("sha256", Buffer.from(`${timestampMs}${method}${path2.split("?")[0]}`), {
     key: key2,
-    padding: constants2.RSA_PKCS1_PSS_PADDING,
-    saltLength: constants2.RSA_PSS_SALTLEN_DIGEST
+    padding: constants3.RSA_PKCS1_PSS_PADDING,
+    saltLength: constants3.RSA_PSS_SALTLEN_DIGEST
   }).toString("base64");
 }
 var splitSym = (s) => {
@@ -53051,9 +54348,9 @@ function liveEverApproved() {
 }
 
 // src/trading/live.ts
-import { existsSync as existsSync37, mkdirSync as mkdirSync29, readFileSync as readFileSync42, rmSync as rmSync13 } from "fs";
+import { existsSync as existsSync37, mkdirSync as mkdirSync29, readFileSync as readFileSync42, rmSync as rmSync14 } from "fs";
 import { dirname as dirname6, join as join53 } from "path";
-import { createHash as createHash3 } from "crypto";
+import { createHash as createHash4 } from "crypto";
 
 // src/tax/rules.ts
 var FR_OFFICIAL = "service-public.fr / impots.gouv.fr / BOFiP / L\xE9gifrance";
@@ -53861,7 +55158,7 @@ function securityKeys(txs) {
 // src/trading/otp.ts
 import { execFileSync as execFileSync2 } from "child_process";
 import { randomBytes as randomBytes3, randomInt, scryptSync, timingSafeEqual as timingSafeEqual3 } from "crypto";
-import { closeSync as closeSync7, existsSync as existsSync36, mkdirSync as mkdirSync28, openSync as openSync7, readFileSync as readFileSync41, rmSync as rmSync12, writeSync as writeSync4 } from "fs";
+import { closeSync as closeSync8, existsSync as existsSync36, mkdirSync as mkdirSync28, openSync as openSync8, readFileSync as readFileSync41, rmSync as rmSync13, writeSync as writeSync4 } from "fs";
 import { join as join51 } from "path";
 
 // src/trading/secrets.ts
@@ -53961,13 +55258,13 @@ var desktopChannel = (message) => {
 };
 var ttyChannel = (message) => {
   try {
-    const fd = openSync7("/dev/tty", "w");
+    const fd = openSync8("/dev/tty", "w");
     try {
       writeSync4(fd, `
 ${message}
 `);
     } finally {
-      closeSync7(fd);
+      closeSync8(fd);
     }
     return true;
   } catch {
@@ -54043,23 +55340,23 @@ function verifyLocked(f3, binding, code, now) {
   if (!existsSync36(f3)) return { ok: false, reason: "no code was issued for this \u2014 run the code step first" };
   const p = JSON.parse(readFileSync41(f3, "utf8"));
   if (now.getTime() > Date.parse(p.expiresAt)) {
-    rmSync12(f3, { force: true });
+    rmSync13(f3, { force: true });
     return { ok: false, reason: "the code expired (2 minutes): issue a new one" };
   }
   if (!code || !/^\d{6}$/.test(code)) return { ok: false, reason: "the code is six digits" };
   if (p.binding !== binding) {
-    rmSync12(f3, { force: true });
+    rmSync13(f3, { force: true });
     return { ok: false, reason: "the code was issued for a different order or change \u2014 it is void; issue a new one" };
   }
   const a = Buffer.from(digest2(code, binding, p.salt), "hex");
   const b = Buffer.from(p.hash, "hex");
   if (a.length === b.length && timingSafeEqual3(a, b)) {
-    rmSync12(f3, { force: true });
+    rmSync13(f3, { force: true });
     return { ok: true };
   }
   p.tries++;
   if (p.tries >= MAX_TRIES) {
-    rmSync12(f3, { force: true });
+    rmSync13(f3, { force: true });
     return { ok: false, reason: `wrong code ${MAX_TRIES} times: void, issue a new one` };
   }
   writeFileAtomic(f3, `${JSON.stringify(p)}
@@ -54447,7 +55744,7 @@ function orderBinding(order, venue, env2, venueSym) {
   return `${orderFingerprint(order)}|${venue}|${env2}|${venueSym}`;
 }
 function clientOrderIdFor(ticketId, attempt2) {
-  const h = createHash3("sha256").update(`${ticketId}#${attempt2}`).digest("hex");
+  const h = createHash4("sha256").update(`${ticketId}#${attempt2}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-${(Number.parseInt(h[16], 16) & 3 | 8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 var liveSwitchPath = () => join53(homeDir(), "state", "live-switch.json");
@@ -54470,7 +55767,7 @@ function switchLiveOn(code, now = /* @__PURE__ */ new Date()) {
   audit({ event: "live-switch", on: true });
 }
 function switchLiveOff() {
-  rmSync13(liveSwitchPath(), { force: true });
+  rmSync14(liveSwitchPath(), { force: true });
   audit({ event: "live-switch", on: false });
 }
 function liveOffReason() {
@@ -55241,8 +56538,8 @@ function pendingLive() {
 // src/mcp.ts
 import { execFile } from "child_process";
 import { randomBytes as randomBytes4 } from "crypto";
-import { mkdtempSync as mkdtempSync5, readFileSync as readFileSync43, realpathSync as realpathSync4, rmSync as rmSync14, statSync as statSync13, writeFileSync as writeFileSync13 } from "fs";
-import { homedir as homedir5, tmpdir as tmpdir6 } from "os";
+import { mkdtempSync as mkdtempSync5, readFileSync as readFileSync43, realpathSync as realpathSync5, rmSync as rmSync15, statSync as statSync13, writeFileSync as writeFileSync13 } from "fs";
+import { homedir as homedir6, tmpdir as tmpdir6 } from "os";
 import { basename, dirname as dirname8, isAbsolute as isAbsolute4, join as join54, relative as relative4, resolve as resolve17 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
 function presentChart(stdout) {
@@ -55833,7 +57130,7 @@ function argvFor(t, args) {
 }
 var real2 = (p) => {
   try {
-    return realpathSync4(p);
+    return realpathSync5(p);
   } catch {
     const parent = dirname8(p);
     return parent === p ? p : join54(real2(parent), basename(p));
@@ -55846,7 +57143,7 @@ function isInside(path2, dir2) {
 function checkGuard(run3, answer) {
   const dir2 = real2(resolve17(run3));
   const file = real2(resolve17(answer));
-  const home = real2(homedir5());
+  const home = real2(homedir6());
   const refusal2 = (why2) => new ToolError(`check: ${why2} \u2014 write the answer to <run>/answer.md after the run's tools, and check that`);
   if (dirname8(dir2) === dir2 || home === dir2 || isInside(home, dir2)) throw refusal2(`${run3} is the home directory, a root or an ancestor of the home, not a run`);
   let created;
@@ -55910,7 +57207,7 @@ function mcpAdapter(run3 = runBundle) {
         writeFileSync13(file, JSON.stringify(hits));
         return { text: await run3([...argvFor(t, given).filter((a) => a !== "--json"), `--web-results=${file}`, "--json"], ctx?.signal, opts) };
       } finally {
-        rmSync14(dir2, { recursive: true, force: true });
+        rmSync15(dir2, { recursive: true, force: true });
       }
     }
   };
@@ -55928,7 +57225,7 @@ async function serveMcp(opts) {
 }
 
 // src/serve/server.ts
-import { createHash as createHash4, randomBytes as randomBytes5, timingSafeEqual as timingSafeEqual4 } from "crypto";
+import { createHash as createHash7, randomBytes as randomBytes5, timingSafeEqual as timingSafeEqual4 } from "crypto";
 import * as http2 from "http";
 
 // src/analyze/portfolio/income.ts
@@ -57863,9 +59160,9 @@ import { resolve as resolve18 } from "path";
 
 // src/portfolio/import/shared.ts
 var emptyResult = () => ({ transactions: [], skipped: [], warnings: [] });
-function csvRowsWithLines(text2, delimiter2) {
+function csvRowsWithLines(text2, delimiter3) {
   const src2 = text2.charCodeAt(0) === 65279 ? text2.slice(1) : text2;
-  const sep3 = delimiter2 ?? sniffSeparator(src2);
+  const sep4 = delimiter3 ?? sniffSeparator(src2);
   const rows = [];
   let row = [];
   let cell4 = "";
@@ -57895,7 +59192,7 @@ function csvRowsWithLines(text2, delimiter2) {
     if (ch === '"' && cell4.trim() === "") {
       quoted = true;
       cell4 = "";
-    } else if (ch === sep3) {
+    } else if (ch === sep4) {
       row.push(cell4);
       cell4 = "";
     } else if (ch === "\n" || ch === "\r") {
@@ -58032,8 +59329,8 @@ var PAIR_QUOTES = [
 ];
 function splitPair2(pair) {
   const s = pair.trim().toUpperCase();
-  const sep3 = /^([A-Z0-9]{1,15})[-/_]([A-Z0-9]{2,6})$/.exec(s);
-  if (sep3) return { base: sep3[1], quote: sep3[2] };
+  const sep4 = /^([A-Z0-9]{1,15})[-/_]([A-Z0-9]{2,6})$/.exec(s);
+  if (sep4) return { base: sep4[1], quote: sep4[2] };
   const quote2 = PAIR_QUOTES.find((q) => s.endsWith(q) && s.length > q.length);
   return quote2 ? { base: s.slice(0, -quote2.length), quote: quote2 } : void 0;
 }
@@ -58464,9 +59761,9 @@ function parseGeneric(text2, opts) {
   const res = emptyResult();
   const map = opts.map;
   const src2 = text2.charCodeAt(0) === 65279 ? text2.slice(1) : text2;
-  const delimiter2 = map.delimiter ?? sniffSeparator(src2);
-  const decimal = map.decimal ?? (delimiter2 === ";" ? "," : void 0);
-  const rows = csvRowsWithLines(src2, delimiter2);
+  const delimiter3 = map.delimiter ?? sniffSeparator(src2);
+  const decimal = map.decimal ?? (delimiter3 === ";" ? "," : void 0);
+  const rows = csvRowsWithLines(src2, delimiter3);
   const want = headerKey(map.date);
   const h = rows.findIndex((r3) => r3.cells.some((c) => headerKey(c) === want));
   const preset = opts.presetName && Object.hasOwn(GENERIC_PRESETS, opts.presetName) ? GENERIC_PRESETS[opts.presetName] : void 0;
@@ -61464,7 +62761,7 @@ function serveToken(given) {
     throw new UsageError("the dashboard token (--token or ULTRASTOCK_SERVE_TOKEN) needs 24+ characters among letters, digits and . _ ~ -");
   return t;
 }
-var digest3 = (s) => createHash4("sha256").update(s).digest();
+var digest3 = (s) => createHash7("sha256").update(s).digest();
 var tokenMatches = (given, want) => given !== void 0 && timingSafeEqual4(digest3(given), want);
 function cookieToken(header2, name) {
   for (const part of (header2 ?? "").split(";")) {
@@ -70402,7 +71699,7 @@ async function main(argv) {
 }
 function isStartedFile() {
   try {
-    return !!process.argv[1] && pathToFileURL(realpathSync5(process.argv[1])).href === import.meta.url;
+    return !!process.argv[1] && pathToFileURL(realpathSync6(process.argv[1])).href === import.meta.url;
   } catch {
     return false;
   }
