@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.18.4](https://github.com/maxgfr/ultrastock/compare/v1.18.3...v1.18.4) (2026-12-19)
+
+### Bug Fixes
+
+* preserve routing table columns and clarify evidence and broker handoffs ([3055547](https://github.com/maxgfr/ultrastock/commit/305554710614c0424e445bc165de610d1230ac4c))
+
 ## [1.18.3](https://github.com/maxgfr/ultrastock/compare/v1.18.2...v1.18.3) (2026-12-15)
 
 ### Bug Fixes
