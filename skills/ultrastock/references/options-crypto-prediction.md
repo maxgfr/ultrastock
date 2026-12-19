@@ -16,7 +16,7 @@ the risk that comes with it. ultrastock places no option order.
 | `global`, `top`, `coin <id>` | CoinGecko: capitalisation, dominance, prices, supply, FDV |
 | `derivatives <coin>` | Binance futures: mark/index, funding (and annualised), open interest, long/short ratios, taker flow |
 | `defi [protocol]`, `yields [symbol]`, `stables`, `fees [chain]` | DefiLlama: TVL, pool APYs (base vs reward — a reward-heavy yield is emissions, not income), stablecoin supply, fees |
-| `onchain [btc|eth]` | CoinMetrics community (MVRV, active addresses, hash rate) and mempool.space (fees, hash rate, difficulty) |
+| `onchain [btc\|eth]` | CoinMetrics community (MVRV, active addresses, hash rate) and mempool.space (fees, hash rate, difficulty) |
 | `dex <query>` | DexScreener pairs, with low-liquidity and young-pair warnings |
 | `holders <mint>` | Solana top-10 holder concentration (often rate-limited on the public RPC) |
 

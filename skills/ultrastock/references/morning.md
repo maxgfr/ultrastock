@@ -25,7 +25,7 @@ tagged with why it is there:
 
 | Origin | Where it comes from |
 |---|---|
-| `held` | the ledger's open positions (`--book real|paper`), priced, with the last session's change |
+| `held` | the ledger's open positions (`--book real\|paper`), priced, with the last session's change |
 | `ticket` | open tickets (draft, checked, working, submitted) |
 | `thesis` | open theses (`idea`, `entry-ready`, `active`) — `journal thesis add` |
 | `alert` | the symbols of `watch add <SYM> "<condition>"` rules |

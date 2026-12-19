@@ -1,6 +1,6 @@
 ---
 name: ultrastock
-description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), indices, crypto, prediction markets — that analyses, screens, values, reads the market regime, and reads and draws charts like a chartist (supports/resistances, higher lows, buy/sell and reload zones, stops, FVG) from public, keyless data; it registers every figure as an evidence [E#] and checks the answer states no number the evidence lacks. Use only when the user explicitly asks for ultrastock or for an investment or chart analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "trouve-moi des actions value éligibles PEA", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "fais-moi le brief du matin", "trace les supports et les zones de rechargement du Nasdaq", "où mettre mon stop sur le CAC", "draw the support and resistance on NVDA", "compare cette vidéo d'analyse au graphique". Decision support, not a licensed adviser; places no order.
+description: Investing copilot for real money — US, European and world stocks and ETFs (PEA/CTO), indices, crypto, prediction markets — that analyses, screens, values, reads the market regime, and reads and draws charts like a chartist (supports/resistances, higher lows, buy/sell and reload zones, stops, FVG) from public, keyless data; it registers every figure as an evidence [E#] and checks the answer states no number the evidence lacks. Use only when the user explicitly asks for ultrastock or for an investment or chart analysis, e.g. "analyse LVMH", "should I buy NVDA", "find quality growth stocks in Europe", "trouve-moi des actions value éligibles PEA", "compare ces ETF", "analyse le dernier rapport d'Anthropic", "fais-moi le brief du matin", "trace les supports et les zones de rechargement du Nasdaq", "où mettre mon stop sur le CAC", "draw the support and resistance on NVDA", "compare cette vidéo d'analyse au graphique". Decision support, not a licensed adviser; the user submits orders.
 license: MIT
 metadata:
   version: 1.18.3
@@ -12,7 +12,7 @@ metadata:
 exchanges and regulators themselves, computes the indicators, and numbers every
 figure as an evidence `[E#]` with its source, its date and its delay. You read
 the evidence, form a view, and write an answer in which every number cites the
-`[E#]` that holds it — then `check` proves it.
+`[E#]` that holds it — then `check` validates numeric coverage. Check units, instruments, periods and interpretation against the source.
 
 ## Invariants
 
@@ -38,8 +38,7 @@ the evidence, form a view, and write an answer in which every number cites the
 6. **A view is yours; say what would change it.** Bullish, expensive, risky are
    judgements — name the evidence they rest on and the level or event that
    would invalidate them. Missing data is "unavailable", never guessed.
-7. **Decision support, not an order.** ultrastock places no real order; the
-   user decides and executes. Say once per answer that this is not personalised
+7. **Decision support, not an order.** The CLI includes live broker commands. Keep analysis separate from execution. Only the user approves and submits a real order. Say once per answer that this is not personalised
    advice from a licensed adviser.
 
 ## Run it
@@ -53,8 +52,7 @@ node <skill-dir>/scripts/ultrastock.mjs doctor --probe                       # s
 node <skill-dir>/scripts/ultrastock.mjs analyze MC.PA --out <dir> --json      # → <dir>/BRIEF.md
 ```
 
-Pick one absolute `--out <dir>` per task and pass it to every command, so
-`analyze`, `quote`, `calc` and `check` share one evidence register.
+Choose one absolute run directory per analysis. Use `--out <dir>` on data commands. Pass the same path positionally to `evidence`, `calc`, `check` and `report`. Confirm that `evidence.json` exists before citing figures.
 
 ## Routing
 
@@ -63,47 +61,47 @@ Any question about levels, zones or stops on one instrument (supports, resistanc
 | The user wants | Do | Read |
 |---|---|---|
 | to start the day ("brief du matin", "résume mes actions et le marché", "quoi surveiller aujourd'hui", "quand sont les prochains résultats de mes lignes") | `morning --out <dir>` → `MORNING.md`: To watch first, then the lines, the watchlist, headlines, the market; confirm the flagged results dates on the web (your search of `RESEARCH.<SYM>.todo.json`, `research --for <SYM> --web-results`, `morning --confirm`), dig into each HIGH flag, answer, `check --max-age 36h` | [morning](references/morning.md) |
-| to follow names without holding them ("ajoute Alstom à ma watchlist") | `watchlist add <SYM> [--note "…"]`, `watchlist list|rm` | [morning](references/morning.md) |
-| an analysis of a stock, an ETF or a coin ("should I buy…") | `analyze <symbol> --out <dir>` (`--depth quick|standard|deep`), read `BRIEF.md`, run the debate in `RUNBOOK.md`, `decide`, `check`, `report` | [analysis-workflow](references/analysis-workflow.md) |
+| to follow names without holding them ("ajoute Alstom à ma watchlist") | `watchlist add <SYM> [--note "…"]`, `watchlist list\|rm` | [morning](references/morning.md) |
+| an analysis of a stock, an ETF or a coin ("should I buy…") | `analyze <symbol> --out <dir>` (`--depth quick\|standard\|deep`), read `BRIEF.md`, run the debate in `RUNBOOK.md`, `decide`, `check`, `report` | [analysis-workflow](references/analysis-workflow.md) |
 | a complete analysis ("analyse complète", everything on it) | `analyze <symbol> --depth full --out <dir>`, then step 0 of `RUNBOOK.md`: your web search on `RESEARCH.todo.json`, `research --out <dir> --web-results <file>`, then the debate | [analysis-workflow](references/analysis-workflow.md), [research](references/research.md) |
-| undervalued stocks ("cherche des values", deep value, dividend, GARP, magic formula) | `value [--style …] [--region world|europe|pea|us|FR,DE] --out <dir>` → `VALUE.md`, then its runbook (`research --ask` on the first names; `--research-with claude|codex` does it in the run, billed to the user's plan) | [value-search](references/value-search.md) |
+| undervalued stocks ("cherche des values", deep value, dividend, GARP, magic formula) | `value [--style …] [--region world\|europe\|pea\|us\|FR,DE] --out <dir>` → `VALUE.md`, then its runbook (`research --ask` on the first names; `--research-with claude\|codex` does it in the run, billed to the user's plan) | [value-search](references/value-search.md) |
 | an ETF: what it holds, costs, whether it is PEA-eligible; which of several to pick | `analyze <ETF> --out <dir>` → `ETF.md`; `etf compare A,B,C`, `etf overlap A,B`, `etf find "MSCI World" --pea` | [etf](references/etf.md) |
-| ETFs to buy for a goal ("propose-moi des ETF pour mon PEA", "quels ETF pour débuter"), or the catalogue ("des ETF obligataires en EUR") | `etf propose [--goal core|growth|income|defensive] [--envelope pea|cto|av] [--risk 1-7] [--amount <EUR>] --out <dir>` → `PROPOSAL.md` + `TARGETS.json`, then its runbook; `etf find --asset bond --currency EUR` | [etf](references/etf.md) |
+| ETFs to buy for a goal ("propose-moi des ETF pour mon PEA", "quels ETF pour débuter"), or the catalogue ("des ETF obligataires en EUR") | `etf propose [--goal core\|growth\|income\|defensive] [--envelope pea\|cto\|av] [--risk 1-7] [--amount <EUR>] --out <dir>` → `PROPOSAL.md` + `TARGETS.json`, then its runbook; `etf find --asset bond --currency EUR` | [etf](references/etf.md) |
 | what changed since the last analysis | `analyze <symbol> --since <old run> --out <dir>` → `DELTA.md` | [analysis-workflow](references/analysis-workflow.md) |
-| to record or import what they hold | `portfolio add|deposit|withdraw`, `portfolio import <file> --format … --account … --dry-run` | [portfolio-risk](references/portfolio-risk.md) |
-| their portfolio: value, performance, risk, stress, income | `portfolio show|perf|risk|stress|income|lookthrough --out <dir>` | [portfolio-risk](references/portfolio-risk.md) |
+| to record or import what they hold | `portfolio add\|deposit\|withdraw`, `portfolio import <file> --format … --account … --dry-run` | [portfolio-risk](references/portfolio-risk.md) |
+| their portfolio: value, performance, risk, stress, income | `portfolio show\|perf\|risk\|stress\|income\|lookthrough --out <dir>` | [portfolio-risk](references/portfolio-risk.md) |
 | to keep their positions locally and follow them ("enregistre mes positions", "garde mon portefeuille sur mon PC", "suis mon portefeuille", "historique de mon portefeuille") | once: `portfolio db init` (SQLite, Node ≥ 22.5; the ledger moves into it); then `portfolio add …`, `portfolio track` once a day, `portfolio history [--symbol] --out <dir>`; anything else: `portfolio db query "<SELECT …>"` | [local-store](references/local-store.md) |
 | the news on their holdings ("quelles news sur mes lignes", "quoi de neuf sur mon portefeuille") | `portfolio news [--days 7]` (NEW first; external text), `--mark-seen` once the user has read them | [local-store](references/local-store.md), [news-and-external-text](references/news-and-external-text.md) |
-| how to allocate or rebalance, which envelope, a savings goal | `portfolio optimize|rebalance --targets …|location|goals --target … --years …` | [portfolio-risk](references/portfolio-risk.md) |
+| how to allocate or rebalance, which envelope, a savings goal | `portfolio optimize\|rebalance --targets …\|location\|goals --target … --years …` | [portfolio-risk](references/portfolio-risk.md) |
 | to turn a view into an order, sized within their limits | `plan <symbol> --account <id> [--entry] [--stop] [--target]`, then `ticket` | [trading-paper](references/trading-paper.md) |
 | to record the call an analysis ended on | `decide <run> <run>/decision.json` | [journal-alerts](references/journal-alerts.md) |
 | how good past calls were, what the trades teach | `journal settle`, `journal hits`, `journal review`, `journal digest`, `journal lesson "…"` | [journal-alerts](references/journal-alerts.md) |
-| to track an idea until it is acted on or dropped | `journal thesis add|move|list|show` | [journal-alerts](references/journal-alerts.md) |
-| to be told when a level breaks, a stop is hit or an 8-K lands | `watch add <SYM> "<condition>"`, `watch add stops|8k <SYM>`, `watch run --notify` | [journal-alerts](references/journal-alerts.md) |
-| to send a real (or testnet) order | `broker status`, `broker preview <ticket>`, `broker code <ticket>` — the USER submits with the code | [live-execution](references/live-execution.md) |
+| to track an idea until it is acted on or dropped | `journal thesis add\|move\|list\|show` | [journal-alerts](references/journal-alerts.md) |
+| to be told when a level breaks, a stop is hit or an 8-K lands | `watch add <SYM> "<condition>"`, `watch add stops\|8k <SYM>`, `watch run --notify` | [journal-alerts](references/journal-alerts.md) |
+| to send a real (or testnet) order | `broker status`, `broker preview <ticket>`, the user handles `broker code` and `broker submit` in their terminal | [live-execution](references/live-execution.md) |
 | to stop everything now | `broker panic` (kill switch + cancel ultrastock's working orders) | [live-execution](references/live-execution.md) |
-| to practise a prediction-market view | `predict order kalshi <TICKER> yes|no --contracts N --price P`, then `paper submit` | [options-crypto-prediction](references/options-crypto-prediction.md) |
+| to practise a prediction-market view | `predict order kalshi <TICKER> yes\|no --contracts N --price P`, then `paper submit` | [options-crypto-prediction](references/options-crypto-prediction.md) |
 | would a rule have worked, is it overfit | `strategy list`, `backtest review <strategy> <symbol>` (then `walkforward`, `sweep`, `montecarlo`) | [backtesting](references/backtesting.md) |
 | a portfolio rule over history (60/40, dual momentum…) | `backtest run 60-40 CW8.PA,IEAC.AS --rebalance quarterly` | [backtesting](references/backtesting.md) |
 | to write or check their own strategy | `strategy new <name> --like sma-cross`, `strategy validate <file>` | [backtesting](references/backtesting.md) |
-| what they owe on last year's gains, dividends, crypto; which boxes to fill | `tax rules template --country <CC> --year <y>` → web search on official sources → `tax rules set --file <f>` → `tax report --year <y> [--tmi 30]`, `tax lots`, `tax export --format 2074|2086|8949|koinly|neutral` | [tax](references/tax.md) |
+| what they owe on last year's gains, dividends, crypto; which boxes to fill | `tax rules template --country <CC> --year <y>` → web search on official sources → `tax rules set --file <f>` → `tax report --year <y> [--tmi 30]`, `tax lots`, `tax export --format 2074\|2086\|8949\|koinly\|neutral` | [tax](references/tax.md) |
 | tax facts for a country without an engine (DE, ES, UK…) | the same research, then `tax report --country <CC>`: disposals at FIFO and average cost, holding periods, income, withholding, fees — you apply the rules | [tax](references/tax.md) |
 | which losses to harvest before year end | `tax harvest` | [tax](references/tax.md) |
-| the tax rules of their envelopes (PEA, AV, CTO, crypto, IRA) | `tax rules show [--country FR|US]` (the researched rules), `tax verify` (what to re-check) | [tax](references/tax.md) |
+| the tax rules of their envelopes (PEA, AV, CTO, crypto, IRA) | `tax rules show [--country FR\|US]` (the researched rules), `tax verify` (what to re-check) | [tax](references/tax.md) |
 | to keep a document (an article, a report) for the analysis | `knowledge import <file> --title …` | [journal-alerts](references/journal-alerts.md) |
-| to practise without money, and know when they are ready | `paper submit <ticket>|sweep|book|readiness` | [trading-paper](references/trading-paper.md) |
+| to practise without money, and know when they are ready | `paper submit <ticket>\|sweep\|book\|readiness` | [trading-paper](references/trading-paper.md) |
 | the full technical picture of one instrument | `technicals <symbol> --out <dir>` → `TECHNICALS.md` | [technicals-screening](references/technicals-screening.md) |
-| a chart read or drawn like a chartist ("trace / draw", supports / résistances, "creux ascendants", "zone de rechargement", BOS / CHoCH, where is the stop, buy and sell zones, FVG, liquidity) | `chart <symbol> [--interval 1d|1w] [--lookback 1y] --out <dir>` → LOOK at `<dir>/chart.png` (Read the image; MCP returns it) and read the price ladder and "Read in one glance" in `CHART.md` before answering; answer with the "How to interpret" steps of the reference, citing each level with its invalidation, and ALWAYS give the user the absolute paths of `<dir>/chart.html` (and `chart.png`) to open (or `/chart/<SYM>` on the URL `ultrastock serve` printed, if it runs) so they see the drawing; a video involved: `--analyst <run>` (next row) | [chart-structure](references/chart-structure.md) |
+| a chart read or drawn like a chartist ("trace / draw", supports / résistances, "creux ascendants", "zone de rechargement", BOS / CHoCH, where is the stop, buy and sell zones, FVG, liquidity) | `chart <symbol> [--interval 1d\|1w] [--lookback 1y] --out <dir>` → LOOK at `<dir>/chart.png` (Read the image; MCP returns it) and read the price ladder and "Read in one glance" in `CHART.md` before answering; answer with the "How to interpret" steps of the reference, citing each level with its invalidation, and ALWAYS give the user the absolute paths of `<dir>/chart.html` (and `chart.png`) to open (or `/chart/<SYM>` on the URL `ultrastock serve` printed, if it runs) so they see the drawing; a video involved: `--analyst <run>` (next row) | [chart-structure](references/chart-structure.md) |
 | what a YouTube chartist says about an instrument, set against the chart ("que dit cette vidéo sur le Nasdaq") | `analyst <video url> --symbol <SYM> --out <run>` → read `ANALYST.md` and its frames → write `analyst-levels.json` → `analyst --out <run> --levels <file>` → `chart <SYM> --analyst <run> --out <dir>` | [news-and-external-text](references/news-and-external-text.md), [chart-structure](references/chart-structure.md) |
 | ideas: stocks or ETFs matching a style | `screen --list`, then `screen <preset> --market <m>` or `--engine builtin --universe CAC40` | [technicals-screening](references/technicals-screening.md) |
 | what a company is worth, its quality, its scores | `valuation <symbol> --out <dir>` → `VALUATION.md` | [valuation-quant](references/valuation-quant.md) |
 | volatility, risk, correlation, a pair | `stats <symbol> [<symbol> …]` | [valuation-quant](references/valuation-quant.md) |
-| is the market risk-on, how much to be invested | `regime --market us|eu|crypto`, `sectors --market us|eu` | [market-regime](references/market-regime.md) |
+| is the market risk-on, how much to be invested | `regime --market us\|eu\|crypto`, `sectors --market us\|eu` | [market-regime](references/market-regime.md) |
 | elections, central banks, political events that can move what they hold — ahead of time ("Lula a gagné, j'ai perdu 20 %", "quels événements menacent mon portefeuille") | `events --out <dir>` → `EVENTS.md`; `watch add events --days 14` | [events](references/events.md) |
 | what could move a stock soon (earnings, dividends, macro) | `catalysts <symbol> --days 30` | [market-regime](references/market-regime.md) |
 | expected move, GEX, pricing an option structure | `options-analysis <symbol> [--strategy …]` | [options-crypto-prediction](references/options-crypto-prediction.md) |
 | crypto leverage and DeFi yield quality | `crypto-analysis <coin>`, `crypto-analysis yields <symbol>` | [options-crypto-prediction](references/options-crypto-prediction.md) |
-| a prediction market's edge, arbitrage, a stake | `predict-analysis kalshi|manifold … [--my-probability]` | [options-crypto-prediction](references/options-crypto-prediction.md) |
+| a prediction market's edge, arbitrage, a stake | `predict-analysis kalshi\|manifold … [--my-probability]` | [options-crypto-prediction](references/options-crypto-prediction.md) |
 | a price, now | `quote <symbol> --out <dir>` | [data-sources](references/data-sources.md) |
 | bars to look at or to compute on | `history <symbol> --from … --to …` | [data-sources](references/data-sources.md) |
 | a ratio, a gap, a distance to a level | `calc <dir> "<formula over E ids>" --label …` | [citation-format](references/citation-format.md) |
@@ -115,17 +113,17 @@ Any question about levels, zones or stops on one instrument (supports, resistanc
 | what a public figure or a fund trades and holds (Pelosi, Trump, Berkshire, Bridgewater, ARK, an insider), and to be told when they file | `people search "<name>"` → `people show "<source:id>" [--positions]`; the web on top: `people research "<source:id or name>" --out <run>` → your web search → `research --out <run> --web-results <file>`; `people follow` + `people check` | [fundamentals-filings](references/fundamentals-filings.md) |
 | what analysts expect, the dividend record | `analyst <US sym>`, `dividends <US sym>` | [fundamentals-filings](references/fundamentals-filings.md) |
 | to find a listing from a name or an ISIN | `resolve "<name>"` | [data-sources](references/data-sources.md) |
-| the macro picture: inflation, jobs, growth | `macro us|ea|fr|<country>`, `macro fred <ID>` | [macro-markets](references/macro-markets.md) |
-| rates, curves, credit spreads, FX | `rates [us|ea]`, `fx USD,GBP` | [macro-markets](references/macro-markets.md) |
-| the week's events: data releases, earnings, dividends | `calendar econ|earnings|dividends [date]` | [macro-markets](references/macro-markets.md) |
+| the macro picture: inflation, jobs, growth | `macro us\|ea\|fr\|<country>`, `macro fred <ID>` | [macro-markets](references/macro-markets.md) |
+| rates, curves, credit spreads, FX | `rates [us\|ea]`, `fx USD,GBP` | [macro-markets](references/macro-markets.md) |
+| the week's events: data releases, earnings, dividends | `calendar econ\|earnings\|dividends [date]` | [macro-markets](references/macro-markets.md) |
 | sentiment and positioning | `sentiment`, `cot <market>` | [macro-markets](references/macro-markets.md) |
 | news on a company or a theme; is the coverage unusual, its tone turning | `news "<query>" [--symbol] [--lang fr] [--pulse]` | [news-and-external-text](references/news-and-external-text.md) |
 | is the crowd watching it: Reddit buzz, Wikipedia lookups ("est-ce que ça buzze", "retail attention") | `social <sym…>` | [news-and-external-text](references/news-and-external-text.md) |
-| web sources compiled and checked: business model, controversies, short-sellers, the latest report ("analyse le dernier rapport de X"), one precise question | `research <subject> [--focus results|calendar] [--ask "…"] --out <run>`, your web search, then `research --out <run> --web-results <file>` — no search of your own: `--search-with claude|codex|ccs` | [research](references/research.md) |
+| web sources compiled and checked: business model, controversies, short-sellers, the latest report ("analyse le dernier rapport de X"), one precise question | `research <subject> [--focus results\|calendar] [--ask "…"] --out <run>`, your web search, then `research --out <run> --web-results <file>` — no search of your own: `--search-with claude\|codex\|ccs` | [research](references/research.md) |
 | what the research says about a strategy ("le DCA marche-t-il ?", buy-the-dip, momentum, the Fed put, a preset's source) | `research "<strategy>" --kind strategy [--ask "…"] --out <run>`, your web search, `research --out <run> --web-results <file>`; cite the paper's figure, say its level of evidence | [research](references/research.md) |
 | an option chain, implied volatility | `options <symbol>` (US: CBOE; BTC/ETH: Deribit) | [options-crypto-prediction](references/options-crypto-prediction.md) |
-| crypto market structure, DeFi, on-chain | `crypto global|top|coin|derivatives|defi|yields|stables|fees|onchain|dex|holders` | [options-crypto-prediction](references/options-crypto-prediction.md) |
-| what prediction markets price (Fed, recession, elections) | `predict kalshi|manifold …` (Polymarket only where lawful) | [options-crypto-prediction](references/options-crypto-prediction.md) |
+| crypto market structure, DeFi, on-chain | `crypto global\|top\|coin\|derivatives\|defi\|yields\|stables\|fees\|onchain\|dex\|holders` | [options-crypto-prediction](references/options-crypto-prediction.md) |
+| what prediction markets price (Fed, recession, elections) | `predict kalshi\|manifold …` (Polymarket only where lawful) | [options-crypto-prediction](references/options-crypto-prediction.md) |
 | a quick cross-market snapshot, the members of an index | `snapshot <symbol>`, `universe CAC40` | [data-sources](references/data-sources.md) |
 | an assurance-vie's funds (OPCVM): their charges, their NAV, the contract's total cost | `fund <ISIN,…> --wrapper-fee <pct>`; the ISIN in `quote`, `history`, `stats`, `portfolio` | [data-sources](references/data-sources.md) |
 | to know why a source failed | the note, then `doctor --probe` | [engine-evidence](references/engine-evidence.md) |
@@ -230,10 +228,7 @@ Exit codes: 0 done, 1 failed or refused (a source, a check), 2 bad invocation.
 
 ## Will not
 
-- Approve a real order. A live order needs a 6-digit code that only the user
-  can read (never in your output), on top of the risk gate, the limits and the
-  jurisdiction; you never type a code you did not receive from the user, never
-  retry a submission, never argue past a refusal.
+- Approve or submit a real order, request or enter an approval code, retry a submission or override a refusal. Leave live switches and approval codes to the user.
 - Ask for an API key or a secret in the conversation: the user stores keys in
   their keychain (`broker setup`).
 - Invent a figure, a target price or a fundamental the evidence does not hold.

@@ -63,7 +63,7 @@ either switch for the user.
    **It is never printed to the output you read.** (`--conid` names an IBKR
    contract and is refused on every other venue.)
 5. The **user** runs `broker submit <id> --venue <v> --env <e> --code <code>`
-   themselves, or approves your call when the harness asks.
+   in their own terminal. Leave the approval code with them. Do not collect it in chat or run the submission for them.
 6. If the answer is lost, the order is **unknown**. Nothing is resent until
    `broker reconcile <id>` has asked the venue (it follows the order where it
    went: no `--venue`, no `--env`). A fill is booked in the ledger: the `real`
