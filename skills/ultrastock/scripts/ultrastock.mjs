@@ -688,10 +688,10 @@ function runWithInput(cmd, args, input, timeoutMs, opts = {}) {
 ${stderrTail}` : stderrHead + stderrTail).trim();
       return stderr ? { ...r3, stderr } : r3;
     };
-    let settled = false;
+    let settled2 = false;
     const done = (r3) => {
-      if (settled) return;
-      settled = true;
+      if (settled2) return;
+      settled2 = true;
       clearTimeout(timer);
       resolve102(r3);
     };
@@ -2271,12 +2271,12 @@ function shAsync(cmd, args, opts = {}) {
   const timeoutMs = Math.min(opts.timeoutMs ?? defaultTimeoutMs(), MAX_TIMER_MS);
   if (opts.signal?.aborted) return Promise.resolve({ ok: false, status: 130, stdout: "", stderr: "aborted" });
   return new Promise((resolve102) => {
-    let settled = false;
+    let settled2 = false;
     let timer;
     let onAbort;
     const done = (r3) => {
-      if (settled) return;
-      settled = true;
+      if (settled2) return;
+      settled2 = true;
       clearTimeout(timer);
       if (onAbort) opts.signal?.removeEventListener("abort", onAbort);
       resolve102(r3);
@@ -3049,14 +3049,14 @@ function expandTokens(tokens, max = 8) {
   for (const raw of tokens) {
     if (byCanonical.size >= max) break;
     if (raw.length > MAX_KEYWORD_CHARS) continue;
-    const canonical2 = foldTerm(raw);
-    if (!canonical2 || byCanonical.has(canonical2)) continue;
+    const canonical3 = foldTerm(raw);
+    if (!canonical3 || byCanonical.has(canonical3)) continue;
     const plain22 = deaccent(raw.toLowerCase());
     const variants = [{ text: raw.toLowerCase(), kind: "original" }];
-    if (canonical2 !== plain22) variants.push({ text: canonical2, kind: "folded" });
+    if (canonical3 !== plain22) variants.push({ text: canonical3, kind: "folded" });
     if (plain22.length > 4 && plain22.endsWith("ies")) variants.push({ text: plain22.slice(0, -1), kind: "folded" });
     for (const sub of subtokens(raw)) variants.push({ text: sub, kind: "subtoken" });
-    byCanonical.set(canonical2, { canonical: canonical2, original: raw, variants });
+    byCanonical.set(canonical3, { canonical: canonical3, original: raw, variants });
   }
   const all = [...byCanonical.values()].flatMap((ek, kwIdx) => ek.variants.map((v) => ({ ek, v, kwIdx })));
   all.sort((a, b) => VARIANT_PRIORITY[a.v.kind] - VARIANT_PRIORITY[b.v.kind] || a.kwIdx - b.kwIdx);
@@ -3108,17 +3108,17 @@ function lineRegex(source2, text2) {
 }
 function makeMatcher(expanded) {
   const variants = expanded.flatMap((ek) => ek.variants.map((v) => ({ text: v.text, source: accentPattern(v.text), canonical: ek.canonical })));
-  const regexes = variants.map(({ text: text2, source: source2, canonical: canonical2 }) => ({ re: lineRegex(source2, text2), canonical: canonical2 }));
-  const anchored = variants.map(({ source: source2, canonical: canonical2 }) => ({ re: new RegExp(`^(?:${source2})$`, "i"), canonical: canonical2 }));
+  const regexes = variants.map(({ text: text2, source: source2, canonical: canonical3 }) => ({ re: lineRegex(source2, text2), canonical: canonical3 }));
+  const anchored = variants.map(({ source: source2, canonical: canonical3 }) => ({ re: new RegExp(`^(?:${source2})$`, "i"), canonical: canonical3 }));
   return {
     expanded,
     canonicals: expanded.map((e) => e.canonical),
-    patterns: variants.map(({ source: source2, canonical: canonical2 }) => ({ source: source2, canonical: canonical2 })),
+    patterns: variants.map(({ source: source2, canonical: canonical3 }) => ({ source: source2, canonical: canonical3 })),
     canonicalOf: (span2) => anchored.find(({ re }) => re.test(span2))?.canonical,
     matchLine: (line2) => {
       const hit = /* @__PURE__ */ new Set();
-      for (const { re, canonical: canonical2 } of regexes) {
-        if (!hit.has(canonical2) && re.test(line2)) hit.add(canonical2);
+      for (const { re, canonical: canonical3 } of regexes) {
+        if (!hit.has(canonical3) && re.test(line2)) hit.add(canonical3);
       }
       return hit;
     }
@@ -3162,8 +3162,8 @@ function slugify(input, opts = {}) {
   const normalized = input.toLowerCase().replace(/^https?:\/\//, "").replace(/^git@/, "").replace(/\.git$/, "");
   const s = trimDashes(normalized.replace(/[^a-z0-9._-]+/g, "-"));
   if (!/[\u0080-\uffff]/.test(normalized) && s.length <= max) return s || (opts.fallback ?? "");
-  const canonical2 = trimDashes(normalized.replace(/[^\p{L}\p{N}._-]+/gu, "-"));
-  const tag = fnv1a64(canonical2).toString(16).padStart(16, "0").slice(0, 8);
+  const canonical3 = trimDashes(normalized.replace(/[^\p{L}\p{N}._-]+/gu, "-"));
+  const tag = fnv1a64(canonical3).toString(16).padStart(16, "0").slice(0, 8);
   const readable = /[\u0080-\uffff]/.test(normalized) ? s.replace(/-{2,}/g, "-") : s;
   const head = readable.slice(0, Math.max(0, max - tag.length - 1)).replace(/-+$/, "");
   return head ? `${head}-${tag}` : tag;
@@ -4277,10 +4277,10 @@ async function connectWebSocket(url, opts = {}) {
     if (u.protocol !== "ws:") return reject(new Error(`only ws:// URLs are supported, got ${u.protocol}//`));
     const key2 = randomBytes(16).toString("base64");
     const expected = createHash2("sha1").update(key2 + GUID).digest("base64");
-    let settled = false;
+    let settled2 = false;
     const settle3 = (fn) => {
-      if (settled) return;
-      settled = true;
+      if (settled2) return;
+      settled2 = true;
       clearTimeout(timer);
       fn();
     };
@@ -5639,8 +5639,8 @@ async function resolveEndpoint(opts = {}) {
   const usable = saved && (saved.launchedByUs ? opts.profile === void 0 || saved.profile === opts.profile : opts.profile === void 0 && !opts.ownOnly);
   if (saved && usable) {
     const host = saved.host ?? "127.0.0.1";
-    const same = saved.wsBrowserUrl ? await isSameBrowser(deps, saved.port, host, saved.wsBrowserUrl) : !saved.launchedByUs && await deps.discovery.isPortAlive(saved.port, host);
-    if (same) {
+    const same2 = saved.wsBrowserUrl ? await isSameBrowser(deps, saved.port, host, saved.wsBrowserUrl) : !saved.launchedByUs && await deps.discovery.isPortAlive(saved.port, host);
+    if (same2) {
       return {
         host,
         port: saved.port,
@@ -5925,7 +5925,7 @@ async function openBrowserSession(opts = {}) {
   const deps = browserDeps(opts.deps);
   const endpoint = await resolveEndpoint({ ...opts, deps, quiet: opts.quiet ?? opts.scratch === true });
   const saved = readSession();
-  const same = saved !== null && saved.port === endpoint.port && (saved.host ?? "127.0.0.1") === endpoint.host ? saved : null;
+  const same2 = saved !== null && saved.port === endpoint.port && (saved.host ?? "127.0.0.1") === endpoint.host ? saved : null;
   const { webSocketDebuggerUrl } = await deps.discovery.getVersion(endpoint.port, endpoint.host);
   const cdp = await deps.connectCdp(loopbackSocketUrl(webSocketDebuggerUrl));
   let created;
@@ -5940,10 +5940,10 @@ async function openBrowserSession(opts = {}) {
       if (holder !== void 0 && (fresh || endpoint.spawned)) await tuckAway(cdp, holder, size);
       targetId = created = await createTarget(cdp, { background: true });
     } else if (opts.newTab || opts.scratch) targetId = created = await createTarget(cdp);
-    else if (same && pages.some((p) => p.id === same.targetId)) targetId = same.targetId;
+    else if (same2 && pages.some((p) => p.id === same2.targetId)) targetId = same2.targetId;
     else targetId = pages[0]?.id ?? await createTarget(cdp);
     const sessionId = await attachPage(cdp, targetId);
-    const session = new BrowserSession(cdp, endpoint, webSocketDebuggerUrl, deps, targetId, sessionId, cleanTabs(same?.tabs), opts.scratch);
+    const session = new BrowserSession(cdp, endpoint, webSocketDebuggerUrl, deps, targetId, sessionId, cleanTabs(same2?.tabs), opts.scratch);
     if (!opts.scratch) await session.listTabs();
     if (opts.url !== void 0) await session.navigate(opts.url);
     return session;
@@ -12201,8 +12201,8 @@ var DOI_RE = /\b(10\.\d{4,9}\/[^\s"'<>()[\],;]+)/;
 var ARXIV_RE = /\barxiv(?:\.org\/(?:abs|pdf)\/|[:\s/]+)((?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[A-Z]{2})?\/\d{7})(?:v\d+)?)/i;
 var PMID_RE = /\bPMID:?\s*(\d{4,9})\b/i;
 var PMCID_RE = /\b(PMC\d{5,9})\b/;
-function deriveCitableUrl(text2, canonical2) {
-  if (canonical2 && isCitableUrl(canonical2)) return canonical2;
+function deriveCitableUrl(text2, canonical3) {
+  if (canonical3 && isCitableUrl(canonical3)) return canonical3;
   const head = text2.slice(0, 4e3);
   const doi = head.match(DOI_RE)?.[1];
   if (doi) return `https://doi.org/${doi.replace(/[.,;:)\]]+$/, "")}`;
@@ -15435,8 +15435,8 @@ async function resolveEuronext(symbol) {
       if (pick3) break;
     }
   } else if (isIsin2) {
-    const same = listings.filter((l) => l.isin.toUpperCase() === symbol.toUpperCase());
-    pick3 = same.find((l) => l.mic === "XPAR") ?? same.find((l) => l.mic === "XAMS") ?? same.find((l) => !MULTI_CURRENCY.has(l.mic)) ?? same[0];
+    const same2 = listings.filter((l) => l.isin.toUpperCase() === symbol.toUpperCase());
+    pick3 = same2.find((l) => l.mic === "XPAR") ?? same2.find((l) => l.mic === "XAMS") ?? same2.find((l) => !MULTI_CURRENCY.has(l.mic)) ?? same2[0];
   }
   if (!pick3) throw new ProviderError(SOURCE2, `no Euronext listing for ${symbol}`);
   const suffix = Object.entries(SUFFIX_MICS).find(([, mics]) => mics.includes(pick3.mic))?.[0];
@@ -17574,11 +17574,11 @@ function mcpToolCall(child, tool, toolArgs, timeoutMs) {
 `);
   };
   return new Promise((resolve27, reject) => {
-    let settled = false;
+    let settled2 = false;
     let errors = "";
     const finish2 = (settle3) => {
-      if (settled) return;
-      settled = true;
+      if (settled2) return;
+      settled2 = true;
       clearTimeout(timer);
       child.kill();
       settle3();
@@ -21952,6 +21952,12 @@ function parseDeribitInstrument(name) {
 var val = (v) => v === null || v === void 0 || !Number.isFinite(v) ? void 0 : v;
 function parseDeribitBook(rows) {
   const out = [];
+  const unnamed = rows.filter((r3) => !parseDeribitInstrument(r3.instrument_name ?? ""));
+  if (unnamed.length)
+    throw new ProviderError(
+      SOURCE16,
+      `the option book came incomplete: ${unnamed.length} of ${rows.length} contracts have no readable name (${unnamed.slice(0, 3).map((r3) => String(r3.instrument_name)).join(", ")})`
+    );
   for (const r3 of rows) {
     const p = parseDeribitInstrument(r3.instrument_name);
     if (!p) continue;
@@ -22064,6 +22070,12 @@ var num4 = (v) => v === void 0 || v === null || !Number.isFinite(v) ? void 0 : v
 var pos = (v) => num4(v) !== void 0 && v > 0 ? v : void 0;
 function parseCboeOptions(options) {
   const out = [];
+  const unnamed = options.filter((o) => !parseOccSymbol(o.option ?? ""));
+  if (unnamed.length)
+    throw new ProviderError(
+      SOURCE17,
+      `the option chain came incomplete: ${unnamed.length} of ${options.length} contracts have no readable symbol (${unnamed.slice(0, 3).map((o) => String(o.option)).join(", ")})`
+    );
   for (const o of options) {
     const occ = parseOccSymbol(o.option);
     if (!occ) continue;
@@ -22772,6 +22784,13 @@ var occCall = (url) => {
 };
 function parseNasdaqOptions(rows) {
   const out = [];
+  const strikes = rows.filter((r3) => r3.strike !== null && r3.strike !== void 0 && r3.strike !== "");
+  const unnamed = strikes.filter((r3) => !parseOccSymbol(occCall(r3.drillDownURL) ?? ""));
+  if (unnamed.length)
+    throw new ProviderError(
+      SOURCE8,
+      `the option chain came incomplete: ${unnamed.length} of ${strikes.length} strikes name no contract (${unnamed.slice(0, 5).map((r3) => r3.strike).join(", ")}${unnamed.length > 5 ? "\u2026" : ""})`
+    );
   for (const r3 of rows) {
     const call2 = occCall(r3.drillDownURL);
     const occ = call2 ? parseOccSymbol(call2) : void 0;
@@ -23501,10 +23520,10 @@ async function dailyHistories(symbols, days, now) {
 }
 async function settle(tasks) {
   const names2 = Object.keys(tasks);
-  const settled = await Promise.allSettled(names2.map((n4) => tasks[n4]()));
+  const settled2 = await Promise.allSettled(names2.map((n4) => tasks[n4]()));
   const ok = {};
   const failed = [];
-  settled.forEach((s, i) => {
+  settled2.forEach((s, i) => {
     if (s.status === "fulfilled") ok[names2[i]] = s.value;
     else failed.push(`${names2[i]}: ${s.reason?.message ?? String(s.reason)}`);
   });
@@ -25710,34 +25729,72 @@ function stripNonFigures(text2) {
     (m, a, b) => (a.length === 4 || /^(?:FY|fy|EF)/.test(m)) && Number(b.slice(-2)) === (Number(a.slice(-2)) + 1) % 100 ? " " : m
   ).replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ").replace(new RegExp(`\\b\\d{1,2}[mhdwM]\\s?(?=(?:${INDICATOR_NAMES})(?![A-Za-z]))`, "gi"), " ").replace(/\b[A-Za-z]{2,}\(\s*\d+(?:[.,]\d+)?(?:\s*,\s*\d+(?:[.,]\d+)?)*\s*\)/g, " ").replace(new RegExp(`\\b(?:${AVERAGE_NAMES})\\s?(?:${AVERAGE_PERIODS})\\b${NOT_A_VALUE}`, "giu"), " ").replace(new RegExp(`(?:${INDEX_NAMES})${NOT_A_VALUE}`, "gu"), " ").replace(/(?<![\p{L}\p{N}])(?:10-[KQ]|20-F|40-F|8-K|6-K)(?:\/A|405|T)?(?![\p{L}\p{N}])/giu, " ").replace(/\b(?:weeks?|wk|semaines?|sem\.)\s?\d{1,2}\b(?![.,]\d|\s?[%$€£])/gi, " ").replace(/(?<![\p{N}.,/])\d{1,3}(?:\/\d{1,3})+(?![\p{N}/]|[.,]\d)/gu, (m) => m.split("/").reduce((a, b) => a + Number(b), 0) === 100 ? " " : m);
 }
-var CURRENCY_CODES = "EUR|USD|USDT|USDC|GBP|CHF|NOK|SEK|DKK|JPY|CAD|AUD|HKD|CNY|BTC|ETH";
+var CURRENCY_CODES = "EUR|USD|USDT|USDC|GBP|CHF|NOK|SEK|DKK|JPY|CAD|AUD|HKD|CNY|BTC|ETH|PLN|CZK|HUF|SGD|NZD|BRL|MXN|ZAR|ILS|TRY|INR|KRW|TWD|THB|MYR|IDR|QAR|ARS|CLP|COP";
+var CURRENCY_WORDS = [
+  [/^euros?\b/i, "EUR"],
+  [/^(?:hong[\s-]?kong dollars?|dollars? (?:de )?hong[\s-]?kong)\b/i, "HKD"],
+  [/^(?:canadian dollars?|dollars? canadiens?)\b/i, "CAD"],
+  [/^(?:australian dollars?|dollars? australiens?)\b/i, "AUD"],
+  [/^(?:singapore dollars?|dollars? (?:de )?singapour)\b/i, "SGD"],
+  [/^(?:U\.?S\.? dollars?|dollars? (?:américains?|US))\b/i, "USD"],
+  [/^dollars?\b/i, "$"],
+  [/^(?:pounds?(?: sterling)?|livres? sterling)\b/i, "GBP"],
+  [/^(?:swiss francs?|francs? suisses?)\b/i, "CHF"],
+  [/^yens?\b/i, "JPY"],
+  [/^(?:yuans?|renminbi)\b/i, "CNY"]
+];
+var currencyWord = (text2) => {
+  const t = text2.replace(/^\s*(?:de\s|d['’]|of\s)?\s*/i, "");
+  return CURRENCY_WORDS.find(([re]) => re.test(t))?.[1];
+};
+var PREFIXED_DOLLAR = {
+  US: "USD",
+  HK: "HKD",
+  C: "CAD",
+  CA: "CAD",
+  A: "AUD",
+  AU: "AUD",
+  S: "SGD",
+  NZ: "NZD",
+  NT: "TWD",
+  MX: "MXN"
+};
+var PREFIXED_AT_END = new RegExp(`(?<![\\p{L}\\p{N}])(${Object.keys(PREFIXED_DOLLAR).join("|")})\\$$`, "u");
 var DOLLARS = /* @__PURE__ */ new Set(["USD", "USDT", "USDC", "FDUSD", "DAI"]);
 var DOLLAR_SIGN = /* @__PURE__ */ new Set([...DOLLARS, "CAD", "AUD", "HKD", "SGD", "NZD", "TWD", "MXN", "ARS", "CLP", "COP"]);
-var ITEM_CURRENCY = new RegExp(
-  `^(?:${CURRENCY_CODES}|FDUSD|DAI|EURC|PLN|CZK|HUF|SGD|NZD|BRL|MXN|ZAR|ILS|TRY|INR|KRW|TWD|THB|MYR|IDR|SAR|QAR|ARS|CLP|COP|GBp|GBX)(?![A-Za-z])`
-);
+var ITEM_CURRENCY = new RegExp(`^(?:${CURRENCY_CODES}|FDUSD|DAI|EURC|SAR|GBp|GBX)(?![A-Za-z])`);
 var itemCurrency = (unit) => ITEM_CURRENCY.exec(unit ?? "")?.[0];
+var NO_MONEY = /^(?:%|index|count|units?|shares?|contracts?|days?|years?|sessions?|ratio|x|bps?|pp|score|rank|percentile)$/;
+function meantBy(mark) {
+  if (mark === "$") return DOLLAR_SIGN;
+  if (mark === "\u20AC" || mark === "EUR") return /* @__PURE__ */ new Set(["EUR", "EURC"]);
+  if (mark === "\xA3") return /* @__PURE__ */ new Set(["GBP"]);
+  if (mark === "\xA5") return /* @__PURE__ */ new Set(["JPY", "CNY"]);
+  if (mark === "\u20B9") return /* @__PURE__ */ new Set(["INR"]);
+  if (mark === "\u20A9") return /* @__PURE__ */ new Set(["KRW"]);
+  return DOLLARS.has(mark) ? DOLLARS : /* @__PURE__ */ new Set([mark]);
+}
 function sameCurrency(written, stored) {
-  if (written === "$") return DOLLAR_SIGN.has(stored);
-  if (written === "\u20AC" || written === "EUR") return stored === "EUR" || stored === "EURC";
-  if (written === "\xA3") return stored === "GBP";
-  return written === stored || DOLLARS.has(written) && DOLLARS.has(stored);
+  const of = meantBy(stored);
+  return [...meantBy(written)].some((c) => of.has(c));
 }
 var SCALE_WORDS = "k|K|M|m|mn|Mn|MM|mio|Mio|mln|Mln|Md|Mds|md|mds|Mrd|bn|Bn|B|bln|Bln|T|tn|trn|[Mm]illions?|milliards?|[Bb]illions?|[Tt]rillions?|[Tt]housands?|mille|pc|pct|[Pp]ercent|[Pp]er\\s?cent|pour\\s?cent";
 var FIGURE_RE = new RegExp(
   [
     "(?<![\\p{L}\\p{N}_.,])([+\\-\u2212\u2013]?)\\s?",
-    `((?:[$\u20AC\xA3]|(?:${CURRENCY_CODES})(?![\\p{L}]))\\s?)?`,
+    `((?:[$\u20AC\xA3\xA5\u20B9\u20A9]|(?:${CURRENCY_CODES})(?![\\p{L}]))\\s?)?`,
     "(\\d{1,3}(?:[ ,.\xA0\u202F'\u2019]\\d{3})+(?!\\d)(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)",
     `(\\s?(?:%|pts?|pp(?![\\p{L}])|bps?(?![\\p{L}])|x|\xD7)|\\s?(?:${SCALE_WORDS})(?:\\b|(?=(?:${CURRENCY_CODES})\\b)))?`,
-    `(\\s?(?:[$\u20AC\xA3]|${CURRENCY_CODES})\\b|\\s?[$\u20AC\xA3])?`
+    `(\\s?(?:${CURRENCY_CODES})\\b|\\s?[$\u20AC\xA3\xA5\u20B9\u20A9])?`
   ].join(""),
   "gu"
 );
 var PARAMETER_AFTER = /^(?:[-\s]?(?:days?|d|jours?|j|weeks?|wks?|w|semaines?|months?|mo|mois|years?|yrs?|y(?!\s+compris)|ans?|années?|bars?|séances?|sessions?|hours?|h|heures?|min|minutes?|périodes?|periods?|am|pm)|(?:ème|e|er|re|st|nd|rd|th))\b(?!['’])/iu;
 var PERCENT_WORD = /^(?:%|pts?|pp|pc|pct|[Pp]ercent|[Pp]er\s?cent|pour\s?cent)$/;
 function extractFigures(text2) {
-  const src2 = stripNonFigures(text2);
+  return figuresIn(stripNonFigures(text2)).map(({ at: _, ...f3 }) => f3);
+}
+function figuresIn(src2) {
   const out = [];
   for (const m of src2.matchAll(FIGURE_RE)) {
     const [raw, sign2, curPre, digits, suffixRaw, curPost] = m;
@@ -25751,7 +25808,7 @@ function extractFigures(text2) {
     if (power) {
       const by = 10 ** Number(power);
       const v = (/[-−–]/.test(sign2 ?? "") ? -1 : 1) * parsed.value * by;
-      out.push({ raw: `${raw.trim()}e${power}`, value: v, percent: false, decimals: parsed.decimals, scale: by });
+      out.push({ at: m.index ?? 0, raw: `${raw.trim()}e${power}`, value: v, percent: false, decimals: parsed.decimals, scale: by });
       continue;
     }
     const { value: value2, decimals } = parsed;
@@ -25762,8 +25819,10 @@ function extractFigures(text2) {
     if (plain3 && !sign2 && /^\d{4}$/.test(digits) && value2 >= 1900 && value2 <= 2100) continue;
     const signed3 = /[-−–]/.test(sign2 ?? "") ? -value2 : value2;
     const paired = /(?:\/|\b(?:per|par|pour)\s)$/i.test(src2.slice(0, m.index ?? 0));
-    const currency = (curPost ?? (paired ? void 0 : curPre))?.trim();
+    const prefixed = PREFIXED_AT_END.exec(src2.slice(Math.max(0, (m.index ?? 0) - 6), (m.index ?? 0) + raw.length - raw.trimStart().length))?.[1];
+    const currency = (curPost ?? (paired ? void 0 : curPre))?.trim() ?? (prefixed ? PREFIXED_DOLLAR[prefixed] : void 0) ?? currencyWord(after);
     out.push({
+      at: m.index ?? 0,
       raw: `${raw.trim()}${glued ?? ""}`,
       value: signed3 * scale,
       percent,
@@ -25797,7 +25856,11 @@ function figureMatches(f3, items, opts = {}) {
     if (f3.unit !== void 0 && !unitAgrees(f3.unit, it.unit)) continue;
     if (f3.scale === 0.01 && it.unit === AS_WRITTEN) continue;
     const money5 = itemCurrency(it.unit);
-    if (f3.currency !== void 0 && (it.unit === "%" || money5 !== void 0 && !sameCurrency(f3.currency, money5))) continue;
+    if (f3.currency !== void 0) {
+      if (NO_MONEY.test(it.unit ?? "") || money5 !== void 0 && !sameCurrency(f3.currency, money5)) continue;
+      const inText = it.currencies;
+      if (inText && !inText.some((c) => sameCurrency(f3.currency, c))) continue;
+    }
     if (money5 !== void 0 && asPercentage) continue;
     const basisPoints = /^bps?$/.test(it.unit ?? "");
     const candidates2 = basisPoints && asPercentage ? [it.value / 100] : f3.percent && !f3.points && (it.unit === "ratio" || it.unit === "x") ? [] : [it.value];
@@ -25860,13 +25923,42 @@ function wrongSides(text2, items, get6) {
   for (const m of src2.matchAll(SIDE_BEFORE)) judge2(m.index, m[0], m[3], m[1], m[2]);
   return out;
 }
+var MENTION = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(${Object.keys(PREFIXED_DOLLAR).join("|")})\\$|(?:[MKk]|Md|bn)?(${CURRENCY_CODES})(?![\\p{L}\\p{N}]))|([$\u20AC\xA3\xA5\u20B9\u20A9])|(?<![\\p{L}\\p{N}])((?:hong[\\s-]?kong|canadian|australian|singapore|swiss|U\\.?S\\.?)\\s)?(euros?|dollars?|pounds?|livres? sterling|francs?|yens?|yuans?|renminbi)(?![\\p{L}\\p{N}])(\\s(?:canadiens?|australiens?|am\xE9ricains?|suisses?))?`,
+  "giu"
+);
+function currencyMentions(text2) {
+  const out = [];
+  for (const m of text2.matchAll(MENTION)) {
+    const [raw, prefix2, code, sign2] = m;
+    if (code && code !== code.toUpperCase()) continue;
+    const currency = prefix2 ? PREFIXED_DOLLAR[prefix2.toUpperCase()] : code ?? sign2 ?? currencyWord(raw);
+    if (currency) out.push({ at: m.index, currency });
+  }
+  const dollars2 = new Set(out.map((x) => x.currency).filter((c) => c !== "$" && DOLLAR_SIGN.has(c)));
+  return out.flatMap((x) => x.currency === "$" && dollars2.size ? [...dollars2].map((currency) => ({ at: x.at, currency })) : [x]);
+}
 function documentFigures(doc, text2) {
-  return extractFigures(text2).map((f3) => ({
-    ...doc,
-    value: f3.scale === 0.01 ? f3.value * 100 : f3.value,
-    unit: f3.unit ?? (f3.percent ? "%" : f3.scale === 0.01 ? "bp" : AS_WRITTEN),
-    doc: void 0
-  }));
+  const src2 = stripNonFigures(text2);
+  const mentions = currencyMentions(src2);
+  const counts = /* @__PURE__ */ new Map();
+  for (const { currency } of mentions) counts.set(currency, (counts.get(currency) ?? 0) + 1);
+  const most = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const dollars2 = [...counts.keys()].filter((c) => c !== "$" && DOLLAR_SIGN.has(c));
+  let i = 0;
+  return figuresIn(src2).map((f3) => {
+    while (i < mentions.length && mentions[i].at < f3.at) i++;
+    const end = src2.indexOf("\n", f3.at);
+    const after = mentions[i] && (end < 0 || mentions[i].at < end) ? mentions[i].currency : void 0;
+    const near2 = [mentions[i - 1]?.currency, after, most].filter((c) => c !== void 0);
+    return {
+      ...doc,
+      value: f3.scale === 0.01 ? f3.value * 100 : f3.value,
+      unit: f3.unit ?? (f3.percent ? "%" : f3.scale === 0.01 ? "bp" : AS_WRITTEN),
+      doc: void 0,
+      currencies: f3.currency === void 0 ? [...new Set(near2)] : f3.currency === "$" && dollars2.length ? dollars2 : [f3.currency]
+    };
+  });
 }
 var NEAR_LINES = 3;
 function nearClaim(doc, claim) {
@@ -26072,7 +26164,7 @@ function checkAnswer(dir2, rawAnswer, opts = {}) {
           const doc = docOf(holder);
           doc.near ??= /* @__PURE__ */ new Map();
           if (!doc.near.has(text2)) doc.near.set(text2, documentFigures(holder, nearClaim(doc, text2)));
-          if (!figureMatches(f3, doc.near.get(text2)))
+          if (!figureMatches({ ...f3, currency: void 0 }, doc.near.get(text2)))
             problems.push({
               line: line2,
               kind: "distant",
@@ -32958,15 +33050,23 @@ function lineOpenedAt(txs) {
   }
   return opened;
 }
-function valueBook(book2, prices, fx, base3) {
+function valueBook(book2, prices, fx, base3, opts = {}) {
   const missing = [];
   const toBase2 = (ccy) => ccy === base3 ? 1 : fx[ccy];
   const vals = book2.positions.filter((p) => p.quantity > 0).map((p) => {
-    const price = prices[p.symbol];
     const rate2 = toBase2(p.currency);
+    const quoted2 = opts.quoteCurrency?.[p.symbol] ?? p.currency;
+    const quoteRate = toBase2(quoted2);
+    let price = prices[p.symbol];
     if (price === void 0) missing.push(`price of ${p.symbol}`);
     if (rate2 === void 0) missing.push(`${p.currency}\u2192${base3} rate`);
-    const value2 = price !== void 0 ? price * p.quantity : void 0;
+    if (quoted2 !== p.currency) {
+      if (quoteRate === void 0) missing.push(`${quoted2}\u2192${base3} rate`);
+      price = price !== void 0 && rate2 !== void 0 && quoteRate !== void 0 ? price * quoteRate / rate2 : void 0;
+    }
+    const wrong = opts.wrongCount?.get(`${p.account}|${p.symbol}`);
+    if (wrong) missing.push(wrong);
+    const value2 = price !== void 0 && !wrong ? price * p.quantity : void 0;
     return {
       account: p.account,
       symbol: p.symbol,
@@ -32977,7 +33077,7 @@ function valueBook(book2, prices, fx, base3) {
       valueBase: value2 !== void 0 && rate2 !== void 0 ? value2 * rate2 : void 0,
       averageCost: p.averageCost,
       unrealized: value2 !== void 0 ? value2 - p.averageCost * p.quantity : void 0,
-      unrealizedPct: price !== void 0 && p.averageCost > 0 ? (price / p.averageCost - 1) * 100 : void 0
+      unrealizedPct: price !== void 0 && !wrong && p.averageCost > 0 ? (price / p.averageCost - 1) * 100 : void 0
     };
   });
   let cashBase = 0;
@@ -32987,7 +33087,9 @@ function valueBook(book2, prices, fx, base3) {
     else cashBase += c.amount * rate2;
   }
   const totalBase = vals.reduce((s, v) => s + (v.valueBase ?? 0), 0) + cashBase;
-  for (const v of vals) if (v.valueBase !== void 0 && totalBase > 0) v.weightPct = v.valueBase / totalBase * 100;
+  if (!missing.length) {
+    for (const v of vals) if (v.valueBase !== void 0 && totalBase > 0) v.weightPct = v.valueBase / totalBase * 100;
+  }
   return { positions: vals, cashBase, totalBase, missing: [...new Set(missing)] };
 }
 function xirr(flows) {
@@ -33067,6 +33169,18 @@ function riskGate(o, c) {
   if (o.orderType === "market") add2("MARKET_ORDER", "warn", "a market order accepts any price: prefer a limit inside the spread");
   if (band > 10) add2("PRICE_BAND", "block", `the order price is ${pct(band)} away from the last price ${c.lastPrice}: a typo?`);
   else if (band > 2) add2("PRICE_BAND", "warn", `the order price is ${pct(band)} away from the last price ${c.lastPrice}`);
+  if (c.unverified?.length)
+    add2(
+      "BOOK_UNVERIFIED",
+      riskReducing ? "warn" : "block",
+      `what the portfolio is worth is not known \u2014 missing: ${c.unverified.join("; ")}. ${riskReducing ? "Selling what is held passes" : "No limit measured on it holds: complete the ledger, or check again once it can be read"}`
+    );
+  if (c.splitsUnread?.length)
+    add2(
+      "SPLITS_UNREAD",
+      riskReducing || o.venue === "paper" ? "warn" : "block",
+      `the splits of ${c.splitsUnread.join(", ")} since the purchase could not be read: one the ledger misses would put the portfolio's value out by its ratio${riskReducing || o.venue === "paper" ? "" : " \u2014 check the ticket again before a live order"}`
+    );
   const j = c.profile.jurisdiction;
   if (o.assetKind === "etf" && o.domicile === "US") {
     const r3 = ruleFact(j, "us-domiciled-etf");
@@ -36010,9 +36124,9 @@ async function etfCompare(symbols, now = clockNow()) {
       const cb = comps[k];
       const A = profiles[i].symbol;
       const B = profiles[k].symbol;
-      const same = tvStr(profiles[i].listing.tv, "index_tracked") && normalizeIndexName(tvStr(profiles[i].listing.tv, "index_tracked")) === normalizeIndexName(tvStr(profiles[k].listing.tv, "index_tracked") ?? "");
+      const same2 = tvStr(profiles[i].listing.tv, "index_tracked") && normalizeIndexName(tvStr(profiles[i].listing.tv, "index_tracked")) === normalizeIndexName(tvStr(profiles[k].listing.tv, "index_tracked") ?? "");
       if (ca instanceof Error || cb instanceof Error) {
-        notes.push(`overlap ${A} / ${B} unavailable${same ? " \u2014 both track the same index (normalised name): the exposure is the same by construction" : ""}`);
+        notes.push(`overlap ${A} / ${B} unavailable${same2 ? " \u2014 both track the same index (normalised name): the exposure is the same by construction" : ""}`);
         continue;
       }
       datasets.push({
@@ -36043,10 +36157,10 @@ async function etfOverlapReport(a, b, now = clockNow()) {
   const datasets = profiles.flatMap((p) => profileDatasets(p, amundi, now).slice(-1));
   const comps = await compositions(profiles, markets);
   const [ca, cb] = comps;
-  const same = tvStr(profiles[0].listing.tv, "index_tracked") && normalizeIndexName(tvStr(profiles[0].listing.tv, "index_tracked")) === normalizeIndexName(tvStr(profiles[1].listing.tv, "index_tracked") ?? "");
+  const same2 = tvStr(profiles[0].listing.tv, "index_tracked") && normalizeIndexName(tvStr(profiles[0].listing.tv, "index_tracked")) === normalizeIndexName(tvStr(profiles[1].listing.tv, "index_tracked") ?? "");
   if (ca instanceof Error || cb instanceof Error) {
     const why2 = [ca, cb].filter((x) => x instanceof Error).map((e) => e.message).join("; ");
-    throw new Error(`overlap unavailable \u2014 ${why2}${same ? " (both track the same index, normalised name: the exposure is the same by construction)" : ""}`);
+    throw new Error(`overlap unavailable \u2014 ${why2}${same2 ? " (both track the same index, normalised name: the exposure is the same by construction)" : ""}`);
   }
   datasets.push({
     kind: "etf",
@@ -41255,7 +41369,7 @@ async function technicalsRun(raw, dir2, opts = {}) {
   const at = bars.length - 1;
   const last2 = bars[at];
   const prov5 = { ...series.provenance, asOf: last2.date };
-  const unitOf2 = (u) => u === "price" ? inst.currency : u;
+  const unitOf3 = (u) => u === "price" ? inst.currency : u;
   const pts = [{ key: `${sym3}.ta.close`, label: `${sym3} last close (${interval})`, value: last2.close, unit: inst.currency }];
   for (const r3 of PANEL) {
     let res;
@@ -41278,7 +41392,7 @@ async function technicalsRun(raw, dir2, opts = {}) {
         key: `${sym3}.ta.${r3.name}${suffix ? `.${suffix}` : ""}.${field2}`,
         label: `${sym3} ${meta2.label}`,
         value: r62(v2),
-        unit: unitOf2(meta2.unit),
+        unit: unitOf3(meta2.unit),
         formula: `${r3.name}(${JSON.stringify(res.params)})`
       });
     }
@@ -42202,7 +42316,12 @@ function unbookedSplits(txs, symbol, currency, history) {
   }
   return found;
 }
-async function checkSplits(txs, held, now = clockNow()) {
+function wrongCounts(unbooked) {
+  return new Map(
+    unbooked.map((s) => [`${s.account}|${s.symbol}`, `split of ${s.symbol} in ${s.account} (${Number(s.ratio.toPrecision(6))} for 1 on ${s.date})`])
+  );
+}
+async function checkSplits(txs, held, book2, now = clockNow()) {
   const opened = lineOpenedAt(txs);
   const listings = [...held].filter(([, i]) => (i.kind === "equity" || i.kind === "etf") && i.market !== "crypto" && i.market !== "fund");
   const today2 = now.toISOString().slice(0, 10);
@@ -42219,16 +42338,16 @@ async function checkSplits(txs, held, now = clockNow()) {
   });
   const unbooked = results.flatMap((r3) => r3.unbooked ?? []);
   const notes = unbooked.map(
-    (s) => `${s.symbol} in ${s.account}: ${Number(s.ratio.toPrecision(6))} new share(s) for each old one on ${s.date}, and the ledger books no such split \u2014 its quantity, value, gain and weight are wrong if the units were entered before it. Book it: \`ultrastock portfolio add split --account ${s.account} --symbol ${s.symbol} --quantity ${Number(s.ratio.toPrecision(12))} --date ${s.date}\``
+    (s) => `${s.symbol} in ${s.account}: ${Number(s.ratio.toPrecision(6))} new share(s) for each old one on ${s.date}, and the ledger books no such split \u2014 its quantity, value, gain and weight are wrong if the units were entered before it. Book it: \`ultrastock portfolio add split --account ${s.account} --symbol ${s.symbol} --quantity ${Number(s.ratio.toPrecision(12))} --date ${s.date} --book ${book2}\``
   );
   const failed = results.filter((r3) => r3.failed);
   if (failed.length)
     notes.push(
       `splits since the purchase not checked for ${failed.map((r3) => r3.symbol).join(", ")} (${failed[0].failed}): a split the ledger does not hold would put the position out by its ratio`
     );
-  return { unbooked, notes };
+  return { unbooked, unread: failed.map((r3) => r3.symbol), notes };
 }
-var UNBOOKED_SPLIT_VALUATION = "a split is missing from the ledger: this total is not what the book is worth, so the equity curve is not written";
+var UNBOOKED_SPLIT_VALUATION = "a split is missing from the ledger: what the book is worth is not known, so the equity curve is not written";
 
 // src/providers/macro/frankfurter.ts
 var SOURCE24 = "frankfurter";
@@ -42358,6 +42477,20 @@ async function simulatePredictionFill(o, now) {
 
 // src/analyze/portfolio/book.ts
 var MAX_SYMBOLS = 30;
+function leftOut(m) {
+  return [
+    ...m.holdings.filter((h) => h.valueBase === void 0).map((h) => h.symbol),
+    ...m.cash.filter((c) => c.amountBase === void 0).map((c) => `cash in ${c.currency}`)
+  ];
+}
+var costComparable = (m, h) => !h.splitMissing && m.book.positions.every((p) => p.symbol !== h.symbol || p.currency === h.currency);
+function requireWholeBook(m, what) {
+  const left = leftOut(m);
+  if (left.length)
+    throw new Error(
+      `${what} needs the value of the whole ${m.bookName} book, and ${left.join(", ")} could not be valued: \`ultrastock portfolio show --book ${m.bookName}\` says what is missing`
+    );
+}
 var kindToClass = (k) => k === "index" ? "index" : k ?? "unknown";
 function envelopeOf(profile, account) {
   const env2 = profile.envelopes.find((e) => e.id === account);
@@ -42475,8 +42608,8 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
     provenance: { source: "ultrastock-ledger", fetchedAt: now.toISOString(), official: false, asOf: day4 },
     notes: [`recomputed from ${txs.length} ledger transactions`]
   });
-  const priced = holdings.slice(0, MAX_SYMBOLS);
-  if (holdings.length > MAX_SYMBOLS)
+  const priced = opts.everyLine ? holdings : holdings.slice(0, MAX_SYMBOLS);
+  if (holdings.length > priced.length)
     f3.note(
       `only the first ${MAX_SYMBOLS} of ${holdings.length} symbols are priced (polite fan-out): ${holdings.slice(MAX_SYMBOLS).map((h) => h.symbol).join(", ")} left out`
     );
@@ -42557,7 +42690,15 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
       f3.note(`${h.symbol}: quoted in ${q.instrument.currency} but booked in ${h.currency} \u2014 the quote currency is used`);
     h.currency = q.instrument.currency;
   });
-  f3.note(...(await checkSplits(txs, new Map(holdings.flatMap((h) => h.instrument ? [[h.symbol, h.instrument]] : [])), now)).notes);
+  const splits = await checkSplits(txs, new Map(holdings.flatMap((h) => h.instrument ? [[h.symbol, h.instrument]] : [])), bookName, now);
+  f3.note(...splits.notes);
+  for (const [line2, what] of wrongCounts(splits.unbooked)) {
+    const h = holdings.find((x) => line2.endsWith(`|${x.symbol}`));
+    if (!h) continue;
+    h.splitMissing = true;
+    for (const p of ledgerPoints)
+      if (p.key === h.keys.quantity || p.key === `${P}.${h.symbol}.averageCost`) p.label += ` \u2014 on the old share count: ${what} is not booked`;
+  }
   const base3 = profile.baseCurrency;
   const fx = await referenceRates([...holdings.map((h) => h.currency), ...book2.cash.map((c) => c.currency)], base3);
   for (const d of fx.datasets) f3.input(d);
@@ -42570,7 +42711,7 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
   let invested = 0;
   for (const h of holdings) {
     const rate2 = fx.rates[h.currency];
-    if (h.price === void 0 || rate2 === void 0) continue;
+    if (h.price === void 0 || rate2 === void 0 || h.splitMissing) continue;
     h.fx = rate2;
     h.keys.fx = fx.keys[h.currency];
     h.valueBase = h.quantity * h.price * rate2;
@@ -42587,6 +42728,8 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
     if (h.keys.value) totalFrom.push(h.keys.value);
   }
   const totalBase = invested + cashBase;
+  const left = leftOut({ holdings, cash });
+  if (left.length) f3.bookCaveat = `on the valued part of the book only: ${left.join(", ")} left out`;
   const cashKey = f3.derive(
     "positions",
     `${P}.cashTotal`,
@@ -42598,8 +42741,9 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
   );
   const totalKey = f3.derive(
     "positions",
-    `${P}.total`,
-    `portfolio total in ${base3} (${bookName} book)`,
+    // A sum with a line left out is not the total, and is not filed as one.
+    left.length ? `${P}.valuedPart` : `${P}.total`,
+    `${left.length ? "value" : "portfolio total"} in ${base3} (${bookName} book)`,
     Number(totalBase.toFixed(2)),
     base3,
     totalFrom.length ? totalFrom : ledgerPoints.map((p) => p.key),
@@ -43452,7 +43596,7 @@ async function fullSlices(raw, sym3, inst, dir2, c) {
       fetch: () => datasetsOf(() => cryptoAnalysisCommand(commandArgs("crypto-analysis", [coin]), false))
     }
   ];
-  const settled = await Promise.all(
+  const settled2 = await Promise.all(
     extras.map(
       (x) => x.when ? withBudget(x.fetch(), SLICE_BUDGET_MS, x.name).then(
         (datasets) => ({ datasets }),
@@ -43462,7 +43606,7 @@ async function fullSlices(raw, sym3, inst, dir2, c) {
   );
   let peerSymbols = [];
   extras.forEach((x, i) => {
-    const got = settled[i];
+    const got = settled2[i];
     if (!got) slices.push({ name: x.name, status: "skipped", detail: x.why });
     else if ("error" in got) slices.push({ name: x.name, status: "unavailable", detail: got.error });
     else if (!got.datasets.some((d) => d.points.length)) slices.push({ name: x.name, status: "unavailable", detail: "the source returned nothing" });
@@ -43916,6 +44060,77 @@ function calcEvidence(dir2, formula, opts) {
   if (!EvidenceStore.load(dir2)) throw new Error(`${dir2} holds no evidence.json \u2014 gather evidence first (analyze, quote, history with --out)`);
   return EvidenceStore.update(dir2, (store) => computed(store, formula, opts));
 }
+var canonical = (c) => c !== "$" && sameCurrency("USD", c) ? "USD" : sameCurrency("EUR", c) ? "EUR" : c === "GBX" ? "GBp" : c;
+function moneyOf(item) {
+  const own = itemCurrency(item.unit);
+  if (!own) return {};
+  const pair = /^([A-Z]{3,5})\.fx\.[A-Z]{3,5}(?![A-Za-z])/.exec(item.key) ?? /^([A-Z]{3,5}?)[-/]?([A-Z]{3,5})(?:=X)?\./.exec(item.key);
+  const base3 = pair && itemCurrency(pair[1]) === pair[1] && (pair[2] === void 0 || pair[2] === own) ? canonical(pair[1]) : void 0;
+  return base3 && base3 !== canonical(own) ? { [canonical(own)]: 1, [base3]: -1 } : { [canonical(own)]: 1 };
+}
+var combine2 = (a, b, sign2) => Object.fromEntries(
+  [.../* @__PURE__ */ new Set([...Object.keys(a), ...Object.keys(b)])].map((c) => [c, (a[c] ?? 0) + sign2 * (b[c] ?? 0)]).filter(([, power]) => power !== 0)
+);
+var COINS = /* @__PURE__ */ new Set(["BTC", "ETH"]);
+var settled = (m) => {
+  const real3 = Object.entries(m).filter(([c]) => !COINS.has(c));
+  return real3.length ? Object.fromEntries(real3) : m;
+};
+var countedIn = (m) => Object.fromEntries(Object.entries(settled(m)).filter(([, power]) => power > 0));
+var same = (a, b) => !Object.keys(combine2(a, b, -1)).length;
+var spell = (m) => Object.keys(m).sort((a, b) => m[b] - m[a]).join(m[Object.keys(m)[0]] === void 0 ? "" : " and ");
+function moneyIn(node, of) {
+  const alike = (xs) => {
+    const stated = xs.filter((m) => Object.keys(m).length);
+    const [first = {}] = stated;
+    for (const m of stated)
+      if (!same(countedIn(first), countedIn(m)))
+        throw new Error(
+          `the formula adds or compares ${spell(first)} with ${spell(m)}: bring one into the other's currency with an exchange rate of the run (an [E#] whose key reads EUR.fx.USD; \`ultrastock fx --out <run>\` registers them)`
+        );
+    return first;
+  };
+  const go = (n4) => {
+    if (n4.t === "num") return {};
+    if (n4.t === "var") return of(n4.name);
+    if (n4.t === "un") return n4.op === "not" ? {} : go(n4.a);
+    if (n4.t === "call") {
+      const args = n4.args.map(go);
+      if (n4.fn === "min" || n4.fn === "max") return alike(args);
+      if (n4.fn === "pct" || n4.fn === "share" || n4.fn === "cagr") return alike(args.slice(0, 2)) && {};
+      return /^(?:abs|round|floor|ceil)$/.test(n4.fn) ? args[0] : {};
+    }
+    const [a, b] = [go(n4.a), go(n4.b)];
+    if (n4.op === "*") return combine2(a, b, 1);
+    if (n4.op === "/") return combine2(a, b, -1);
+    if (n4.op === "^") return n4.b.t === "num" ? Object.fromEntries(Object.entries(a).map(([c, power]) => [c, power * n4.b.v])) : {};
+    if (n4.op === "+" || n4.op === "-" || n4.op === "%") return alike([a, b]);
+    return alike([a, b]) && {};
+  };
+  return go(node);
+}
+function unitOf2(ast, inputs, asked) {
+  const whole2 = moneyIn(ast, (id) => moneyOf(inputs.find((i) => i.id === id)));
+  const money5 = settled(whole2);
+  const currencies = Object.keys(money5);
+  const counted = countedIn(whole2);
+  const [only] = Object.keys(counted).length === 1 ? Object.keys(counted) : [];
+  const wanted2 = itemCurrency(asked);
+  if (wanted2) {
+    if (!currencies.length && inputs.some((i) => i.unit === void 0)) return asked;
+    if (only === canonical(wanted2) && counted[only] === 1) return asked;
+    throw new Error(
+      `--unit ${asked}: the inputs give ${currencies.length ? spell(money5) : "no amount of money"} (${inputs.map((i) => `${i.id} in ${i.unit ?? "no unit"}`).join(", ")}) \u2014 convert with an exchange rate of the run, or give the unit the result is in`
+    );
+  }
+  const rate2 = inputs.some((i) => same(moneyOf(i), whole2));
+  if (currencies.length > 1 && !(rate2 && asked === void 0) && (asked === void 0 || /^(?:%|x|ratio|pp)$/.test(asked)))
+    throw new Error(
+      `the formula compares ${spell(money5)}: bring one into the other's currency with an exchange rate of the run (\`ultrastock fx --out <run>\` registers them)`
+    );
+  if (asked !== void 0 || only === void 0 || counted[only] !== 1) return asked;
+  return inputs.map((i) => itemCurrency(i.unit)).find((c) => c !== void 0 && canonical(c) === only);
+}
 function computed(store, formula, opts) {
   const ast = compileExpr(formula);
   const vars = exprVariables(ast);
@@ -43930,13 +44145,14 @@ function computed(store, formula, opts) {
   if (!inputs.length) throw new Error("a calc must read at least one evidence id \u2014 a bare constant is not evidence");
   const value2 = evaluateExpr(ast, { get: (name, offset) => offset === 0 ? store.get(name)?.value : void 0 });
   if (typeof value2 !== "number" || !Number.isFinite(value2)) throw new Error(`"${formula}" does not evaluate to a finite number`);
+  const unit = unitOf2(ast, inputs, opts.unit);
   const oldest = inputs.reduce((a, b) => Date.parse(a.fetchedAt) <= Date.parse(b.fetchedAt) ? a : b);
   const asOfs = inputs.map((i) => i.asOf).filter((x) => !!x).sort();
   const id = store.add({
     key: opts.key ?? `calc:${formula.replace(/\s+/g, "")}`,
     label: opts.label,
     value: Number(value2.toPrecision(12)),
-    unit: opts.unit,
+    unit,
     source: "calc",
     fetchedAt: oldest.fetchedAt,
     asOf: asOfs[0],
@@ -43946,12 +44162,7 @@ function computed(store, formula, opts) {
   });
   return { id, value: value2, item: store.get(id) };
 }
-var CURRENCY_MARKS = [
-  [/€|\bEUR\b|\beuros?\b/i, "EUR"],
-  [/\$|\bUSD\b|\bdollars?\b/i, "USD"],
-  [/£|\bGBP\b|\bpounds?\b/i, "GBP"],
-  [/\bCHF\b/, "CHF"]
-];
+var CODE_OF = { "\u20AC": "EUR", $: "USD", "\xA3": "GBP", "\u20B9": "INR", "\u20A9": "KRW" };
 function calcFromDocument(dir2, docId, written, opts) {
   if (!EvidenceStore.load(dir2)) throw new Error(`${dir2} holds no evidence.json \u2014 run \`ultrastock research\` with --out ${dir2} first`);
   return EvidenceStore.update(dir2, (store) => promoted(store, dir2, docId, written, opts));
@@ -43965,9 +44176,25 @@ function promoted(store, dir2, docId, written, opts) {
   const figs = extractFigures(written);
   if (figs.length !== 1) throw new Error(`give exactly one figure as the document writes it ("4,2 Md\u20AC", "12.5 %"), not "${written}"`);
   const f3 = figs[0];
-  if (!figureMatches(f3, documentFigures(doc, text2)))
-    throw new Error(`${f3.raw} is not in ${docId}${doc.url ? ` (${doc.url})` : ""} \u2014 copy the figure as the document states it`);
-  const unit = opts.unit ?? (f3.percent ? "%" : CURRENCY_MARKS.find(([re]) => re.test(written))?.[1]);
+  const asked = itemCurrency(opts.unit);
+  if (asked && f3.percent) throw new Error(`--unit ${opts.unit}: "${written}" is a percentage`);
+  if (f3.currency && opts.unit !== void 0 && !(asked && sameCurrency(f3.currency, asked)))
+    throw new Error(`--unit ${opts.unit} is not the currency "${written}" is written in`);
+  const currency = asked ?? f3.currency;
+  const where = `${docId}${doc.url ? ` (${doc.url})` : ""}`;
+  const stated = documentFigures(doc, text2).filter((d) => figureMatches({ ...f3, currency: void 0 }, [d]));
+  if (!stated.length) throw new Error(`${f3.raw} is not in ${where} \u2014 copy the figure as the document states it`);
+  const held = stated.filter((d) => figureMatches({ ...f3, currency }, [d]));
+  const inDoc = [...new Set((held.length ? held : stated).flatMap((d) => d.currencies))];
+  if (!held.length)
+    throw new Error(
+      `${where} states ${f3.raw} ${inDoc.length ? `in ${inDoc.join(" or ")}, not in ${currency}` : `without a currency: nothing there says it is in ${currency}`} \u2014 give the figure as the document writes it`
+    );
+  const read3 = inDoc.filter((c) => currency === void 0 || sameCurrency(currency, c)).map((c) => currency && itemCurrency(currency) ? currency : CODE_OF[c] ?? c);
+  const codes = [...new Set(read3)];
+  if (!f3.percent && !opts.unit && (codes.length > 1 || codes[0] === "\xA5"))
+    throw new Error(`${where} does not settle the currency of ${f3.raw} (${inDoc.join(", ")}): write it with its currency, or pass --unit`);
+  const unit = opts.unit ?? (f3.percent ? "%" : codes[0]);
   const value2 = Number(f3.value.toPrecision(12));
   const id = store.add({
     key: opts.key ?? `${doc.key}.fig.${value2}`,
@@ -45234,6 +45461,8 @@ var Findings = class {
   derived = [];
   notes = [];
   known = /* @__PURE__ */ new Set();
+  /** What every figure derived from the book after this point leaves out: written on its label, so the evidence says it is partial. */
+  bookCaveat;
   /** Add an input dataset; its point keys become citable by derived points. */
   input(ds) {
     if (!ds.points.length || ds.points.every((p) => this.known.has(p.key))) return;
@@ -45255,6 +45484,7 @@ var Findings = class {
     }
     const inputs = [...new Set(from.filter((k) => this.known.has(k)))];
     if (!inputs.length) throw new Error(`derived ${key2} has no registered input among ${from.join(", ") || "(none)"}`);
+    if (this.bookCaveat && /^(?:PORTFOLIO|EVENTS\.exposure)\./.test(key2)) label2 += ` (${this.bookCaveat})`;
     this.derived.push({ section, key: key2, label: label2, value: typeof value2 === "number" ? Number(value2.toPrecision(12)) : value2, unit, from: inputs, formula });
     this.known.add(key2);
     return key2;
@@ -45580,7 +45810,7 @@ function bookExposure(marked, f3, base3) {
           weight = h.quantity * h.averageCost * rate2 / total * 100;
           key2 = h.keys.quantity;
           atCost = true;
-          f3.note(`${h.symbol} has no price: weighed at its average cost`);
+          f3.note(`${h.symbol} has no ${h.price === void 0 ? "price" : "sound market value"}: weighed at its average cost`);
         }
       }
       if (weight === void 0 || !key2) continue;
@@ -46335,6 +46565,237 @@ run: ${dir2}
 `);
 }
 
+// src/commands/actions.ts
+var MARKET = ["from", "to", "years", "interval", "capital", "fee", "maker", "taker", "slippage", "leverage", "perp", "benchmark", "universe", "out"];
+var STRATEGY2 = [...MARKET, "stop", "target", "trail", "risk", "max-dd", "time-stop", "atr-stop", "entry", "limit-offset"];
+var TAX_INPUT = [
+  "country",
+  "regime",
+  "year",
+  "book",
+  "tmi",
+  "marginal-rate",
+  "filing",
+  "income",
+  "carryforward",
+  "envelope-value",
+  "lot-method",
+  "household"
+];
+var LIVE_LIMITS = ["max-order", "max-daily", "venues", "attest"];
+var READING = ["limit", "browser", "no-wayback", "out"];
+var SEARCHING = ["search-with", "search-model", "engine-search", ...READING];
+var WORKLIST = ["kind", "focus", "ask", "name", "for", "out"];
+var ACTION_FLAGS = {
+  profile: {
+    init: ["jurisdiction", "currency"],
+    show: [],
+    set: ["code"],
+    code: [],
+    envelope: ["type", "broker", "currency"],
+    suitability: ["answers", "code", "request-code"]
+  },
+  jurisdiction: { show: ["jurisdiction"], verify: ["jurisdiction", "venues", "out"] },
+  calendar: {
+    sessions: ["market", "days", "year"],
+    holidays: ["market", "year"],
+    verify: ["market", "year"],
+    econ: ["out"],
+    earnings: ["limit", "out"],
+    dividends: ["limit", "out"]
+  },
+  macro: { fred: ["days", "out"], "<area>": ["out"] },
+  morning: {
+    "<brief>": ["days", "book", "symbols", "market", "research-with", "search-model", "no-news", "no-social", "notify", "out"],
+    "<--confirm>": ["confirm", "out"]
+  },
+  research: {
+    "<worklist>": WORKLIST,
+    "<worklist and search>": [...WORKLIST, ...SEARCHING],
+    "<search results>": ["web-results", "urls", "for", ...SEARCHING]
+  },
+  screen: {
+    "<query>": ["engine", "market", "universe", "limit", "sort", "bootstrap", "all-listings", "out"],
+    "<--list>": ["list", "engine"],
+    "<--bootstrap>": ["bootstrap", "engine"]
+  },
+  etf: {
+    compare: ["out"],
+    overlap: ["out"],
+    find: ["pea", "acc", "dist", "ucits", "currency", "limit", "asset", "focus", "exposure", "sort", "leveraged", "out"],
+    propose: ["goal", "envelope", "risk", "amount", "max-funds", "acc", "dist", "currency", "hedged", "out"]
+  },
+  filings: { "<symbol>": ["forms", "days", "limit", "out"], "<--search>": ["search", "forms", "days", "out"] },
+  analyst: { "<symbol>": ["out"], "<video>": ["symbol", "lang", "frames", "out"], "<--levels>": ["levels", "out"] },
+  congress: { "<list>": ["member", "year", "limit", "out"], "<--doc>": ["doc", "year", "out"] },
+  people: {
+    search: ["source"],
+    show: ["source", "since", "filings", "limit", "positions", "out"],
+    research: ["source", "since", "filings", "limit", "search-with", "search-model", "engine-search", "out"],
+    follow: ["source", "message"],
+    unfollow: [],
+    list: [],
+    check: ["notify"]
+  },
+  portfolio: {
+    show: ["book", "out"],
+    perf: ["book", "out"],
+    import: ["format", "account", "book", "map", "fee-sign", "dry-run"],
+    "fix-pence": ["fees", "apply", "book"],
+    deposit: ["currency", "date", "book"],
+    withdraw: ["currency", "date", "book"],
+    add: ["account", "symbol", "quantity", "price", "amount", "fee", "currency", "date", "book"],
+    "db init": [],
+    "db status": [],
+    "db export": ["book"],
+    "db off": [],
+    "db query": [],
+    track: ["book"],
+    history: ["symbol", "days", "book", "out"],
+    news: ["days", "book", "mark-seen"],
+    risk: ["benchmark", "book", "out"],
+    stress: ["book", "out"],
+    optimize: ["universe", "max-weight", "book", "out"],
+    location: ["book", "out"],
+    lookthrough: ["book", "out"],
+    income: ["book", "out"],
+    rebalance: ["targets", "band", "rel-band", "contribution", "book", "out"],
+    goals: ["target", "years", "monthly", "book", "out"]
+  },
+  ticket: { list: ["status"], show: [], check: [], cancel: [] },
+  paper: { book: ["out"], submit: [], sweep: [], readiness: [] },
+  facts: {
+    research: ["country", "key", "year", "web-results", "engine-search", ...READING],
+    template: ["country", "key", "year", "currency"],
+    show: ["country", "key", "year"],
+    set: ["country", "file"],
+    "set tax": ["country", "file", "year"]
+  },
+  tax: {
+    "rules template": ["country", "regime", "year", "currency"],
+    "rules set": ["country", "regime", "year", "file"],
+    "rules show": ["country", "regime", "year"],
+    rules: ["country", "regime", "year"],
+    verify: ["country", "regime", "year"],
+    report: [...TAX_INPUT, "neutral", "out"],
+    lots: TAX_INPUT,
+    harvest: TAX_INPUT,
+    export: [...TAX_INPUT, "neutral", "format", "out"]
+  },
+  backtest: {
+    run: STRATEGY2,
+    "<allocation>": [...MARKET, "rebalance", "lookback", "cash-rate"],
+    walkforward: [...STRATEGY2, "grid", "objective", "train", "test", "anchored"],
+    sweep: [...STRATEGY2, "grid", "objective", "trials", "groups", "test-groups", "purge", "embargo"],
+    montecarlo: [...STRATEGY2, "paths", "seed"],
+    compare: STRATEGY2,
+    review: [...STRATEGY2, "grid", "objective", "trials", "train", "test", "anchored", "paths", "seed"],
+    decisions: ["rating", "horizon", "out"]
+  },
+  strategy: { list: [], show: [], validate: [], new: ["like"] },
+  // `broker panic` and `broker live off` stop trading: they run whatever comes with them, and are not listed.
+  broker: {
+    status: ["venue", "env"],
+    setup: ["venue", "env"],
+    limits: [],
+    "limits set": [...LIVE_LIMITS, "code"],
+    "live on": ["code"],
+    "code live": [],
+    "code limits": LIVE_LIMITS,
+    code: ["venue", "env", "conid", "not-placed"],
+    balances: ["venue", "env"],
+    open: ["venue", "env"],
+    preview: ["venue", "env", "conid"],
+    submit: ["venue", "env", "conid", "code"],
+    reconcile: ["venue", "env", "code"],
+    cancel: ["venue", "env"]
+  },
+  journal: {
+    settle: [],
+    hits: [],
+    review: ["book"],
+    digest: ["book"],
+    "thesis list": [],
+    "thesis add": ["symbol", "thesis", "invalidation", "catalysts", "review-by", "out"],
+    "thesis show": [],
+    "thesis move": ["note", "outcome", "ticket-id"],
+    thesis: [],
+    lesson: ["tags"],
+    lessons: ["tag"]
+  },
+  watch: {
+    list: [],
+    add: ["message"],
+    "add events": ["message", "days", "min-weight"],
+    rm: [],
+    run: ["notify"]
+  },
+  watchlist: { list: [], add: ["note"], rm: [] },
+  "crypto-analysis": { "<coin>": ["days", "out"], yields: ["limit", "out"] },
+  crypto: {
+    global: ["out"],
+    top: ["limit", "out"],
+    coin: ["out"],
+    derivatives: ["out"],
+    defi: ["limit", "out"],
+    yields: ["limit", "out"],
+    stables: ["limit", "out"],
+    fees: ["limit", "out"],
+    onchain: ["out"],
+    dex: ["limit", "out"],
+    holders: ["out"]
+  },
+  predict: {
+    kalshi: ["limit", "out"],
+    manifold: ["limit", "out"],
+    polymarket: ["limit", "out"],
+    order: ["contracts", "price", "account"]
+  }
+};
+var DEFAULT_ACTION = {
+  profile: "show",
+  jurisdiction: "show",
+  calendar: "sessions",
+  people: "list",
+  portfolio: "show",
+  ticket: "list",
+  paper: "book",
+  tax: "report",
+  broker: "status",
+  journal: "digest",
+  watch: "list",
+  watchlist: "list"
+};
+var FORMS = {
+  macro: ({ positional: [area] }) => area?.toLowerCase() === "fred" ? "fred" : "<area>",
+  morning: ({ bools }) => bools.has("confirm") ? "<--confirm>" : "<brief>",
+  research: ({ positional, values, bools }) => !positional.length ? "<search results>" : values["search-with"] !== void 0 || bools.has("engine-search") ? "<worklist and search>" : "<worklist>",
+  screen: ({ positional, bools }) => bools.has("list") ? "<--list>" : !positional.length && bools.has("bootstrap") ? "<--bootstrap>" : "<query>",
+  filings: ({ values }) => values.search !== void 0 ? "<--search>" : "<symbol>",
+  analyst: ({ positional: [what], values }) => values.levels !== void 0 ? "<--levels>" : /^https?:\/\//i.test(what ?? "") ? "<video>" : "<symbol>",
+  congress: ({ values }) => values.doc !== void 0 ? "<--doc>" : "<list>",
+  "crypto-analysis": ({ positional: [coin] }) => coin?.toLowerCase() === "yields" ? "yields" : "<coin>",
+  // `run` takes an asset allocation in place of a strategy: it rebalances, and has no stop or entry.
+  backtest: ({ positional: [action, what] }) => action === "run" && ALLOCATIONS.includes(what) ? "<allocation>" : void 0
+};
+var EVERYWHERE = /* @__PURE__ */ new Set(["json", "record", "fixture", "refresh", "offline"]);
+function actionOf(args) {
+  const actions = ACTION_FLAGS[args.command];
+  if (!actions) return void 0;
+  const form = FORMS[args.command]?.(args);
+  if (form) return form;
+  const [first = DEFAULT_ACTION[args.command], second] = args.positional;
+  return [`${first} ${second}`, `${first}`].find((a) => Object.hasOwn(actions, a));
+}
+function unsupportedFlag(args) {
+  const action = actionOf(args);
+  if (action === void 0) return void 0;
+  const takes = ACTION_FLAGS[args.command][action];
+  const extra = [...Object.keys(args.values), ...args.bools].filter((f3) => !EVERYWHERE.has(f3) && !takes.includes(f3));
+  if (!extra.length) return void 0;
+  return `${args.command} ${action} does not take ${extra.map((f3) => `--${f3}`).join(", ")} \u2014 nothing was done. It takes ${takes.length ? takes.map((f3) => `--${f3}`).join(", ") : "no option of its own"}`;
+}
+
 // src/commands/chart.ts
 import { readFileSync as readFileSync36 } from "fs";
 import { resolve as resolve15 } from "path";
@@ -46540,14 +47001,14 @@ function analystFromVideoRun(dirIn, videoDirIn, opts) {
   const run3 = readVideoRun(videoDir);
   if (!run3) throw new Error(`${videoDir} is not a video run (meta.json and segments.json)`);
   const { meta: meta2, segments } = run3;
-  const canonical2 = canonicalSymbol(opts.symbol);
+  const canonical3 = canonicalSymbol(opts.symbol);
   const channel = sanitizeExternalText(meta2.channel ?? meta2.site ?? "video", 80);
   const notes = [];
   const maxPassage = opts.maxPassage ?? 60;
   const chapters = meta2.chapters ?? [];
   const skipped = { sponsorChapters: [], sponsorSegments: 0, otherChapters: [] };
   const keep = /* @__PURE__ */ new Set();
-  const matching = chapters.filter((c) => !isSponsor(c.title) && chapterSymbols(c.title).some((s) => canonicalSymbol(s) === canonical2));
+  const matching = chapters.filter((c) => !isSponsor(c.title) && chapterSymbols(c.title).some((s) => canonicalSymbol(s) === canonical3));
   for (const c of chapters) {
     if (isSponsor(c.title)) skipped.sponsorChapters.push(sanitizeExternalText(c.title, 160));
     else if (!matching.length || matching.includes(c)) keep.add(c.title);
@@ -46649,7 +47110,7 @@ function analystFromVideoRun(dirIn, videoDirIn, opts) {
     { subject: opts.symbol }
   );
   const futuresSaid = segments.some((s) => FUTURES.test(s.text)) || chapters.some((c) => FUTURES.test(c.title));
-  if (/^(?:NDX|\^GSPC|\^DJI|\^RUT|\^GDAXI|FR0003500008|GC|CL|DXY)$/.test(canonical2))
+  if (/^(?:NDX|\^GSPC|\^DJI|\^RUT|\^GDAXI|FR0003500008|GC|CL|DXY)$/.test(canonical3))
     notes.push(
       `instrument basis: chartists often draw on the continuous futures (NQ1!, ES1!, FDAX1!, GC1!, CL1!\u2026) rather than the index or spot${futuresSaid ? " \u2014 this video names a futures contract" : ""}. Check the ticker on the frames; a futures level differs from ${opts.symbol} by the basis, so set "instrument" on such a level.`
     );
@@ -46659,7 +47120,7 @@ function analystFromVideoRun(dirIn, videoDirIn, opts) {
     url: opts.url ?? webpageUrl,
     webpageUrl,
     symbol: opts.symbol,
-    canonical: canonical2,
+    canonical: canonical3,
     channel,
     title: sanitizeExternalText(meta2.title, 200),
     ...meta2.uploadDate ? { uploadDate: meta2.uploadDate } : {},
@@ -49396,10 +49857,10 @@ async function worldBankIndicators(iso5, which = ["gdpGrowth", "inflation", "deb
 
 // src/commands/macro.ts
 async function gather(tasks) {
-  const settled = await Promise.allSettled(tasks.map(([, run3]) => run3()));
+  const settled2 = await Promise.allSettled(tasks.map(([, run3]) => run3()));
   const out = [];
   const failed = [];
-  settled.forEach((s, i) => {
+  settled2.forEach((s, i) => {
     if (s.status === "fulfilled") out.push(...Array.isArray(s.value) ? s.value : [s.value]);
     else failed.push(`${tasks[i][0]}: ${s.reason.message}`);
   });
@@ -51054,44 +51515,67 @@ async function gateContextFor(order, opts = {}) {
   const contract = parsePredictionSymbol(order.symbol);
   const resolved = contract ? void 0 : await resolveSymbol(order.symbol);
   const quote2 = contract ? await predictionQuote(order.symbol) : await getQuote(resolved, now);
-  const symbols = [...new Set(held.map((p) => p.symbol))].filter((s) => s !== order.symbol).slice(0, 40);
+  const symbols = [...new Set(held.map((p) => p.symbol))].filter((s) => s !== order.symbol);
   const prices = { [order.symbol]: quote2.price };
   const kinds = { [order.symbol]: resolved?.instrument.market ?? "prediction" };
   const instruments2 = resolved ? { [order.symbol]: resolved.instrument } : {};
+  const currencyOf3 = (q, i) => (q.instrument ?? i)?.currency;
+  const quoteCurrency = {};
+  const quoted2 = (s, currency) => {
+    if (currency) quoteCurrency[s] = currency;
+  };
+  quoted2(order.symbol, currencyOf3(quote2, resolved?.instrument));
   await mapLimit(symbols, 4, async (s) => {
     try {
       if (parsePredictionSymbol(s)) {
-        prices[s] = (await predictionQuote(s)).price;
+        const q2 = await predictionQuote(s);
+        prices[s] = q2.price;
+        quoted2(s, currencyOf3(q2));
         kinds[s] = "prediction";
         return;
       }
       const r3 = await resolveSymbol(s);
-      prices[s] = (await getQuote(r3, now)).price;
+      const q = await getQuote(r3, now);
+      prices[s] = q.price;
+      quoted2(s, currencyOf3(q, r3.instrument));
       kinds[s] = r3.instrument.market;
       instruments2[s] = r3.instrument;
     } catch (e) {
       notes.push(`could not price ${s}: ${e.message}`);
     }
   });
-  const fx = await fxToBase([...held.map((p) => p.currency), ...book2.cash.map((c) => c.currency), order.currency], profile.baseCurrency);
+  const pending = pendingBuys(listTickets(), bookName, opts.ticketId);
+  const fx = await fxToBase(
+    [
+      ...held.map((p) => p.currency),
+      ...Object.values(quoteCurrency),
+      ...book2.cash.map((c) => c.currency),
+      ...pending.map((t) => t.order.currency),
+      order.currency
+    ],
+    profile.baseCurrency
+  );
   notes.push(...fx.notes);
-  const valued2 = valueBook(book2, prices, fx.rates, profile.baseCurrency);
-  notes.push(...valued2.missing.map((m) => `missing ${m}: the portfolio total is understated`));
-  if (!(valued2.totalBase > 0))
-    throw new Error(`the ${bookName} book is empty \u2014 record a deposit first (\`ultrastock portfolio deposit <account> <amount> --book ${bookName}\`)`);
   const heldInstruments = new Map(held.flatMap((p) => instruments2[p.symbol] ? [[p.symbol, instruments2[p.symbol]]] : []));
-  const splits = await checkSplits(txs, heldInstruments, now);
+  const splits = await checkSplits(txs, heldInstruments, bookName, now);
   notes.push(...splits.notes);
-  if (valued2.missing.length) notes.push(INCOMPLETE_VALUATION);
-  else if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
+  const valued2 = valueBook(book2, prices, fx.rates, profile.baseCurrency, { quoteCurrency, wrongCount: wrongCounts(splits.unbooked) });
+  notes.push(...valued2.missing.map((m) => `missing ${m}: the portfolio total is not known`));
+  const unverified = [...valued2.missing];
+  if (!(valued2.totalBase > 0) && !valued2.missing.length)
+    throw new Error(`the ${bookName} book is empty \u2014 record a deposit first (\`ultrastock portfolio deposit <account> <amount> --book ${bookName}\`)`);
+  if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
+  else if (valued2.missing.length) notes.push(INCOMPLETE_VALUATION);
   else if (netMode().kind === "live") recordEquity(bookName, valued2.totalBase, now, contributions(txs, fx.rates, profile.baseCurrency, warn));
   else notes.push("replaying a fixture: the equity curve is not written");
   const rate2 = fx.rates[order.currency] ?? (order.currency === profile.baseCurrency ? 1 : Number.NaN);
   if (!Number.isFinite(rate2)) throw new Error(`no ${order.currency}\u2192${profile.baseCurrency} rate: cannot size the order`);
-  const pending = pendingBuys(listTickets(), bookName, opts.ticketId);
   const pendingBuysBase = {};
-  for (const t of pending)
-    pendingBuysBase[t.order.symbol] = (pendingBuysBase[t.order.symbol] ?? 0) + t.order.quantity * t.order.price * (fx.rates[t.order.currency] ?? 1);
+  for (const t of pending) {
+    const r3 = fx.rates[t.order.currency];
+    if (r3 === void 0) unverified.push(`${t.order.currency}\u2192${profile.baseCurrency} rate (pending ticket ${t.id})`);
+    pendingBuysBase[t.order.symbol] = (pendingBuysBase[t.order.symbol] ?? 0) + t.order.quantity * t.order.price * (r3 ?? 1);
+  }
   let sector = order.sector;
   let sectorValueBase;
   let sectorUnknown = [];
@@ -51115,12 +51599,13 @@ async function gateContextFor(order, opts = {}) {
       });
       const unknown2 = others.filter((_, i) => sectors[i] === void 0);
       sectorUnknown = unknown2;
-      const same = /* @__PURE__ */ new Set([order.symbol, ...others.filter((_, i) => sectors[i] === sector)]);
-      sectorValueBase = valued2.positions.filter((v) => same.has(v.symbol)).reduce((t, v) => t + (v.valueBase ?? 0), 0) + // Pending buys of the order's own symbol too: they are the same share, in the same sector (the ticket being re-checked is not among them).
-      Object.entries(pendingBuysBase).filter(([s]) => same.has(s)).reduce((t, [, v]) => t + v, 0);
+      const same2 = /* @__PURE__ */ new Set([order.symbol, ...others.filter((_, i) => sectors[i] === sector)]);
+      sectorValueBase = valued2.positions.filter((v) => same2.has(v.symbol)).reduce((t, v) => t + (v.valueBase ?? 0), 0) + // Pending buys of the order's own symbol too: they are the same share, in the same sector (the ticket being re-checked is not among them).
+      Object.entries(pendingBuysBase).filter(([s]) => same2.has(s)).reduce((t, [, v]) => t + v, 0);
       if (unknown2.length) notes.push(`sector unknown for ${unknown2.join(", ")}: not counted in ${sector}`);
     }
   }
+  const kept = splits.unbooked.filter((s) => s.symbol === order.symbol && s.account === order.account && s.ratio < 1).reduce((r3, s) => r3 * s.ratio, 1);
   const eod = quote2.provenance.delay === "eod" || /^\d{4}-\d{2}-\d{2}$/.test(quote2.at);
   const ctx = {
     profile,
@@ -51128,7 +51613,9 @@ async function gateContextFor(order, opts = {}) {
     cashBase: valued2.cashBase,
     fxToBase: rate2,
     positionValueBase: valued2.positions.filter((v) => v.symbol === order.symbol).reduce((s, v) => s + (v.valueBase ?? 0), 0),
-    heldQuantity: held.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0,
+    heldQuantity: (held.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0) * kept,
+    ...unverified.length ? { unverified } : {},
+    ...splits.unread.length ? { splitsUnread: splits.unread } : {},
     ...sector ? { sector } : {},
     ...sectorValueBase !== void 0 ? { sectorValueBase } : {},
     ...sectorUnknown.length ? { sectorUnknown } : {},
@@ -52697,9 +53184,9 @@ function lookAheadCheck(m, def2, full, overrides2 = {}) {
   const short = runVariant(bt, prepareVariant(bt, def2));
   const a = full.trades.filter((t) => t.exitIndex < k - 1);
   const b = short.trades.filter((t) => t.exitIndex < k - 1);
-  const same = (x, y) => x.entryIndex === y.entryIndex && x.exitIndex === y.exitIndex && Math.abs(x.entryPrice - y.entryPrice) <= 1e-9 * x.entryPrice && Math.abs(x.pnl - y.pnl) <= 1e-6 * Math.max(1, Math.abs(x.pnl));
+  const same2 = (x, y) => x.entryIndex === y.entryIndex && x.exitIndex === y.exitIndex && Math.abs(x.entryPrice - y.entryPrice) <= 1e-9 * x.entryPrice && Math.abs(x.pnl - y.pnl) <= 1e-6 * Math.max(1, Math.abs(x.pnl));
   let mismatches = Math.abs(a.length - b.length);
-  for (let i = 0; i < Math.min(a.length, b.length); i++) if (!same(a[i], b[i])) mismatches++;
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (!same2(a[i], b[i])) mismatches++;
   return { mismatches, cutAt: m.bars[k - 1].date };
 }
 function reviewRun(m, def2, opts) {
@@ -52975,7 +53462,7 @@ function maturedHorizons(market, start, due, today2) {
 }
 async function settleDecisions(now = clockNow()) {
   const done = new Set(readSettlementLines().map(settlementKey));
-  let settled = [];
+  let settled2 = [];
   let unresolved = [];
   const waiting = [];
   const errors = [];
@@ -53078,19 +53565,19 @@ async function settleDecisions(now = clockNow()) {
           ...itself ? { benchmarkItself: true } : {},
           settledAt: now.toISOString()
         };
-        settled.push(st);
+        settled2.push(st);
       }
     } catch (e) {
       errors.push(`${d.symbol}: ${e.message}`);
     }
   }
-  if (settled.length || unresolved.length) {
+  if (settled2.length || unresolved.length) {
     mkdirSync25(journalDir(), { recursive: true });
     const file = join49(journalDir(), "settlements.jsonl");
-    [settled, unresolved] = withFileLockSync(`${file}.lock`, () => {
+    [settled2, unresolved] = withFileLockSync(`${file}.lock`, () => {
       sealJsonlTail(file);
       const already = new Set(readSettlementLines().map(settlementKey));
-      const fresh = settled.filter((s) => !already.has(settlementKey(s)));
+      const fresh = settled2.filter((s) => !already.has(settlementKey(s)));
       const freshUnresolved = unresolved.filter((s) => !already.has(settlementKey(s)));
       const lines = [...fresh, ...freshUnresolved];
       if (!lines.length) return [fresh, freshUnresolved];
@@ -53112,7 +53599,7 @@ async function settleDecisions(now = clockNow()) {
       return [fresh, freshUnresolved];
     });
   }
-  return { settled, unresolved, pending, waiting, errors, notes: [...notes] };
+  return { settled: settled2, unresolved, pending, waiting, errors, notes: [...notes] };
 }
 function hitRates(settlements) {
   const groups = /* @__PURE__ */ new Map();
@@ -55927,7 +56414,7 @@ function ntfySetupCommands() {
   ];
   if (process.platform === "darwin") return fields.map(([a, what]) => `security add-generic-password -U -s ultrastock -a ${a} -w   # prompts for ${what}`);
   if (process.platform === "linux") return fields.map(([a]) => `secret-tool store --label="ultrastock ${a}" service ultrastock account ${a}`);
-  return [`no keychain on ${process.platform}: approval codes go to a desktop notification or your terminal only`];
+  return [`no keychain on ${process.platform}: approval codes go to your terminal only`];
 }
 
 // src/trading/otp.ts
@@ -55943,14 +56430,12 @@ var digest2 = (code, binding, salt) => scryptSync(`${binding}|${code}`, salt, 32
 var desktopChannel = (message) => {
   try {
     if (process.platform === "darwin") {
-      execFileSync2("osascript", ["-e", `display notification ${JSON.stringify(message)} with title "ultrastock \u2014 approval code"`], {
-        stdio: "ignore",
+      execFileSync2("/usr/bin/osascript", ["-"], {
+        input: `display notification ${JSON.stringify(message)} with title "ultrastock \u2014 approval code"
+`,
+        stdio: ["pipe", "ignore", "ignore"],
         timeout: 5e3
       });
-      return true;
-    }
-    if (process.platform === "linux") {
-      execFileSync2("notify-send", ["ultrastock \u2014 approval code", message], { stdio: "ignore", timeout: 5e3 });
       return true;
     }
   } catch {
@@ -56026,7 +56511,7 @@ async function issueCode(subject, binding, what, channels2 = DEFAULT_CHANNELS, n
   }
   if (!sentTo.length)
     throw new Error(
-      "no out-of-band channel reached you (desktop notification, the private ntfy topic stored in your keychain \u2014 `ultrastock broker setup ntfy`, or your own terminal): no code issued"
+      "no out-of-band channel reached you (a macOS notification, the private ntfy topic stored in your keychain \u2014 `ultrastock broker setup ntfy`, or your own terminal): no code issued"
     );
   mkdirSync28(dir(), { recursive: true, mode: 448 });
   const p = { subject, binding, salt, hash: digest2(code, binding, salt), expiresAt, tries: 0 };
@@ -58173,6 +58658,7 @@ function sellTaxContext(m) {
   }
 }
 async function rebalanceAnalysis(m, f3, o) {
+  requireWholeBook(m, "a rebalance");
   const P = `PORTFOLIO.${m.bookName}.rebalance`;
   const sellTax = sellTaxContext(m);
   const band = o.bandPct ?? 5;
@@ -59880,6 +60366,14 @@ function correct(t, sub, fees) {
   if (t.fee && fees === "sub-unit") c.fee = toMainUnit(t.fee, sub);
   return { ...c, id: transactionId(c) };
 }
+function correctedReadings(t) {
+  const sub = readCurrency(t.currency).sub ?? SUB_OF[t.currency];
+  if (!sub) return [];
+  return ["main-unit", "sub-unit"].map((fees) => {
+    const { price, amount: amount2, fee, currency } = correct({ ...t, id: "" }, sub, fees);
+    return { price, amount: amount2, fee, currency };
+  });
+}
 async function printedCloses(symbol, currency, txs, now) {
   const days = txs.map((t) => t.date.slice(0, 10)).sort();
   const r3 = await resolveSymbol(symbol);
@@ -60259,10 +60753,13 @@ function accept(res, line2, t, legacy = []) {
     return;
   }
   res.transactions.push(clean3);
-  setLegacyReadings(
-    clean3,
-    legacy.filter((r3) => r3 !== void 0)
-  );
+  const readings = legacy.filter((r3) => r3 !== void 0);
+  const inPence = readings.some((r3) => r3.currency !== void 0);
+  setLegacyReadings(clean3, [
+    ...readings,
+    // Of the row as it reads now only when it was not brought out of pence: its amounts are the printed ones then.
+    ...(inPence ? readings : [{}, ...readings]).flatMap((r3) => correctedReadings({ ...clean3, ...r3 }).map((c) => ({ ...r3, ...c })))
+  ]);
 }
 function keepDistinctFills(res) {
   const groups = /* @__PURE__ */ new Map();
@@ -61524,7 +62021,7 @@ async function importCommand(args, asJson) {
   }
   if (asReadBefore.length)
     warnings.push(
-      `${asReadBefore.length} row(s) are already in the ${book2} book as an earlier release of the importer read them \u2014 not added again, and the stored row keeps that reading (record a correcting transaction if it matters): ${asReadBefore.slice(0, 10).join("; ")}${asReadBefore.length > 10 ? "; \u2026" : ""}`
+      `${asReadBefore.length} row(s) are already in the ${book2} book as an earlier release of the importer read them (or \`portfolio fix-pence\` left them) \u2014 not added again, and the stored row is kept as it is (record a correcting transaction if it matters): ${asReadBefore.slice(0, 10).join("; ")}${asReadBefore.length > 10 ? "; \u2026" : ""}`
     );
   if (sameInFile)
     warnings.push(
@@ -61545,7 +62042,7 @@ async function importCommand(args, asJson) {
   if (replay2 && !bookWasSound) warnings.push(`the ${book2} book did not replay before this import either: ${replay2}`);
   if (replay2 && bookWasSound && !dryRun)
     throw new Error(
-      `not imported: the ${book2} book would no longer replay \u2014 ${replay2}. Import the earlier statement first, or record the opening position (portfolio add transfer-in \u2026), then re-run (--dry-run shows what would be added)`
+      `not imported: the ${book2} book would no longer replay \u2014 ${replay2}. Import the earlier statement first, or record the opening position (portfolio add transfer-in \u2026 --book ${book2}), then re-run (--dry-run shows what would be added)`
     );
   if (replay2 && bookWasSound) warnings.push(`the ${book2} book would no longer replay: ${replay2}`);
   let added = fresh;
@@ -61838,6 +62335,7 @@ async function optimizeAnalysis(m, f3, opts = {}) {
 }
 var GOAL_MIN_DAYS = 756;
 async function goalsAnalysis(m, f3, opts) {
+  requireWholeBook(m, "a savings goal");
   const P = `PORTFOLIO.${m.bookName}.goals`;
   const hs = m.holdings.filter((h) => h.resolved && h.valueBase !== void 0).slice(0, OPTIMIZE_MAX_ASSETS);
   const series = await baseHistories(
@@ -61960,7 +62458,7 @@ async function portfolioAnalyticsCommand(args, asJson) {
   const now = clockNow();
   const dir2 = runDirFor(argValue(args, "out"), `portfolio-${action}-${bookName}-${runId()}`);
   const f3 = new Findings();
-  const m = await loadMarkedBook(bookName, f3, now);
+  const m = await loadMarkedBook(bookName, f3, now, { everyLine: action === "rebalance" || action === "goals" });
   let result;
   switch (action) {
     case "risk":
@@ -62318,13 +62816,22 @@ async function trackCommand(args, asJson, mark) {
   const date = m.now.toISOString().slice(0, 10);
   const rows = snapshotRows(date, book2, m.book, m.valued, m.fxRates, m.profile.baseCurrency, m.sources);
   const w = withStore((db) => writeSnapshots(db, rows, m.now));
-  const value2 = { book: book2, date, rows, written: w.written, missing: w.missing, totalBase: m.valued.totalBase, base: m.profile.baseCurrency, notes: m.notes };
+  const value2 = {
+    book: book2,
+    date,
+    rows,
+    written: w.written,
+    missing: w.missing,
+    ...m.valued.missing.length ? {} : { totalBase: m.valued.totalBase },
+    base: m.profile.baseCurrency,
+    notes: m.notes
+  };
   return printResult(
     asJson,
     value2,
     [
-      `${book2} book snapshot for ${date}: ${w.written} row(s) (positions and cash), ${w.missing} without a price or a rate (stored as missing, never guessed)`,
-      `  total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}${w.missing ? " (incomplete)" : ""}`,
+      `${book2} book snapshot for ${date}: ${w.written} row(s) (positions and cash), ${w.missing} without a price, a rate or a split the ledger should hold (stored as missing, never guessed)`,
+      m.valued.missing.length ? `  total not known (missing ${m.valued.missing.join(", ")})` : `  total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}`,
       ...rows.filter((r3) => !r3.symbol.startsWith("CASH:")).map(
         (r3) => `  ${r3.account.padEnd(10)} ${r3.symbol.padEnd(12)} ${String(r3.quantity).padStart(12)} @ ${r3.price ?? "missing"} ${r3.currency}  ${r3.value_base === null ? "value missing" : `${r3.value_base.toFixed(2)} ${m.profile.baseCurrency}`}  (${r3.source})`
       ),
@@ -62397,7 +62904,9 @@ async function historyCommand(args, asJson) {
       (p) => `  ${p.date}  ${p.valueBase.toFixed(2).padStart(14)} ${base3}  P&L vs cost ${p.pnlBase >= 0 ? "+" : ""}${p.pnlBase.toFixed(2)}  drawdown ${p.drawdownPct === void 0 ? "n/a" : `${p.drawdownPct.toFixed(2)} %`}${p.complete ? "" : `  (incomplete: ${p.missing} row(s) without a price)`}`
     ),
     `  last ${fmt6(h.last?.valueBase)} ${base3}${cite3("last")}, gain vs cost ${fmt6(h.last?.pnlBase)}${cite3("pnl")}, change ${fmt6(h.changePct)} %${cite3("changePct")} (deposits included), max drawdown ${fmt6(h.maxDrawdownPct)} %${cite3("maxDrawdownPct")}`
-  ] : [`no snapshot for the ${book2} book since ${from}${symbol ? ` (${symbol})` : ""}: run \`ultrastock portfolio track\` (once a day)`];
+  ] : [
+    `no snapshot for the ${book2} book since ${from}${symbol ? ` (${symbol})` : ""}: run \`ultrastock portfolio track${book2 === "real" ? "" : ` --book ${book2}`}\` (once a day)`
+  ];
   return printResult(asJson, { ...h, base: base3, evidence: ids }, lines.join("\n"));
 }
 function headlineName(name) {
@@ -62662,12 +63171,13 @@ async function planTrade(input) {
   };
 }
 function tradeContextMarkdown(p) {
+  const whole2 = p.gate.checks.some((c) => c.code === "BOOK_UNVERIFIED") ? "the part of the portfolio that could be valued" : "the portfolio";
   return [
     `# Trade context \u2014 ${p.symbol}${p.name ? ` (${p.name})` : ""}`,
     "",
     `- **Verdict:** ${p.verdict}`,
-    `- **Order:** buy ${p.quantity} at a limit of ${p.entry} ${p.currency} (notional ${p.notional.toFixed(2)}, ${p.positionPct.toFixed(2)} % of the portfolio) on ${p.order.venue}, account ${p.order.account}`,
-    `- **Stop:** ${p.stop} \u2014 ${p.stopMethod}; risk ${p.riskPerUnit.toFixed(4)} per unit${p.riskAmount !== void 0 ? `, ${p.riskAmount.toFixed(2)} in total (${p.riskPct.toFixed(2)} % of the portfolio)` : ""}`,
+    `- **Order:** buy ${p.quantity} at a limit of ${p.entry} ${p.currency} (notional ${p.notional.toFixed(2)}, ${p.positionPct.toFixed(2)} % of ${whole2}) on ${p.order.venue}, account ${p.order.account}`,
+    `- **Stop:** ${p.stop} \u2014 ${p.stopMethod}; risk ${p.riskPerUnit.toFixed(4)} per unit${p.riskAmount !== void 0 ? `, ${p.riskAmount.toFixed(2)} in total (${p.riskPct.toFixed(2)} % of ${whole2})` : ""}`,
     `- **Targets:** ${p.targets.map((t, i) => `${t} (${p.rewardRisk[i].toFixed(1)}R)`).join(", ")}`,
     `- **Sizing:** bound by ${p.sizingBinding} \u2014 ${p.sizingReasons.join("; ")}`,
     "",
@@ -62873,33 +63383,40 @@ async function markBook(book2) {
   const sources = {};
   const notes = [];
   const instruments2 = /* @__PURE__ */ new Map();
+  const quoteCurrency = {};
   await mapLimit([...new Set(held.map((p) => p.symbol))], 4, async (s) => {
     try {
       if (parsePredictionSymbol(s)) {
-        prices[s] = (await predictionQuote(s)).price;
+        const q = await predictionQuote(s);
+        prices[s] = q.price;
+        quoteCurrency[s] = q.instrument.currency;
         sources[s] = "prediction-market";
       } else {
         const r3 = await resolveSymbol(s);
         const q = await getQuote(r3, now);
         instruments2.set(s, r3.instrument);
         prices[s] = q.price;
+        quoteCurrency[s] = (q.instrument ?? r3.instrument).currency;
         sources[s] = q.provenance.source;
       }
     } catch (e) {
       notes.push(`could not price ${s}: ${e.message}`);
     }
   });
-  const fx = await fxToBase([...held.map((p) => p.currency), ...b.cash.map((c) => c.currency)], profile.baseCurrency);
-  const v = valueBook(b, prices, fx.rates, profile.baseCurrency);
+  const fx = await fxToBase([...held.map((p) => p.currency), ...Object.values(quoteCurrency), ...b.cash.map((c) => c.currency)], profile.baseCurrency);
+  const splits = await checkSplits(txs, instruments2, book2, now);
+  const v = valueBook(b, prices, fx.rates, profile.baseCurrency, { quoteCurrency, wrongCount: wrongCounts(splits.unbooked) });
+  for (const p of v.positions)
+    if ((quoteCurrency[p.symbol] ?? p.currency) !== p.currency)
+      notes.push(`${p.symbol} in ${p.account}: quoted in ${quoteCurrency[p.symbol]}, booked in ${p.currency} \u2014 its price is converted at today's rates`);
   for (const p of v.positions)
     if (readCurrency(p.currency).sub || Object.values(SUBUNITS).some((s) => s.currency === p.currency) && p.price && p.averageCost / p.price > 50)
       notes.push(
-        `${p.symbol} in ${p.account}: an average cost of ${p.averageCost.toFixed(2)} ${p.currency} looks booked in a hundredth of its currency \u2014 \`ultrastock portfolio fix-pence\` checks it`
+        `${p.symbol} in ${p.account}: an average cost of ${p.averageCost.toFixed(2)} ${p.currency} looks booked in a hundredth of its currency \u2014 \`ultrastock portfolio fix-pence --book ${book2}\` checks it`
       );
-  const splits = await checkSplits(txs, instruments2, now);
   notes.push(...splits.notes);
-  if (v.missing.length) notes.push(INCOMPLETE_VALUATION);
-  else if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
+  if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
+  else if (v.missing.length) notes.push(INCOMPLETE_VALUATION);
   else if (v.totalBase > 0 && !recordEquity(
     book2,
     v.totalBase,
@@ -62907,7 +63424,17 @@ async function markBook(book2) {
     contributions(txs, fx.rates, profile.baseCurrency, (m) => notes.push(m))
   ))
     notes.push("replaying or recording a fixture: the equity curve is not written");
-  return { profile, txs, book: b, valued: v, fxRates: fx.rates, sources, notes: [...notes, ...fx.notes, ...v.missing.map((m) => `missing ${m}`)], now };
+  return {
+    profile,
+    txs,
+    book: b,
+    valued: v,
+    fxRates: fx.rates,
+    unbooked: splits.unbooked,
+    sources,
+    notes: [...notes, ...fx.notes, ...v.missing.map((m) => `missing ${m}`)],
+    now
+  };
 }
 var isFlow = (t) => t.type === "deposit" || t.type === "withdrawal";
 async function flowRates(txs, base3, now) {
@@ -62954,7 +63481,8 @@ function bookPerformance(txs, book2, totalBase, curve, limits, now, fx) {
     );
   if (across.out.length)
     xirrNotes.push("transfers out to outside are not counted as withdrawals: the value they took out reads as a loss, so the XIRR understates it");
-  flows.push({ date: now.toISOString().slice(0, 10), amount: totalBase });
+  if (totalBase === void 0) xirrNotes.push("XIRR not computed: what the book is worth today is not known (see what is missing)");
+  else flows.push({ date: now.toISOString().slice(0, 10), amount: totalBase });
   const byCurrency = {};
   for (const p of book2.positions) {
     const c = byCurrency[p.currency] ??= { realized: 0, dividends: 0 };
@@ -62962,7 +63490,7 @@ function bookPerformance(txs, book2, totalBase, curve, limits, now, fx) {
     c.dividends += p.dividends;
   }
   return {
-    xirr: missing.size ? void 0 : xirr(flows),
+    xirr: missing.size || totalBase === void 0 ? void 0 : xirr(flows),
     xirrNotes,
     realized: book2.positions.reduce((s, p) => s + p.realizedPmp, 0),
     dividends: book2.positions.reduce((s, p) => s + p.dividends, 0),
@@ -62970,6 +63498,22 @@ function bookPerformance(txs, book2, totalBase, curve, limits, now, fx) {
     breaker: breakerState(curve, closedTradeResults(txs), limits, now)
   };
 }
+function knownTotals(v) {
+  return {
+    ...v.missing.length ? {} : { total: v.totalBase },
+    ...v.missing.some((m) => m.endsWith("(cash)")) ? {} : { cash: v.cashBase },
+    missing: v.missing
+  };
+}
+var totalText = (total, missing, currency) => total === void 0 ? `total not known (missing ${missing.join(", ")})` : `total ${total.toFixed(2)} ${currency}`;
+function ledgerEvidence(dir2, book2, m) {
+  const fetchedAt = m.now.toISOString();
+  return {
+    store: EvidenceStore.open(resolve20(dir2), { subject: `portfolio:${book2}` }),
+    base: { source: "ultrastock-ledger", fetchedAt, asOf: fetchedAt.slice(0, 10), official: false }
+  };
+}
+var addTotal = (store, base3, book2, total, unit) => store.add({ ...base3, key: `PORTFOLIO.${book2}.total`, label: `portfolio total (${book2} book)`, value: Number(total.toFixed(2)), unit });
 async function portfolioCommand(args, asJson) {
   const [sub = "show", ...rest] = args.positional;
   const book2 = bookOf2(args);
@@ -63038,25 +63582,19 @@ async function portfolioCommand(args, asJson) {
   }
   if (sub === "show") {
     const m = await markBook(book2);
+    const { total, cash, missing } = knownTotals(m.valued);
     const dir2 = argValue(args, "out");
     if (dir2) {
-      const store = EvidenceStore.open(resolve20(dir2), { subject: `portfolio:${book2}` });
-      const fetchedAt = m.now.toISOString();
-      const base3 = { source: "ultrastock-ledger", fetchedAt, asOf: fetchedAt.slice(0, 10), official: false };
-      store.add({
-        ...base3,
-        key: `PORTFOLIO.${book2}.total`,
-        label: `portfolio total (${book2} book)`,
-        value: Number(m.valued.totalBase.toFixed(2)),
-        unit: m.profile.baseCurrency
-      });
-      store.add({
-        ...base3,
-        key: `PORTFOLIO.${book2}.cash`,
-        label: `cash (${book2} book)`,
-        value: Number(m.valued.cashBase.toFixed(2)),
-        unit: m.profile.baseCurrency
-      });
+      const { store, base: base3 } = ledgerEvidence(dir2, book2, m);
+      if (total !== void 0) addTotal(store, base3, book2, total, m.profile.baseCurrency);
+      if (cash !== void 0)
+        store.add({
+          ...base3,
+          key: `PORTFOLIO.${book2}.cash`,
+          label: `cash (${book2} book)`,
+          value: Number(cash.toFixed(2)),
+          unit: m.profile.baseCurrency
+        });
       for (const p of m.valued.positions) {
         if (p.valueBase !== void 0)
           store.add({
@@ -63086,7 +63624,7 @@ async function portfolioCommand(args, asJson) {
       store.save();
     }
     const lines = [
-      `${book2} book \u2014 total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}, cash ${m.valued.cashBase.toFixed(2)}`,
+      `${book2} book \u2014 ${totalText(total, missing, m.profile.baseCurrency)}, cash ${cash?.toFixed(2) ?? "not known"}`,
       ...m.valued.positions.map(
         (p) => `  ${p.account.padEnd(10)} ${p.symbol.padEnd(10)} ${String(p.quantity).padStart(12)} @ avg ${p.averageCost.toFixed(4)} ${p.currency}  last ${p.price ?? "?"}  ${p.unrealizedPct !== void 0 ? `${p.unrealizedPct >= 0 ? "+" : ""}${p.unrealizedPct.toFixed(2)} %` : ""}  weight ${p.weightPct?.toFixed(2) ?? "?"} %`
       ),
@@ -63095,29 +63633,46 @@ async function portfolioCommand(args, asJson) {
     ];
     return printResult(
       asJson,
-      { book: book2, total: m.valued.totalBase, cash: m.valued.cashBase, positions: m.valued.positions, cashByAccount: m.book.cash, notes: m.notes },
+      { book: book2, total, cash, ...missing.length ? { missing } : {}, positions: m.valued.positions, cashByAccount: m.book.cash, notes: m.notes },
       lines.join("\n")
     );
   }
   if (sub === "perf") {
     const m = await markBook(book2);
+    const { total, missing } = knownTotals(m.valued);
     const rates = await flowRates(m.txs, m.profile.baseCurrency, m.now);
-    const {
-      xirr: irr,
-      xirrNotes,
-      realized,
-      dividends,
-      breaker: br
-    } = bookPerformance(m.txs, m.book, m.valued.totalBase, readEquity(book2), m.profile.limits, m.now, rates);
+    const { xirr: irr, xirrNotes, byCurrency, breaker: br } = bookPerformance(m.txs, m.book, total, readEquity(book2), m.profile.limits, m.now, rates);
+    const dir2 = argValue(args, "out");
+    if (dir2) {
+      const { store, base: base3 } = ledgerEvidence(dir2, book2, m);
+      if (total !== void 0) addTotal(store, base3, book2, total, m.profile.baseCurrency);
+      if (irr !== void 0)
+        store.add({
+          ...base3,
+          key: `PORTFOLIO.${book2}.xirr`,
+          label: `money-weighted return a year, XIRR (${book2} book)`,
+          value: Number((irr * 100).toFixed(4)),
+          unit: "%"
+        });
+      store.save();
+    }
+    const currencies = m.unbooked.length ? [] : Object.entries(byCurrency);
+    if (!m.unbooked.length && !currencies.length) currencies.push([m.profile.baseCurrency, { realized: 0, dividends: 0 }]);
+    const results = {
+      ...currencies.length === 1 ? currencies[0][1] : {},
+      ...m.unbooked.length ? {} : { byCurrency }
+    };
     return printResult(
       asJson,
-      { book: book2, xirr: irr, xirrNotes, realized, dividends, breaker: br, total: m.valued.totalBase },
+      { book: book2, xirr: irr, xirrNotes, ...results, breaker: br, total, ...missing.length ? { missing } : {}, notes: m.notes },
       [
-        `${book2} book \u2014 total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}`,
+        `${book2} book \u2014 ${totalText(total, missing, m.profile.baseCurrency)}`,
         `  money-weighted return (XIRR) ${irr === void 0 ? `n/a (${xirrNotes.length ? "see the notes" : "needs deposits and time"})` : `${(irr * 100).toFixed(2)} % a year`}`,
         ...xirrNotes.map((n4) => `  note: ${n4}`),
-        `  realised (average cost) ${realized.toFixed(2)}, dividends ${dividends.toFixed(2)} (in each position's currency)`,
-        `  circuit breaker: ${br.tripped ? `TRIPPED \u2014 ${br.reason} (until ${br.until})` : "not tripped"}; drawdown ${br.drawdownPct?.toFixed(2) ?? "?"} %, size multiplier ${br.sizeMultiplier}`
+        ...currencies.map(([c, x]) => `  realised (average cost) ${x.realized.toFixed(2)} ${c}, dividends ${x.dividends.toFixed(2)} ${c}`),
+        ...m.unbooked.length ? ["  realised results not given: a split is missing from the ledger (see the notes)"] : [],
+        `  circuit breaker: ${br.tripped ? `TRIPPED \u2014 ${br.reason} (until ${br.until})` : "not tripped"}; drawdown ${br.drawdownPct?.toFixed(2) ?? "?"} %, size multiplier ${br.sizeMultiplier}`,
+        ...m.notes.map((n4) => `  note: ${n4}`)
       ].join("\n")
     );
   }
@@ -63149,9 +63704,17 @@ async function planCommand(args, asJson) {
       (t, i) => store.add({ ...base3, key: `${k}.target${i + 1}`, label: `${p.symbol} target ${i + 1} (${p.rewardRisk[i].toFixed(1)}R)`, value: t, unit: p.currency })
     );
     store.add({ ...base3, key: `${k}.quantity`, label: `${p.symbol} planned quantity`, value: p.quantity, unit: "units", formula: p.sizingReasons.join("; ") });
-    if (p.riskPct !== void 0)
+    const known = !p.gate.checks.some((c) => c.code === "BOOK_UNVERIFIED");
+    if (known && p.riskPct !== void 0)
       store.add({ ...base3, key: `${k}.riskPct`, label: `${p.symbol} risk to the stop, % of the portfolio`, value: Number(p.riskPct.toFixed(4)), unit: "%" });
-    store.add({ ...base3, key: `${k}.positionPct`, label: `${p.symbol} position size, % of the portfolio`, value: Number(p.positionPct.toFixed(4)), unit: "%" });
+    if (known)
+      store.add({
+        ...base3,
+        key: `${k}.positionPct`,
+        label: `${p.symbol} position size, % of the portfolio`,
+        value: Number(p.positionPct.toFixed(4)),
+        unit: "%"
+      });
     store.add({ ...base3, key: `${k}.verdict`, label: `${p.symbol} plan verdict`, value: p.verdict });
     store.save();
   }
@@ -63315,8 +63878,7 @@ function bookHint(book2) {
 function positionRows(m, f3) {
   return m.holdings.map((h) => {
     const quote2 = f3.inputs.find((d) => d.kind === "quote" && d.subject === h.symbol);
-    const sameCurrency2 = m.book.positions.every((p) => p.symbol !== h.symbol || p.currency === h.currency);
-    const pnl = h.price !== void 0 && h.fx !== void 0 && sameCurrency2 && h.averageCost > 0;
+    const pnl = h.price !== void 0 && h.fx !== void 0 && costComparable(m, h) && h.averageCost > 0;
     return {
       symbol: h.symbol,
       assetClass: h.assetClass,
@@ -63358,7 +63920,8 @@ async function portfolioView(book2, now) {
   if (hint) return hint;
   const f3 = new Findings();
   const m = await loadMarkedBook(book2, f3, now, { dayChange: true });
-  const unpriced = m.holdings.filter((h) => h.valueBase === void 0).map((h) => h.symbol);
+  const unpriced = leftOut(m);
+  const total = unpriced.length ? void 0 : m.totalBase;
   const contributed = contributions(m.txs, m.rates, m.base);
   const curve = m.totalBase > 0 && !unpriced.length ? [...readEquity(book2), { at: now.toISOString(), equity: m.totalBase, ...contributed ?? {} }] : readEquity(book2);
   const rates = await flowRates(m.txs, m.base, now);
@@ -63366,12 +63929,12 @@ async function portfolioView(book2, now) {
     book: book2,
     base: m.base,
     asOf: now.toISOString(),
-    total: m.totalBase,
-    cash: m.cashBase,
+    total,
+    cash: m.cash.some((c) => c.amountBase === void 0) ? void 0 : m.cashBase,
     positions: positionRows(m, f3),
     cashByAccount: m.cash,
     unpriced,
-    performance: bookPerformance(m.txs, m.book, m.totalBase, curve, m.profile.limits, now, rates),
+    performance: bookPerformance(m.txs, m.book, total, curve, m.profile.limits, now, rates),
     history: historyOf(book2, now),
     sources: sourcesOf(f3),
     notes: f3.notes
@@ -63513,9 +64076,9 @@ function portfolioPage(v) {
   const perf = v.performance;
   const br = perf.breaker;
   const kpi = `<dl class="kpi">
-<div><dt>Total</dt><dd>${fmt7(v.total)} ${b}</dd></div>
-<div><dt>Cash</dt><dd>${fmt7(v.cash)} ${b}</dd></div>
-<div><dt>Invested</dt><dd>${fmt7(v.total - v.cash)} ${b}</dd></div>
+<div><dt>Total</dt><dd>${v.total === void 0 ? "not known" : `${fmt7(v.total)} ${b}`}</dd></div>
+<div><dt>Cash</dt><dd>${v.cash === void 0 ? "not known" : `${fmt7(v.cash)} ${b}`}</dd></div>
+<div><dt>Invested</dt><dd>${v.total === void 0 || v.cash === void 0 ? "not known" : `${fmt7(v.total - v.cash)} ${b}`}</dd></div>
 <div><dt>Money-weighted return (XIRR)</dt><dd>${perf.xirr === void 0 ? "n/a" : `${signed2(perf.xirr * 100, 2, " %")} a year`}</dd></div>
 <div><dt>Circuit breaker</dt><dd>${br.tripped ? `<span class="flag">TRIPPED</span>` : "not tripped"}</dd></div>
 </dl>${perf.xirrNotes.length ? `<p class="meta" role="note">XIRR: ${perf.xirrNotes.map(esc2).join("; ")}.</p>` : ""}`;
@@ -63533,7 +64096,7 @@ function portfolioPage(v) {
     v.cashByAccount.map((c) => `<tr><th scope="row">${esc2(c.account)}</th>${cell3(c.currency)}${num17(fmt7(c.amount))}${num17(fmt7(c.amountBase))}</tr>`),
     [2, 3]
   ) : "<p>No cash recorded.</p>";
-  const unpriced = v.unpriced.length ? `<p class="hint" role="note"><strong>Unpriced lines, left out of the total:</strong> ${v.unpriced.map(esc2).join(", ")} (see the notes).</p>` : "";
+  const unpriced = v.unpriced.length ? `<p class="hint" role="note"><strong>The total is not known. Lines without a value:</strong> ${v.unpriced.map(esc2).join(", ")} (see the notes).</p>` : "";
   const currencies = Object.entries(perf.byCurrency);
   const results = currencies.length ? table(
     "Realised P&L (average cost) and dividends received, in each position's currency",
@@ -63920,7 +64483,7 @@ var DECISION_CONTENT = [
   "plan",
   "portfolioContext"
 ];
-var canonical = (v) => JSON.stringify(
+var canonical2 = (v) => JSON.stringify(
   v,
   (_k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x
 ) ?? "undefined";
@@ -63948,7 +64511,7 @@ ${r3.problems.map((p) => `  - ${p}`).join("\n")}`);
     process.exitCode = 1;
     return;
   }
-  const changed = known ? DECISION_CONTENT.filter((k) => canonical(r3.decision[k]) !== canonical(known[k])) : [];
+  const changed = known ? DECISION_CONTENT.filter((k) => canonical2(r3.decision[k]) !== canonical2(known[k])) : [];
   if (known && changed.length) {
     const problem = `decision ${known.id} (decided ${known.decidedAt}) is in the journal with other content \u2014 ${changed.join(", ")} differ; a recorded decision is not edited: a new call is a decision.json without its id and decidedAt`;
     printResult(asJson, { ok: false, problems: [problem] }, `decision refused \u2014 ${problem}`);
@@ -64559,7 +65122,7 @@ async function morningRun(dir2, opts = {}) {
   dates.sort((a, b) => a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol));
   const instruments2 = rows.flatMap((r3) => r3.instrument ? [r3.instrument] : []);
   for (const h of marked?.holdings ?? []) {
-    if (h.price === void 0 || !(h.averageCost > 0)) continue;
+    if (h.price === void 0 || !(h.averageCost > 0) || !costComparable(marked, h)) continue;
     f3.derive(
       "positions",
       `${P}.${h.symbol}.unrealizedPct`,
@@ -65011,7 +65574,11 @@ function morningMarkdown(c, f3, emitted, store) {
         lines.push(
           `| ${h.symbol} | ${num19(h.keys.price, 4)} | ${num19(h.keys.change, 2, true)} | ${num19(`${P}.${h.symbol}.unrealizedPct`, 1, true)} | ${num19(h.keys.weight, 1)} | ${nextEvent(h.symbol.toUpperCase())} |`
         );
-      lines.push("", `Total ${num19(c.marked.keys.total, 2)}, of which cash ${num19(c.marked.keys.cash, 2)}.`, "");
+      lines.push(
+        "",
+        `${leftOut(c.marked).length ? `Valued part (total not known: ${leftOut(c.marked).join(", ")} left out)` : "Total"} ${num19(c.marked.keys.total, 2)}, of which cash ${num19(c.marked.keys.cash, 2)}.`,
+        ""
+      );
     } else lines.push("No open position: cash only.", "");
   }
   const followed = c.universe.filter((s) => !c.origins[s]?.includes("held"));
@@ -68074,7 +68641,7 @@ async function taxCommand(args, asJson) {
     const book2 = buildBook(input.transactions);
     const open2 = [...new Set(book2.positions.filter((p) => p.quantity > 0).map((p) => p.symbol))];
     const { prices, instruments: instruments2, notes: pn } = await currentPrices(open2);
-    const splits = await checkSplits(input.transactions, instruments2, now);
+    const splits = await checkSplits(input.transactions, instruments2, argValue(args, "book") ?? "real", now);
     for (const s of splits.unbooked) delete prices[s.symbol];
     pn.push(...splits.notes);
     if (splits.unbooked.length)
@@ -69106,6 +69673,8 @@ async function screenCommand(args, asJson) {
   if (!query2) throw new UsageError(USAGE6);
   const engine = engineFlag ?? pickEngine(query2);
   if (argBool(args, "bootstrap") && engine !== "crible") throw new UsageError("--bootstrap downloads crible's dataset: it goes with --engine crible");
+  if (argBool(args, "all-listings") && engine !== "crible")
+    throw new UsageError("--all-listings keeps crible's duplicate listings: it goes with --engine crible");
   if (argValue(args, "universe") && engine !== "builtin")
     throw new UsageError("--universe is for --engine builtin (an index or a list); tradingview screens a whole --market, crible its own universe");
   if (argValue(args, "market") && engine !== "tradingview") throw new UsageError("--market is for --engine tradingview; builtin takes --universe");
@@ -69442,10 +70011,10 @@ async function etfTargetSymbol(m, listings = [m]) {
     } catch (e) {
       if (e instanceof FixtureMiss) throw e;
     }
-  const same = listings.filter((x) => x === m || isin && tvStr(x, "isin") === isin);
+  const same2 = listings.filter((x) => x === m || isin && tvStr(x, "isin") === isin);
   const order = ["XETR", "LSE", "SIX", "VIE", "BME", "MIL"];
   for (const ex of order) {
-    const hit = same.map((x) => x.ticker).find((t) => t.startsWith(`${ex}:`) && etfYahooSymbol(t));
+    const hit = same2.map((x) => x.ticker).find((t) => t.startsWith(`${ex}:`) && etfYahooSymbol(t));
     if (hit) return etfYahooSymbol(hit);
   }
   return isin ?? m.ticker;
@@ -71458,8 +72027,10 @@ COMMANDS
   history   Daily (or crypto intraday) bars, oldest first; --limit keeps the last n.
   calc      Compute a derived figure from evidence ids \u2014 "(E3 / E7 - 1) * 100" \u2014
             and register it as a new [E#] (abs, min, max, round, pct, share, cagr\u2026).
+            The result is in its inputs' currency: --unit cannot change it, and
+            two currencies need an exchange rate of the run.
             --from E12 "4,2 Md\u20AC" registers a figure a document [E#] states \u2014 refused
-            when the document does not state it.
+            when the document does not state it, or not in that currency.
   evidence  List a run's evidence, one [E#] per line.
   report    The run as a self-contained HTML page (report.html): the answer, the
             recorded decision, the debate's notes (notes/*.md), a price chart
@@ -71814,7 +72385,7 @@ COMMANDS
             jurisdiction as researched (facts research jurisdiction: the
             regime, then ESMA's MiCA register or the venue's own fact), with a key that
             cannot withdraw, no kill switch, no tripped breaker \u2014 and a 6-digit
-            code sent out of band (desktop notification, the private ntfy
+            code sent out of band (a macOS notification, the private ntfy
             topic stored in the keychain \u2014 setup ntfy \u2014, the user's
             terminal), never printed. One request per approval; a lost
             answer is "unknown" until reconcile asks the venue. setup shows how
@@ -71905,7 +72476,8 @@ ENVIRONMENT
   ULTRASTOCK_FRED_API_KEY, ULTRASTOCK_COINGECKO_API_KEY, ULTRASTOCK_SOLANA_RPC   optional keys
   ULTRASTOCK_CRIBLE_CMD, ULTRASTOCK_CRIBLE_DATA_DIR   how to run crible (default: a Homebrew crible of the pinned version, else uvx), and where its dataset lives
 
-Nothing here needs an API key. Exit codes: 0 done, 1 failed or refused, 2 bad invocation.`;
+Nothing here needs an API key. Exit codes: 0 done, 1 failed or refused, 2 bad invocation.
+An option an action does not take is refused (2) before anything is read or written.`;
 var VALUE_FLAGS = [
   "filings",
   "out",
@@ -72630,6 +73202,8 @@ function parseCommandLine(argv) {
     throw new UsageError(e.message);
   }
   if (parsed.kind === "help" || parsed.kind === "version") return parsed;
+  const refused = unsupportedFlag(parsed);
+  if (refused) throw new UsageError(refused);
   if (parsed.positional.length > arity(parsed)) throw new UsageError(`unexpected argument "${parsed.positional[arity(parsed)]}" \u2014 run \`ultrastock --help\``);
   return parsed;
 }

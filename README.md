@@ -49,8 +49,9 @@ answer prove it:
    user's position, limits and jurisdiction, and past decisions. The runbook
    is a TradingAgents-style debate: analysts → bull / bear → judge → trader →
    risk trio → portfolio manager.
-2. The agent computes anything else with `calc <dir> "(E1 / E6 - 1) * 100"`,
-   which registers the result as a new `[E#]`.
+2. The agent computes anything else with
+   `calc <dir> "(E1 / E6 - 1) * 100" --label "above the 52-week low" --unit %`,
+   which registers the result as a new `[E#]`, in the currency of its inputs.
 3. `decide` records the call. It refuses a call with no falsifier, or a plan
    with no stop. `check` exits 1 on any figure without an `[E#]`, or with one
    that does not hold it. `report` renders the page.
@@ -153,8 +154,9 @@ paper trading, Node ≥ 22 for live orders. Nothing to install.
 ## MCP
 
 `ultrastock mcp` serves the commands as tools over stdio. With
-`--transport http --token <24+ chars>` it serves them over HTTP on 127.0.0.1,
-and the bearer token is mandatory. Tools that write — a run directory
+`--transport http` it serves them over HTTP on 127.0.0.1, and a bearer token of
+24+ characters is mandatory: set `ULTRASTOCK_MCP_TOKEN` rather than `--token`,
+which any program on the machine can read in the process list. Tools that write — a run directory
 (`analyze`, `calc`, any `--out`), a ticket (`plan`), the equity snapshot of
 `portfolio show|perf` — are declared as such to the client; the others are
 read-only. No tool submits an order, edits the profile or the ledger, stores a

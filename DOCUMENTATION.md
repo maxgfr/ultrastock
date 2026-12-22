@@ -36,7 +36,8 @@ header row, which the parser sets aside as structure), reads every figure in
 each claim with its own financial number reader (signs, `%`, `bn`/`Md`, French
 and English separators, more than eight figures per row), and requires each
 figure to be among the values of the `[E#]` the same claim cites, at the
-precision written (`450.45` is not 450; no relative slack): a figure in a
+precision written (`450.45` is not 450; no relative slack) and in the currency
+the evidence or the document gives it: a figure in a
 heading or a header row needs its `[E#]` in that same line or row. Dates,
 years, indicator settings, index names and spans are not figures, nor are a
 heading's section number (`2.3`; in a heading that cites an `[E#]`, only the
@@ -117,7 +118,10 @@ checked ─► broker preview (venue dry run) ─► broker code (out of band) �
 The gate is a pure function of the order and a context: the profile, the
 book marked to market, pending orders, the quote and its age, the breaker,
 and the orders already placed today. Its result is fingerprinted, and
-changing any number of the order voids the check.
+changing any number of the order voids the check. When a fact the limits rest
+on is missing — the price of a line, a rate, a split the ledger does not book —
+the gate blocks new risk and names it (`BOOK_UNVERIFIED`); selling what is
+held still passes.
 
 ## The analysis
 
@@ -341,8 +345,9 @@ Security, since the page is a person's finances:
   `Host: 127.0.0.1:<port>` or `localhost:<port>`, so a DNS-rebinding page
   cannot reach it under its own name; an `Origin` other than the dashboard's
   own (another site, or another local port) is refused;
-- every route needs the token (`--token` or `ULTRASTOCK_SERVE_TOKEN`, 24+
-  URL-safe characters, else 48 random hex digits per start). The printed URL
+- every route needs the token (`ULTRASTOCK_SERVE_TOKEN` or `--token`, which
+  the machine's process list shows; 24+ URL-safe characters, else 48 random hex
+  digits per start). The printed URL
   carries it once: the first visit trades it for an `HttpOnly; SameSite=Strict`
   cookie and a redirect to the clean URL. `Authorization: Bearer` works too.
   Tokens are compared in constant time (SHA-256 digests, `timingSafeEqual`);

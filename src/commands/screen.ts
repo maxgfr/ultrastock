@@ -212,6 +212,8 @@ export async function screenCommand(args: CommandArgs, asJson: boolean): Promise
   if (!query) throw new UsageError(USAGE);
   const engine = engineFlag ?? pickEngine(query);
   if (argBool(args, "bootstrap") && engine !== "crible") throw new UsageError("--bootstrap downloads crible's dataset: it goes with --engine crible");
+  if (argBool(args, "all-listings") && engine !== "crible")
+    throw new UsageError("--all-listings keeps crible's duplicate listings: it goes with --engine crible");
   if (argValue(args, "universe") && engine !== "builtin")
     throw new UsageError("--universe is for --engine builtin (an index or a list); tradingview screens a whole --market, crible its own universe");
   if (argValue(args, "market") && engine !== "tradingview") throw new UsageError("--market is for --engine tradingview; builtin takes --universe");

@@ -15,6 +15,7 @@ import { ExprError } from "./core/expr.js";
 import { clockNow, FixtureMiss, setNetMode } from "./core/net.js";
 import { runDirFor } from "./core/paths.js";
 import { technicalsCommand, valuationCommand } from "./commands/analytics.js";
+import { unsupportedFlag } from "./commands/actions.js";
 import { analystVideoCommand, chartCommand, isVideoAnalyst } from "./commands/chart.js";
 import { calendarCommand } from "./commands/calendar.js";
 import {
@@ -223,8 +224,10 @@ COMMANDS
   history   Daily (or crypto intraday) bars, oldest first; --limit keeps the last n.
   calc      Compute a derived figure from evidence ids — "(E3 / E7 - 1) * 100" —
             and register it as a new [E#] (abs, min, max, round, pct, share, cagr…).
+            The result is in its inputs' currency: --unit cannot change it, and
+            two currencies need an exchange rate of the run.
             --from E12 "4,2 Md€" registers a figure a document [E#] states — refused
-            when the document does not state it.
+            when the document does not state it, or not in that currency.
   evidence  List a run's evidence, one [E#] per line.
   report    The run as a self-contained HTML page (report.html): the answer, the
             recorded decision, the debate's notes (notes/*.md), a price chart
@@ -579,7 +582,7 @@ COMMANDS
             jurisdiction as researched (facts research jurisdiction: the
             regime, then ESMA's MiCA register or the venue's own fact), with a key that
             cannot withdraw, no kill switch, no tripped breaker — and a 6-digit
-            code sent out of band (desktop notification, the private ntfy
+            code sent out of band (a macOS notification, the private ntfy
             topic stored in the keychain — setup ntfy —, the user's
             terminal), never printed. One request per approval; a lost
             answer is "unknown" until reconcile asks the venue. setup shows how
@@ -670,7 +673,8 @@ ENVIRONMENT
   ULTRASTOCK_FRED_API_KEY, ULTRASTOCK_COINGECKO_API_KEY, ULTRASTOCK_SOLANA_RPC   optional keys
   ULTRASTOCK_CRIBLE_CMD, ULTRASTOCK_CRIBLE_DATA_DIR   how to run crible (default: a Homebrew crible of the pinned version, else uvx), and where its dataset lives
 
-Nothing here needs an API key. Exit codes: 0 done, 1 failed or refused, 2 bad invocation.`;
+Nothing here needs an API key. Exit codes: 0 done, 1 failed or refused, 2 bad invocation.
+An option an action does not take is refused (2) before anything is read or written.`;
 
 export const VALUE_FLAGS = [
   "filings",
@@ -1422,7 +1426,7 @@ async function run(args: CommandArgs): Promise<void> {
 
 /**
  * A command line as the CLI reads it, without running it: the parsed command, `help` or `version` — or a usage error
- * (an unknown command or flag, a flag without its value, an argument too many).
+ * (an unknown command or flag, one its action does not take, a flag without its value, an argument too many).
  */
 export function parseCommandLine(argv: string[]): ReturnType<typeof parseArgs> {
   let parsed: ReturnType<typeof parseArgs>;
@@ -1432,6 +1436,8 @@ export function parseCommandLine(argv: string[]): ReturnType<typeof parseArgs> {
     throw new UsageError((e as Error).message);
   }
   if (parsed.kind === "help" || parsed.kind === "version") return parsed;
+  const refused = unsupportedFlag(parsed);
+  if (refused) throw new UsageError(refused);
   if (parsed.positional.length > arity(parsed)) throw new UsageError(`unexpected argument "${parsed.positional[arity(parsed)]}" — run \`ultrastock --help\``);
   return parsed;
 }
