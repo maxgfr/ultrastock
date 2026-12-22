@@ -22,7 +22,7 @@ import { euronextHistory, resolveEuronext, SUFFIX_MICS } from "./euronext.js";
 import { ftFundHistory, resolveFtFund } from "./funds/ft.js";
 import { coinbaseHistory, coinbaseQuote, resolveCoinbase } from "./markets/coinbase.js";
 import { krakenHistory, krakenQuote, resolveKraken } from "./markets/kraken.js";
-import { resolveYahoo, yahooHistory, yahooQuote, yahooUnpriced, yahooVenue } from "./markets/yahoo.js";
+import { resolveYahoo, yahooChart, yahooHistory, yahooQuote, yahooUnpriced, yahooVenue } from "./markets/yahoo.js";
 import { nasdaqHistory, nasdaqQuote, resolveNasdaq } from "./nasdaq.js";
 import { type Instrument, type Interval, type PriceSeries, ProviderError, type QuoteResult } from "./types.js";
 
@@ -219,6 +219,18 @@ export async function getHistory(r: Resolved, req: HistoryRequest): Promise<Pric
   };
   const res = await firstAnswer<PriceSeries>(primary ? [primary, yahoo] : [yahoo]);
   return stamp({ ...res.value, notes: [...r.notes, ...res.value.notes] }, res.failures);
+}
+
+/** The share splits of a listing after `since` (a day), from Yahoo: the one keyless source that dates them. */
+export async function getSplits(
+  instrument: Instrument,
+  since: string,
+  now = clockNow(),
+): Promise<Array<{ date: string; numerator: number; denominator: number }>> {
+  const symbol = instrument.market === "us" ? instrument.symbol.replace(/\.([A-Z])$/, "-$1") : instrument.symbol;
+  const from = new Date(Date.parse(`${since}T00:00:00Z`) - 7 * 86_400_000);
+  const { chart } = await yahooChart({ ...instrument, venueId: symbol }, from, now);
+  return chart.splits.filter((s) => s.date > since);
 }
 
 /** The latest price: a live quote for US, European and crypto listings, the last official close for Euronext. */

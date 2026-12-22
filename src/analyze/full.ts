@@ -179,6 +179,10 @@ const reportCites = (registered: Registered[]) => {
   return (key: string) => (ids.has(key) ? ` [${ids.get(key)}]` : "");
 };
 
+/** The valuation slice in one line; the margin of safety is a fraction in the result and a percentage in the register and here. */
+export const valuationLine = (v: { piotroski?: number; marginOfSafety?: number }): string =>
+  `Piotroski ${v.piotroski ?? "n/a"}, margin of safety ${v.marginOfSafety !== undefined ? `${(v.marginOfSafety * 100).toFixed(1)} %` : "n/a"}`;
+
 export async function analyzeFull(raw: string, dir: string, opts: { depth?: Depth; since?: string; now?: Date } = {}): Promise<FullAnalysis> {
   const depth = opts.depth ?? "standard";
   const now = opts.now ?? clockNow();
@@ -224,7 +228,7 @@ export async function analyzeFull(raw: string, dir: string, opts: { depth?: Dept
   });
   await run("valuation", company && depth !== "quick", depth === "quick" ? "quick depth" : `not a company (${inst.kind})`, async () => {
     const v = await valuationRun(raw, dir, { now });
-    return `Piotroski ${v.piotroski ?? "n/a"}, margin of safety ${v.marginOfSafety !== undefined ? `${v.marginOfSafety.toFixed(1)} %` : "n/a"} — VALUATION.md`;
+    return `${valuationLine(v)} — VALUATION.md`;
   });
   await run("etf", etf && depth !== "quick", depth === "quick" ? "quick depth" : `not an ETF (${inst.kind})`, async () => {
     const e = await etfRun(raw, dir, { now, instrument: inst });

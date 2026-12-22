@@ -51,7 +51,8 @@ export async function analyzeSymbol(raw: string, dir: string, opts: { now?: Date
 
   // Price
   add("quote.price", "latest price", quote.price, ccy, prov(quote.provenance, quote.at));
-  if (quote.changePct !== undefined) add("quote.changePct", "change vs previous close", quote.changePct, "%", prov(quote.provenance, quote.at));
+  if (quote.changePct !== undefined)
+    add("quote.changePct", `change ${quote.changeBasis ?? "vs previous close"}`, quote.changePct, "%", prov(quote.provenance, quote.at));
   add("close", "last daily close", last.close, ccy, hp);
   if (last.volume !== undefined) add("volume", "last session volume", last.volume, crypto ? instrument.name?.split("/")[0] : "shares", hp);
 

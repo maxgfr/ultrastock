@@ -112,6 +112,7 @@ export async function coinbaseQuote(instrument: Instrument, notes: string[] = []
     instrument,
     price,
     ...changeAgainst(price, open),
+    changeBasis: "over the last 24 hours",
     at: t.data.time,
     provenance: { source: SOURCE, url: t.url, fetchedAt: t.fetchedAt, delay: "realtime", official: true },
     notes: [

@@ -55,6 +55,8 @@ export interface QuoteResult {
   change?: number;
   changePct?: number;
   previousClose?: number;
+  /** What the change is measured against when it is not the previous close ("over the last 24 hours"). */
+  changeBasis?: string;
   /** When the price was true (ISO date or timestamp). */
   at: string;
   provenance: Omit<Provenance, "asOf">;

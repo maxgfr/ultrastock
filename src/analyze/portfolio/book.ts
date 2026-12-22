@@ -44,6 +44,8 @@ export interface Holding {
   price?: number;
   /** The last session's change, % (only when the book was loaded with `dayChange`). */
   changePct?: number;
+  /** What the change is against, when not the previous close. */
+  changeBasis?: string;
   /** Units of base per one unit of the trade currency. */
   fx?: number;
   valueBase?: number;
@@ -271,6 +273,7 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
     const change = opts.dayChange && q.changePct !== undefined && Number.isFinite(q.changePct);
     if (change) {
       h.changePct = q.changePct;
+      if (q.changeBasis) h.changeBasis = q.changeBasis;
       h.keys.change = `${h.symbol}.quote.changePct`;
     }
     f.input({
@@ -279,7 +282,16 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
       subject: h.symbol,
       points: [
         { key: h.keys.price, label: `${h.symbol} latest price`, value: q.price, unit: q.instrument.currency },
-        ...(change ? [{ key: h.keys.change!, label: `${h.symbol} change over the last session`, value: Number(q.changePct!.toFixed(4)), unit: "%" }] : []),
+        ...(change
+          ? [
+              {
+                key: h.keys.change!,
+                label: `${h.symbol} change ${q.changeBasis ?? "since the previous close"}`,
+                value: Number(q.changePct!.toFixed(4)),
+                unit: "%",
+              },
+            ]
+          : []),
         { key: `${h.symbol}.instrument.kind`, label: `${h.symbol} instrument kind (${h.instrument.market} listing)`, value: h.instrument.kind },
         ...(h.isin ? [{ key: `${h.symbol}.instrument.isin`, label: `${h.symbol} ISIN`, value: h.isin }] : []),
       ],

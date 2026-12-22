@@ -21,7 +21,7 @@ import { secFundamentals } from "../providers/fundamentals/sec.js";
 import { ecbYieldCurve } from "../providers/macro/ecb.js";
 import { treasuryCurve } from "../providers/macro/treasury.js";
 import { referenceRates } from "./portfolio/book.js";
-import { getHistory, getQuote, resolveSymbol } from "../providers/router.js";
+import { getHistory, getQuote, getSplits, resolveSymbol } from "../providers/router.js";
 import { benchmarkNote, chooseBenchmark, listingConvention } from "./benchmark.js";
 
 export interface ValuationOptions {
@@ -199,7 +199,33 @@ export async function valuationRun(raw: string, dir: string, opts: ValuationOpti
       );
   }
   store.save();
-  if (!periods[0]) throw new Error(`no financial statements found for ${sym}`);
+  if (!periods[0]) {
+    const why = notes.filter((n) => /unavailable|no official filing source/.test(n));
+    throw new Error(`${sym} is not valued: no financial statements could be read${why.length ? ` — ${why.join("; ")}` : ""}`);
+  }
+
+  const latest = periods[0];
+  // A split after the share count was reported: today's price is per new share, the count and the EPS are per old one.
+  const sharesAsOf = store.items.find((i) => i.id === latest.ids.sharesOutstanding)?.asOf?.slice(0, 10) ?? latest.period.end;
+  try {
+    const splits = await getSplits(inst, sharesAsOf, now);
+    if (splits.length) {
+      const list = splits.map((s) => `${s.numerator}:${s.denominator} on ${s.date}`).join(", ");
+      periods = [{ ...latest, period: { ...latest.period, sharesOutstanding: undefined, eps: undefined } }, ...periods.slice(1)];
+      notes.push(
+        `${sym} split its shares (${list}) after the share count of the statements (${sharesAsOf}): the price is per new share, so no multiple and no value per share is given until a filing states the new count`,
+      );
+    }
+  } catch (e) {
+    notes.push(
+      `splits since ${sharesAsOf} not checked (${(e as Error).message.split("\n")[0]}): a split after that date would put every multiple out by its ratio`,
+    );
+  }
+  const months = Math.round((now.getTime() - Date.parse(`${latest.period.end}T00:00:00Z`)) / (30.44 * 86_400_000));
+  if (months >= 6)
+    notes.push(
+      `the multiples set today's price against the fiscal year ended ${latest.period.end}, ${months} months ago — not the last twelve months: \`fundamentals ${sym}\` has the quarters since`,
+    );
 
   // Discount rate: risk-free (10-year government), beta against a benchmark, CAPM.
   const erp = opts.erp ?? 0.05;
@@ -310,6 +336,8 @@ export interface ValuationContext {
 }
 
 const COMPONENT_UNITS: Record<string, string> = { eq_offer: "shares" };
+/** The score components that hold an amount, not a ratio. */
+const AMOUNT_COMPONENTS: ReadonlySet<string> = new Set(["cfo", "accrual"]);
 
 /** The computation, on inputs already registered in `store`: scores, quality, multiples, CAPM, DCF. Pure but for writing evidence. */
 export function computeValuation(
@@ -328,7 +356,14 @@ export function computeValuation(
       notes.push(`${s.name}: ${s.verdict} (${s.computed} component(s) computable)`);
       return;
     }
-    store.addDerived(`${sym}.score.${key}`, `${sym} ${s.name} (FY${yr})`, s.value, "score", inputs, `${s.name}: ${s.verdict}`);
+    store.addDerived(
+      `${sym}.score.${key}`,
+      `${sym} ${s.name} (FY${yr}${s.computed < s.components.length ? `, ${s.computed} of ${s.components.length} criteria computable` : ""})`,
+      s.value,
+      "score",
+      inputs,
+      `${s.name}: ${s.verdict}`,
+    );
     store.addDerived(`${sym}.score.${key}.verdict`, `${sym} ${s.name} verdict`, s.verdict, undefined, inputs, s.components.map((c) => c.reason).join("; "));
     for (const c of s.components)
       if (c.value !== undefined)
@@ -336,7 +371,7 @@ export function computeValuation(
           `${sym}.score.${key}.${c.id}`,
           `${sym} ${s.name}: ${c.label}`,
           c.value,
-          COMPONENT_UNITS[c.id] ?? (c.id === "cfo" ? ccy : "ratio"),
+          COMPONENT_UNITS[c.id] ?? (AMOUNT_COMPONENTS.has(c.id) ? ccy : "ratio"),
           inputs,
           c.reason,
         );
@@ -371,8 +406,9 @@ export function computeValuation(
     fcfAfterSbc: ["FCF after share-based compensation", ccy],
     cashConversion: ["FCF / net income", "ratio"],
     roe: ["return on equity", "ratio"],
+    roa: ["return on assets", "ratio"],
     roic: ["return on invested capital", "ratio"],
-    netDebt: ["net debt", ccy],
+    netDebt: ["net debt (total debt − cash and equivalents; other financial investments not deducted)", ccy],
     netDebtToEbitda: ["net debt / EBITDA", "x"],
     interestCoverage: ["interest coverage (EBIT / interest)", "x"],
     currentRatio: ["current ratio", "x"],
@@ -383,6 +419,16 @@ export function computeValuation(
   for (const [k, v] of Object.entries(qm))
     if (typeof v === "number" && Number.isFinite(v))
       store.addDerived(`${sym}.quality.${k}`, `${sym} ${qLabels[k]?.[0] ?? k} (FY${yr})`, v, qLabels[k]?.[1], all(cur), k);
+  // Diluted EPS × the share count should be close to the net income. When it is not — a split since the annual report, an
+  // ADR's ratio, several share classes — the EPS is not per the share that is priced, and no P/E is better than that one.
+  const perShare = cur.period.netIncome !== undefined && shares ? cur.period.netIncome / shares : undefined;
+  const eps = cur.period.eps;
+  const mismatch = eps && perShare ? perShare / eps : 1;
+  if (mismatch < 0.6 || mismatch > 1.6)
+    notes.push(
+      `EPS of ${eps} and net income per share outstanding of ${perShare!.toFixed(2)} disagree (a split since the annual report, an ADR ratio or several share classes): no P/E, PEG or Graham number is given`,
+    );
+  const comparable = mismatch >= 0.6 && mismatch <= 1.6;
   const m = multiples(cur.period, price, { epsGrowthPct: (growthOf(periods, "eps") ?? Number.NaN) * 100 || undefined });
   if (m) {
     const mLabels: Record<string, [string, string]> = {
@@ -401,8 +447,15 @@ export function computeValuation(
       peg: ["PEG", "x"],
     };
     for (const [k, v] of Object.entries(m))
-      if (typeof v === "number" && Number.isFinite(v))
-        store.addDerived(`${sym}.mult.${k}`, `${sym} ${mLabels[k]?.[0] ?? k} at ${price} ${ccy}`, v, mLabels[k]?.[1], [priceId, ...all(cur)], k);
+      if (typeof v === "number" && Number.isFinite(v) && (comparable || !["pe", "peg", "grahamNumber"].includes(k)))
+        store.addDerived(
+          `${sym}.mult.${k}`,
+          `${sym} ${mLabels[k]?.[0] ?? k} at ${price} ${ccy}${k === "marketCap" ? "" : `, fiscal year ended ${cur.period.end}`}`,
+          v,
+          mLabels[k]?.[1],
+          [priceId, ...all(cur)],
+          k,
+        );
   }
 
   const betaUsed = clip(beta, 0.6, 2);

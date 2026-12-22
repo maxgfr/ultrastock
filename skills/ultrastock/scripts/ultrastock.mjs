@@ -15093,6 +15093,7 @@ async function binanceQuote(instrument, notes = []) {
     price,
     change: finite5(d.priceChange),
     changePct: finite5(d.priceChangePercent),
+    changeBasis: "over the last 24 hours",
     previousClose: finite5(d.prevClosePrice),
     at: new Date(d.closeTime).toISOString(),
     provenance: { source: SOURCE, url: res.url, fetchedAt: res.fetchedAt, delay: "realtime", official: true },
@@ -15681,6 +15682,7 @@ async function coinbaseQuote(instrument, notes = []) {
     instrument,
     price,
     ...changeAgainst(price, open2),
+    changeBasis: "over the last 24 hours",
     at: t.data.time,
     provenance: { source: SOURCE4, url: t.url, fetchedAt: t.fetchedAt, delay: "realtime", official: true },
     notes: [
@@ -15777,6 +15779,7 @@ async function krakenQuote(instrument, notes = []) {
     instrument,
     price,
     ...changeAgainst(price, open2),
+    changeBasis: "since 00:00 UTC",
     at: res.fetchedAt,
     provenance: { source: SOURCE5, url: res.url, fetchedAt: res.fetchedAt, delay: "realtime", official: true },
     notes: [...notes, "change against today's open at 00:00 UTC (crypto has no session close); time is the read time, Kraken's ticker carries none"]
@@ -17032,6 +17035,12 @@ async function getHistory(r3, req) {
   const res = await firstAnswer(primary ? [primary, yahoo] : [yahoo]);
   return stamp({ ...res.value, notes: [...r3.notes, ...res.value.notes] }, res.failures);
 }
+async function getSplits(instrument, since, now = clockNow()) {
+  const symbol = instrument.market === "us" ? instrument.symbol.replace(/\.([A-Z])$/, "-$1") : instrument.symbol;
+  const from = new Date(Date.parse(`${since}T00:00:00Z`) - 7 * 864e5);
+  const { chart: chart2 } = await yahooChart({ ...instrument, venueId: symbol }, from, now);
+  return chart2.splits.filter((s) => s.date > since);
+}
 async function getQuote(r3, now = clockNow()) {
   const { instrument } = r3;
   if (instrument.market === "crypto")
@@ -17108,7 +17117,8 @@ async function analyzeSymbol(raw, dir2, opts = {}) {
   const derived = (asOf) => ({ ...series.provenance, asOf });
   const add2 = (key2, label2, value2, unit, p, extra = {}) => store.add({ key: `${sym3}.${key2}`, label: `${sym3} ${label2}`, value: typeof value2 === "number" ? round(value2) : value2, unit, ...p, ...extra });
   add2("quote.price", "latest price", quote2.price, ccy, prov5(quote2.provenance, quote2.at));
-  if (quote2.changePct !== void 0) add2("quote.changePct", "change vs previous close", quote2.changePct, "%", prov5(quote2.provenance, quote2.at));
+  if (quote2.changePct !== void 0)
+    add2("quote.changePct", `change ${quote2.changeBasis ?? "vs previous close"}`, quote2.changePct, "%", prov5(quote2.provenance, quote2.at));
   add2("close", "last daily close", last2.close, ccy, hp);
   if (last2.volume !== void 0) add2("volume", "last session volume", last2.volume, crypto ? instrument.name?.split("/")[0] : "shares", hp);
   const year = bars.slice(-perYear);
@@ -42131,6 +42141,7 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
     const change = opts.dayChange && q.changePct !== void 0 && Number.isFinite(q.changePct);
     if (change) {
       h.changePct = q.changePct;
+      if (q.changeBasis) h.changeBasis = q.changeBasis;
       h.keys.change = `${h.symbol}.quote.changePct`;
     }
     f3.input({
@@ -42139,7 +42150,14 @@ async function loadMarkedBook(bookName, f3, now, opts = {}) {
       subject: h.symbol,
       points: [
         { key: h.keys.price, label: `${h.symbol} latest price`, value: q.price, unit: q.instrument.currency },
-        ...change ? [{ key: h.keys.change, label: `${h.symbol} change over the last session`, value: Number(q.changePct.toFixed(4)), unit: "%" }] : [],
+        ...change ? [
+          {
+            key: h.keys.change,
+            label: `${h.symbol} change ${q.changeBasis ?? "since the previous close"}`,
+            value: Number(q.changePct.toFixed(4)),
+            unit: "%"
+          }
+        ] : [],
         { key: `${h.symbol}.instrument.kind`, label: `${h.symbol} instrument kind (${h.instrument.market} listing)`, value: h.instrument.kind },
         ...h.isin ? [{ key: `${h.symbol}.instrument.isin`, label: `${h.symbol} ISIN`, value: h.isin }] : []
       ],
@@ -42343,7 +42361,31 @@ async function valuationRun(raw, dir2, opts = {}) {
       );
   }
   store.save();
-  if (!periods[0]) throw new Error(`no financial statements found for ${sym3}`);
+  if (!periods[0]) {
+    const why2 = notes.filter((n2) => /unavailable|no official filing source/.test(n2));
+    throw new Error(`${sym3} is not valued: no financial statements could be read${why2.length ? ` \u2014 ${why2.join("; ")}` : ""}`);
+  }
+  const latest2 = periods[0];
+  const sharesAsOf = store.items.find((i) => i.id === latest2.ids.sharesOutstanding)?.asOf?.slice(0, 10) ?? latest2.period.end;
+  try {
+    const splits = await getSplits(inst, sharesAsOf, now);
+    if (splits.length) {
+      const list = splits.map((s) => `${s.numerator}:${s.denominator} on ${s.date}`).join(", ");
+      periods = [{ ...latest2, period: { ...latest2.period, sharesOutstanding: void 0, eps: void 0 } }, ...periods.slice(1)];
+      notes.push(
+        `${sym3} split its shares (${list}) after the share count of the statements (${sharesAsOf}): the price is per new share, so no multiple and no value per share is given until a filing states the new count`
+      );
+    }
+  } catch (e) {
+    notes.push(
+      `splits since ${sharesAsOf} not checked (${e.message.split("\n")[0]}): a split after that date would put every multiple out by its ratio`
+    );
+  }
+  const months = Math.round((now.getTime() - Date.parse(`${latest2.period.end}T00:00:00Z`)) / (30.44 * 864e5));
+  if (months >= 6)
+    notes.push(
+      `the multiples set today's price against the fiscal year ended ${latest2.period.end}, ${months} months ago \u2014 not the last twelve months: \`fundamentals ${sym3}\` has the quarters since`
+    );
   const erp = opts.erp ?? 0.05;
   const g = opts.terminalGrowth ?? 0.02;
   let rf;
@@ -42429,6 +42471,7 @@ async function valuationRun(raw, dir2, opts = {}) {
   return { dir: dir2, symbol: sym3, currency: ccy, evidence: store.items.length, ...out, notes };
 }
 var COMPONENT_UNITS = { eq_offer: "shares" };
+var AMOUNT_COMPONENTS = /* @__PURE__ */ new Set(["cfo", "accrual"]);
 function computeValuation(store, ctx) {
   const { sym: sym3, ccy, price, priceId, periods, rf, rfId, beta, betaId, erp, g, notes } = ctx;
   const opts = { years: ctx.years };
@@ -42441,7 +42484,14 @@ function computeValuation(store, ctx) {
       notes.push(`${s.name}: ${s.verdict} (${s.computed} component(s) computable)`);
       return;
     }
-    store.addDerived(`${sym3}.score.${key2}`, `${sym3} ${s.name} (FY${yr})`, s.value, "score", inputs, `${s.name}: ${s.verdict}`);
+    store.addDerived(
+      `${sym3}.score.${key2}`,
+      `${sym3} ${s.name} (FY${yr}${s.computed < s.components.length ? `, ${s.computed} of ${s.components.length} criteria computable` : ""})`,
+      s.value,
+      "score",
+      inputs,
+      `${s.name}: ${s.verdict}`
+    );
     store.addDerived(`${sym3}.score.${key2}.verdict`, `${sym3} ${s.name} verdict`, s.verdict, void 0, inputs, s.components.map((c) => c.reason).join("; "));
     for (const c of s.components)
       if (c.value !== void 0)
@@ -42449,7 +42499,7 @@ function computeValuation(store, ctx) {
           `${sym3}.score.${key2}.${c.id}`,
           `${sym3} ${s.name}: ${c.label}`,
           c.value,
-          COMPONENT_UNITS[c.id] ?? (c.id === "cfo" ? ccy : "ratio"),
+          COMPONENT_UNITS[c.id] ?? (AMOUNT_COMPONENTS.has(c.id) ? ccy : "ratio"),
           inputs,
           c.reason
         );
@@ -42481,8 +42531,9 @@ function computeValuation(store, ctx) {
     fcfAfterSbc: ["FCF after share-based compensation", ccy],
     cashConversion: ["FCF / net income", "ratio"],
     roe: ["return on equity", "ratio"],
+    roa: ["return on assets", "ratio"],
     roic: ["return on invested capital", "ratio"],
-    netDebt: ["net debt", ccy],
+    netDebt: ["net debt (total debt \u2212 cash and equivalents; other financial investments not deducted)", ccy],
     netDebtToEbitda: ["net debt / EBITDA", "x"],
     interestCoverage: ["interest coverage (EBIT / interest)", "x"],
     currentRatio: ["current ratio", "x"],
@@ -42493,6 +42544,14 @@ function computeValuation(store, ctx) {
   for (const [k, v] of Object.entries(qm))
     if (typeof v === "number" && Number.isFinite(v))
       store.addDerived(`${sym3}.quality.${k}`, `${sym3} ${qLabels[k]?.[0] ?? k} (FY${yr})`, v, qLabels[k]?.[1], all(cur), k);
+  const perShare = cur.period.netIncome !== void 0 && shares ? cur.period.netIncome / shares : void 0;
+  const eps = cur.period.eps;
+  const mismatch = eps && perShare ? perShare / eps : 1;
+  if (mismatch < 0.6 || mismatch > 1.6)
+    notes.push(
+      `EPS of ${eps} and net income per share outstanding of ${perShare.toFixed(2)} disagree (a split since the annual report, an ADR ratio or several share classes): no P/E, PEG or Graham number is given`
+    );
+  const comparable2 = mismatch >= 0.6 && mismatch <= 1.6;
   const m = multiples(cur.period, price, { epsGrowthPct: (growthOf(periods, "eps") ?? Number.NaN) * 100 || void 0 });
   if (m) {
     const mLabels = {
@@ -42511,8 +42570,15 @@ function computeValuation(store, ctx) {
       peg: ["PEG", "x"]
     };
     for (const [k, v] of Object.entries(m))
-      if (typeof v === "number" && Number.isFinite(v))
-        store.addDerived(`${sym3}.mult.${k}`, `${sym3} ${mLabels[k]?.[0] ?? k} at ${price} ${ccy}`, v, mLabels[k]?.[1], [priceId, ...all(cur)], k);
+      if (typeof v === "number" && Number.isFinite(v) && (comparable2 || !["pe", "peg", "grahamNumber"].includes(k)))
+        store.addDerived(
+          `${sym3}.mult.${k}`,
+          `${sym3} ${mLabels[k]?.[0] ?? k} at ${price} ${ccy}${k === "marketCap" ? "" : `, fiscal year ended ${cur.period.end}`}`,
+          v,
+          mLabels[k]?.[1],
+          [priceId, ...all(cur)],
+          k
+        );
   }
   const betaUsed = clip(beta, 0.6, 2);
   const coe = capm(rf, betaUsed, erp);
@@ -42789,6 +42855,7 @@ var reportCites = (registered) => {
   for (const r3 of registered) r3.dataset.points.forEach((p, i) => r3.ids[i] && ids.set(p.key, r3.ids[i]));
   return (key2) => ids.has(key2) ? ` [${ids.get(key2)}]` : "";
 };
+var valuationLine = (v) => `Piotroski ${v.piotroski ?? "n/a"}, margin of safety ${v.marginOfSafety !== void 0 ? `${(v.marginOfSafety * 100).toFixed(1)} %` : "n/a"}`;
 async function analyzeFull(raw, dir2, opts = {}) {
   const depth = opts.depth ?? "standard";
   const now = opts.now ?? clockNow();
@@ -42832,7 +42899,7 @@ async function analyzeFull(raw, dir2, opts = {}) {
   });
   await run3("valuation", company && depth !== "quick", depth === "quick" ? "quick depth" : `not a company (${inst.kind})`, async () => {
     const v = await valuationRun(raw, dir2, { now });
-    return `Piotroski ${v.piotroski ?? "n/a"}, margin of safety ${v.marginOfSafety !== void 0 ? `${v.marginOfSafety.toFixed(1)} %` : "n/a"} \u2014 VALUATION.md`;
+    return `${valuationLine(v)} \u2014 VALUATION.md`;
   });
   await run3("etf", etf && depth !== "quick", depth === "quick" ? "quick depth" : `not an ETF (${inst.kind})`, async () => {
     const e = await etfRun(raw, dir2, { now, instrument: inst });
@@ -63582,7 +63649,7 @@ function morningFlags(x) {
         level: held(m.symbol) ? "medium" : "info",
         kind: "move",
         symbol: m.symbol,
-        text: `${m.symbol} moved ${pct12(m.changePct)} over the last session`,
+        text: `${m.symbol} moved ${pct12(m.changePct)} ${m.basis ?? "since the previous close"}`,
         keys: [m.key],
         next: `ultrastock news "${m.symbol}" --symbol ${m.symbol}`
       });
@@ -63730,18 +63797,19 @@ async function morningRun(dir2, opts = {}) {
     }
     f3.note(...row.notes);
     const h = heldBy.get(row.symbol);
-    if (h?.changePct !== void 0 && h.keys.change) moves.push({ symbol: row.symbol, changePct: h.changePct, key: h.keys.change });
+    if (h?.changePct !== void 0 && h.keys.change)
+      moves.push({ symbol: row.symbol, changePct: h.changePct, key: h.keys.change, ...h.changeBasis ? { basis: h.changeBasis } : {} });
     const q = row.quote;
     if (q) {
       const points = [{ key: `${row.symbol}.quote.price`, label: `${row.symbol} latest price`, value: q.price, unit: q.instrument.currency }];
       if (q.changePct !== void 0 && Number.isFinite(q.changePct)) {
         points.push({
           key: `${row.symbol}.quote.changePct`,
-          label: `${row.symbol} change over the last session`,
+          label: `${row.symbol} change ${q.changeBasis ?? "since the previous close"}`,
           value: Number(q.changePct.toFixed(4)),
           unit: "%"
         });
-        moves.push({ symbol: row.symbol, changePct: q.changePct, key: `${row.symbol}.quote.changePct` });
+        moves.push({ symbol: row.symbol, changePct: q.changePct, key: `${row.symbol}.quote.changePct`, ...q.changeBasis ? { basis: q.changeBasis } : {} });
       }
       f3.input({
         kind: "quote",

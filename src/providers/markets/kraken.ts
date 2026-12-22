@@ -123,6 +123,7 @@ export async function krakenQuote(instrument: Instrument, notes: string[] = []):
     instrument,
     price,
     ...changeAgainst(price, open),
+    changeBasis: "since 00:00 UTC",
     at: res.fetchedAt,
     provenance: { source: SOURCE, url: res.url, fetchedAt: res.fetchedAt, delay: "realtime", official: true },
     notes: [...notes, "change against today's open at 00:00 UTC (crypto has no session close); time is the read time, Kraken's ticker carries none"],

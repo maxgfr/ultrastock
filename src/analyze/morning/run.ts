@@ -123,7 +123,7 @@ export interface MorningFacts {
   end: string;
   origins: Record<string, Origin[]>;
   dates: DatedItem[];
-  moves: Array<{ symbol: string; changePct: number; key: string }>;
+  moves: Array<{ symbol: string; changePct: number; key: string; basis?: string }>;
   stops: Array<{ symbol: string; ticket: string; stop: number; distancePct: number; keys: string[] }>;
   alerts: Array<{ symbol: string; rule: string; expr: string; message?: string; bar: string; key: string }>;
   theses: Array<{ id: string; symbol: string; state: string; reviewBy?: string; key: string }>;
@@ -252,7 +252,7 @@ export function morningFlags(x: MorningFacts): MorningFlag[] {
         level: held(m.symbol) ? "medium" : "info",
         kind: "move",
         symbol: m.symbol,
-        text: `${m.symbol} moved ${pct(m.changePct)} over the last session`,
+        text: `${m.symbol} moved ${pct(m.changePct)} ${m.basis ?? "since the previous close"}`,
         keys: [m.key],
         next: `ultrastock news "${m.symbol}" --symbol ${m.symbol}`,
       });
@@ -438,18 +438,19 @@ export async function morningRun(dir: string, opts: MorningOptions = {}): Promis
     }
     f.note(...row.notes);
     const h = heldBy.get(row.symbol);
-    if (h?.changePct !== undefined && h.keys.change) moves.push({ symbol: row.symbol, changePct: h.changePct, key: h.keys.change });
+    if (h?.changePct !== undefined && h.keys.change)
+      moves.push({ symbol: row.symbol, changePct: h.changePct, key: h.keys.change, ...(h.changeBasis ? { basis: h.changeBasis } : {}) });
     const q = row.quote;
     if (q) {
       const points: Point[] = [{ key: `${row.symbol}.quote.price`, label: `${row.symbol} latest price`, value: q.price, unit: q.instrument.currency }];
       if (q.changePct !== undefined && Number.isFinite(q.changePct)) {
         points.push({
           key: `${row.symbol}.quote.changePct`,
-          label: `${row.symbol} change over the last session`,
+          label: `${row.symbol} change ${q.changeBasis ?? "since the previous close"}`,
           value: Number(q.changePct.toFixed(4)),
           unit: "%",
         });
-        moves.push({ symbol: row.symbol, changePct: q.changePct, key: `${row.symbol}.quote.changePct` });
+        moves.push({ symbol: row.symbol, changePct: q.changePct, key: `${row.symbol}.quote.changePct`, ...(q.changeBasis ? { basis: q.changeBasis } : {}) });
       }
       f.input({
         kind: "quote",

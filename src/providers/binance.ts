@@ -153,6 +153,7 @@ export async function binanceQuote(instrument: Instrument, notes: string[] = [])
     price,
     change: finite(d.priceChange),
     changePct: finite(d.priceChangePercent),
+    changeBasis: "over the last 24 hours",
     previousClose: finite(d.prevClosePrice),
     at: new Date(d.closeTime).toISOString(),
     provenance: { source: SOURCE, url: res.url, fetchedAt: res.fetchedAt, delay: "realtime", official: true },
