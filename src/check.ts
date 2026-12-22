@@ -71,6 +71,10 @@ export interface Figure {
    * only held to an item stored in that same unit — never dropped, never matched as a bare number.
    */
   unit?: string;
+  /** The currency written on the figure ("$", "€", "USD"), when it is one: an amount in another currency is another amount. */
+  currency?: string;
+  /** Written in points ("8 120 pts"): an index level as well as a difference of percentages. */
+  points?: boolean;
 }
 
 const SCALES: Array<[RegExp, number]> = [
@@ -264,6 +268,23 @@ function stripNonFigures(text: string): string {
 
 /** Currency codes read on either side of a figure: "USD777", "999 MEUR", "1’999 CHF". */
 const CURRENCY_CODES = "EUR|USD|USDT|USDC|GBP|CHF|NOK|SEK|DKK|JPY|CAD|AUD|HKD|CNY|BTC|ETH";
+/** The currencies "$" is written for, and the dollar stablecoins a crypto price is quoted in. */
+const DOLLARS: ReadonlySet<string> = new Set(["USD", "USDT", "USDC", "FDUSD", "DAI"]);
+const DOLLAR_SIGN: ReadonlySet<string> = new Set([...DOLLARS, "CAD", "AUD", "HKD", "SGD", "NZD", "TWD", "MXN", "ARS", "CLP", "COP"]);
+/** The currencies an item's unit can name ("USD", "USD bn", "EUR/shares"). */
+const ITEM_CURRENCY = new RegExp(
+  `^(?:${CURRENCY_CODES}|FDUSD|DAI|EURC|PLN|CZK|HUF|SGD|NZD|BRL|MXN|ZAR|ILS|TRY|INR|KRW|TWD|THB|MYR|IDR|SAR|QAR|ARS|CLP|COP|GBp|GBX)(?![A-Za-z])`,
+);
+const itemCurrency = (unit: string | undefined): string | undefined => ITEM_CURRENCY.exec(unit ?? "")?.[0];
+
+/** Can a figure written in `written` ("$", "€", "EUR") be an amount stored in `stored`? A dollar and its stablecoins are written alike. */
+function sameCurrency(written: string, stored: string): boolean {
+  if (written === "$") return DOLLAR_SIGN.has(stored);
+  if (written === "€" || written === "EUR") return stored === "EUR" || stored === "EURC";
+  if (written === "£") return stored === "GBP";
+  return written === stored || (DOLLARS.has(written) && DOLLARS.has(stored));
+}
+
 /**
  * Scale words and percentage words. A scale may be glued to its currency code ("999 MEUR", "15kUSD"). The unit words
  * (bp, pp, x) need no boundary: "75bp", "3.5pp", "31.4x".
@@ -282,9 +303,12 @@ const FIGURE_RE = new RegExp(
   ].join(""),
   "gu",
 );
-/** A span or an ordinal after a number makes it a setting ("5-day", "52 weeks", "3e"); "d'ici" and "j'ai" are words. */
+/**
+ * A span or an ordinal after a number makes it a setting ("5-day", "52 weeks", "3e"); "d'ici" and "j'ai" are words, and
+ * so is what follows a level: an ordinal is glued to its number ("450 re-tested" is a price), "y compris" is no year.
+ */
 const PARAMETER_AFTER =
-  /^[-\s]?(?:days?|d|jours?|j|weeks?|wks?|w|semaines?|months?|mo|mois|years?|yrs?|y|ans?|années?|bars?|séances?|sessions?|hours?|h|heures?|min|minutes?|périodes?|periods?|am|pm|ème|e|er|re|st|nd|rd|th)\b(?!['’])/iu;
+  /^(?:[-\s]?(?:days?|d|jours?|j|weeks?|wks?|w|semaines?|months?|mo|mois|years?|yrs?|y(?!\s+compris)|ans?|années?|bars?|séances?|sessions?|hours?|h|heures?|min|minutes?|périodes?|periods?|am|pm)|(?:ème|e|er|re|st|nd|rd|th))\b(?!['’])/iu;
 const PERCENT_WORD = /^(?:%|pts?|pp|pc|pct|[Pp]ercent|[Pp]er\s?cent|pour\s?cent)$/;
 
 /** Every figure a piece of text states. */
@@ -299,15 +323,36 @@ export function extractFigures(text: string): Figure[] {
     // Letters glued to the number are a unit the reader does not know ("777p", "75bps" aside) — unless a digit follows
     // them, which makes the whole an identifier ("10b5", "15h30", "2s10s").
     const glued = suffix || curPost ? undefined : /^\p{L}+/u.exec(after)?.[0];
-    if (glued && /^\p{N}/u.test(after.slice(glued.length))) continue;
-    const { value, decimals } = parseDigits(digits!);
+    const parsed = parseDigits(digits!);
+    // "1.5e3" is a number in scientific notation; "15e3" with no decimal is as likely an identifier.
+    const power = glued && /^e$/i.test(glued) && parsed.decimals > 0 ? /^e(\d{1,2})(?![\p{L}\p{N}])/iu.exec(after)?.[1] : undefined;
+    if (glued && !power && /^\p{N}/u.test(after.slice(glued.length))) continue;
+    if (power) {
+      const by = 10 ** Number(power);
+      const v = (/[-−–]/.test(sign ?? "") ? -1 : 1) * parsed.value * by;
+      out.push({ raw: `${raw.trim()}e${power}`, value: v, percent: false, decimals: parsed.decimals, scale: by });
+      continue;
+    }
+    const { value, decimals } = parsed;
     const percent = PERCENT_WORD.test(suffix);
     const scale = SCALES.find(([re]) => re.test(suffix))?.[1] ?? (/^bps?$/.test(suffix) ? 0.01 : 1);
     const plain = !suffix && !curPre && !curPost && decimals === 0;
     if (plain && Math.abs(value) < 10) continue; // "3 positions", "5G": too weak to check anything with
-    if (plain && !sign && value >= 1900 && value <= 2100) continue; // a year ("2025A" too)
+    if (plain && !sign && /^\d{4}$/.test(digits!) && value >= 1900 && value <= 2100) continue; // a year ("2025A" too), never "2,050"
     const signed = /[-−–]/.test(sign ?? "") ? -value : value;
-    out.push({ raw: `${raw.trim()}${glued ?? ""}`, value: signed * scale, percent, decimals, scale, ...(glued ? { unit: glued } : {}) });
+    // In a pair ("USD/EUR 1.07", "USD per EUR 1.07") the code before the rate names the pair, not the rate's currency.
+    const paired = /(?:\/|\b(?:per|par|pour)\s)$/i.test(src.slice(0, m.index ?? 0));
+    const currency = (curPost ?? (paired ? undefined : curPre))?.trim();
+    out.push({
+      raw: `${raw.trim()}${glued ?? ""}`,
+      value: signed * scale,
+      percent,
+      decimals,
+      scale,
+      ...(glued ? { unit: glued } : {}),
+      ...(currency ? { currency } : {}),
+      ...(/^pts?$/.test(suffix) ? { points: true } : {}),
+    });
   }
   return out;
 }
@@ -345,11 +390,17 @@ const unitAgrees = (written: string, stored: string | undefined) =>
  * for −12.3). With `signed`, a minus sign written on the number itself is a
  * claim about the direction too, and "−12.3 %" is refused against +12.3. A
  * dash set apart by a space is punctuation, and a document says its direction
- * in words, so neither is held to it.
+ * in words, so neither is held to it. A plus sign written on the number is
+ * held to the same rule.
+ *
+ * So is the unit written on it: an amount in euros is not the same amount in
+ * dollars, and a price is not a percentage.
  */
 export function figureMatches(f: Figure, items: readonly EvidenceItem[], opts: { signed?: boolean } = {}): boolean {
   const tol = 0.5 * 10 ** -f.decimals * f.scale;
   const writtenNegative = !!opts.signed && /^[-−](?:[$€£]\s?)?\d/.test(f.raw);
+  const writtenPositive = !!opts.signed && /^\+(?:[$€£]\s?)?\d/.test(f.raw);
+  const asPercentage = (f.percent && !f.points) || f.scale === 0.01;
   for (const it of items) {
     if (typeof it.value !== "number") continue;
     // A unit the reader does not know is held only to an item in that unit, at the value written.
@@ -357,7 +408,15 @@ export function figureMatches(f: Figure, items: readonly EvidenceItem[], opts: {
     // Basis points are held by a source's basis points or percentage, never by a bare number of a document: "50 bps"
     // is not the 0.50 of a table's R².
     if (f.scale === 0.01 && it.unit === AS_WRITTEN) continue;
-    const candidates = [it.value];
+    const money = itemCurrency(it.unit);
+    if (f.currency !== undefined && (it.unit === "%" || (money !== undefined && !sameCurrency(f.currency, money)))) continue;
+    if (money !== undefined && asPercentage) continue;
+    const basisPoints = /^bps?$/.test(it.unit ?? "");
+    // A percentage is held to a ratio through the × 100 alone: 0.718 is 71.8 %, not 0.718 %.
+    const candidates = basisPoints && asPercentage ? [it.value / 100] : f.percent && !f.points && (it.unit === "ratio" || it.unit === "x") ? [] : [it.value];
+    // An amount stored in millions or billions ("USD bn") is written with its scale, or bare under a header that has it.
+    const unitScale = money !== undefined ? SCALES.find(([re]) => re.test(it.unit!.slice(money.length).trim()))?.[1] : undefined;
+    if (unitScale !== undefined && f.scale > 1) candidates.push(it.value * unitScale);
     // A fraction stored as a ratio can be written as a percentage, and back.
     if (f.unit === undefined && f.percent && FRACTION_UNITS.has(it.unit)) candidates.push(it.value * 100);
     if (f.unit === undefined && !f.percent && it.unit === "%") candidates.push(it.value / 100);
@@ -368,6 +427,7 @@ export function figureMatches(f: Figure, items: readonly EvidenceItem[], opts: {
       if (!near) continue;
       // A positive value that rounds to the zero written ("-0.0 %") contradicts nothing.
       if (writtenNegative && v > tol) continue;
+      if (writtenPositive && v < -tol) continue;
       return true;
     }
   }
@@ -381,7 +441,7 @@ export function figureMatches(f: Figure, items: readonly EvidenceItem[], opts: {
 export function documentFigures(doc: EvidenceItem, text: string): EvidenceItem[] {
   return extractFigures(text).map((f) => ({
     ...doc,
-    value: f.value,
+    value: f.scale === 0.01 ? f.value * 100 : f.value,
     unit: f.unit ?? (f.percent ? "%" : f.scale === 0.01 ? "bp" : AS_WRITTEN),
     doc: undefined,
   }));

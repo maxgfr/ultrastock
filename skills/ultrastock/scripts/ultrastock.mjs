@@ -25478,6 +25478,18 @@ function stripNonFigures(text2) {
   ).replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, " ").replace(new RegExp(`\\b\\d{1,2}[mhdwM]\\s?(?=(?:${INDICATOR_NAMES})(?![A-Za-z]))`, "gi"), " ").replace(/\b[A-Za-z]{2,}\(\s*\d+(?:[.,]\d+)?(?:\s*,\s*\d+(?:[.,]\d+)?)*\s*\)/g, " ").replace(new RegExp(`\\b(?:${AVERAGE_NAMES})\\s?(?:${AVERAGE_PERIODS})\\b${NOT_A_VALUE}`, "giu"), " ").replace(new RegExp(`(?:${INDEX_NAMES})${NOT_A_VALUE}`, "gu"), " ").replace(/(?<![\p{L}\p{N}])(?:10-[KQ]|20-F|40-F|8-K|6-K)(?:\/A|405|T)?(?![\p{L}\p{N}])/giu, " ").replace(/\b(?:weeks?|wk|semaines?|sem\.)\s?\d{1,2}\b(?![.,]\d|\s?[%$€£])/gi, " ").replace(/(?<![\p{N}.,/])\d{1,3}(?:\/\d{1,3})+(?![\p{N}/]|[.,]\d)/gu, (m) => m.split("/").reduce((a, b) => a + Number(b), 0) === 100 ? " " : m);
 }
 var CURRENCY_CODES = "EUR|USD|USDT|USDC|GBP|CHF|NOK|SEK|DKK|JPY|CAD|AUD|HKD|CNY|BTC|ETH";
+var DOLLARS = /* @__PURE__ */ new Set(["USD", "USDT", "USDC", "FDUSD", "DAI"]);
+var DOLLAR_SIGN = /* @__PURE__ */ new Set([...DOLLARS, "CAD", "AUD", "HKD", "SGD", "NZD", "TWD", "MXN", "ARS", "CLP", "COP"]);
+var ITEM_CURRENCY = new RegExp(
+  `^(?:${CURRENCY_CODES}|FDUSD|DAI|EURC|PLN|CZK|HUF|SGD|NZD|BRL|MXN|ZAR|ILS|TRY|INR|KRW|TWD|THB|MYR|IDR|SAR|QAR|ARS|CLP|COP|GBp|GBX)(?![A-Za-z])`
+);
+var itemCurrency = (unit) => ITEM_CURRENCY.exec(unit ?? "")?.[0];
+function sameCurrency(written, stored) {
+  if (written === "$") return DOLLAR_SIGN.has(stored);
+  if (written === "\u20AC" || written === "EUR") return stored === "EUR" || stored === "EURC";
+  if (written === "\xA3") return stored === "GBP";
+  return written === stored || DOLLARS.has(written) && DOLLARS.has(stored);
+}
 var SCALE_WORDS = "k|K|M|m|mn|Mn|MM|mio|Mio|mln|Mln|Md|Mds|md|mds|Mrd|bn|Bn|B|bln|Bln|T|tn|trn|[Mm]illions?|milliards?|[Bb]illions?|[Tt]rillions?|[Tt]housands?|mille|pc|pct|[Pp]ercent|[Pp]er\\s?cent|pour\\s?cent";
 var FIGURE_RE = new RegExp(
   [
@@ -25489,7 +25501,7 @@ var FIGURE_RE = new RegExp(
   ].join(""),
   "gu"
 );
-var PARAMETER_AFTER = /^[-\s]?(?:days?|d|jours?|j|weeks?|wks?|w|semaines?|months?|mo|mois|years?|yrs?|y|ans?|années?|bars?|séances?|sessions?|hours?|h|heures?|min|minutes?|périodes?|periods?|am|pm|ème|e|er|re|st|nd|rd|th)\b(?!['’])/iu;
+var PARAMETER_AFTER = /^(?:[-\s]?(?:days?|d|jours?|j|weeks?|wks?|w|semaines?|months?|mo|mois|years?|yrs?|y(?!\s+compris)|ans?|années?|bars?|séances?|sessions?|hours?|h|heures?|min|minutes?|périodes?|periods?|am|pm)|(?:ème|e|er|re|st|nd|rd|th))\b(?!['’])/iu;
 var PERCENT_WORD = /^(?:%|pts?|pp|pc|pct|[Pp]ercent|[Pp]er\s?cent|pour\s?cent)$/;
 function extractFigures(text2) {
   const src2 = stripNonFigures(text2);
@@ -25500,15 +25512,34 @@ function extractFigures(text2) {
     const after = src2.slice((m.index ?? 0) + raw.length);
     if (!suffix && !curPre && !curPost && PARAMETER_AFTER.test(after)) continue;
     const glued = suffix || curPost ? void 0 : new RegExp("^\\p{L}+", "u").exec(after)?.[0];
-    if (glued && new RegExp("^\\p{N}", "u").test(after.slice(glued.length))) continue;
-    const { value: value2, decimals } = parseDigits(digits);
+    const parsed = parseDigits(digits);
+    const power = glued && /^e$/i.test(glued) && parsed.decimals > 0 ? /^e(\d{1,2})(?![\p{L}\p{N}])/iu.exec(after)?.[1] : void 0;
+    if (glued && !power && new RegExp("^\\p{N}", "u").test(after.slice(glued.length))) continue;
+    if (power) {
+      const by = 10 ** Number(power);
+      const v = (/[-−–]/.test(sign2 ?? "") ? -1 : 1) * parsed.value * by;
+      out.push({ raw: `${raw.trim()}e${power}`, value: v, percent: false, decimals: parsed.decimals, scale: by });
+      continue;
+    }
+    const { value: value2, decimals } = parsed;
     const percent = PERCENT_WORD.test(suffix);
     const scale = SCALES.find(([re]) => re.test(suffix))?.[1] ?? (/^bps?$/.test(suffix) ? 0.01 : 1);
     const plain3 = !suffix && !curPre && !curPost && decimals === 0;
     if (plain3 && Math.abs(value2) < 10) continue;
-    if (plain3 && !sign2 && value2 >= 1900 && value2 <= 2100) continue;
+    if (plain3 && !sign2 && /^\d{4}$/.test(digits) && value2 >= 1900 && value2 <= 2100) continue;
     const signed3 = /[-−–]/.test(sign2 ?? "") ? -value2 : value2;
-    out.push({ raw: `${raw.trim()}${glued ?? ""}`, value: signed3 * scale, percent, decimals, scale, ...glued ? { unit: glued } : {} });
+    const paired = /(?:\/|\b(?:per|par|pour)\s)$/i.test(src2.slice(0, m.index ?? 0));
+    const currency = (curPost ?? (paired ? void 0 : curPre))?.trim();
+    out.push({
+      raw: `${raw.trim()}${glued ?? ""}`,
+      value: signed3 * scale,
+      percent,
+      decimals,
+      scale,
+      ...glued ? { unit: glued } : {},
+      ...currency ? { currency } : {},
+      .../^pts?$/.test(suffix) ? { points: true } : {}
+    });
   }
   return out;
 }
@@ -25526,11 +25557,19 @@ var unitAgrees = (written, stored) => stored !== void 0 && (stored === written |
 function figureMatches(f3, items, opts = {}) {
   const tol = 0.5 * 10 ** -f3.decimals * f3.scale;
   const writtenNegative = !!opts.signed && /^[-−](?:[$€£]\s?)?\d/.test(f3.raw);
+  const writtenPositive = !!opts.signed && /^\+(?:[$€£]\s?)?\d/.test(f3.raw);
+  const asPercentage = f3.percent && !f3.points || f3.scale === 0.01;
   for (const it of items) {
     if (typeof it.value !== "number") continue;
     if (f3.unit !== void 0 && !unitAgrees(f3.unit, it.unit)) continue;
     if (f3.scale === 0.01 && it.unit === AS_WRITTEN) continue;
-    const candidates2 = [it.value];
+    const money5 = itemCurrency(it.unit);
+    if (f3.currency !== void 0 && (it.unit === "%" || money5 !== void 0 && !sameCurrency(f3.currency, money5))) continue;
+    if (money5 !== void 0 && asPercentage) continue;
+    const basisPoints = /^bps?$/.test(it.unit ?? "");
+    const candidates2 = basisPoints && asPercentage ? [it.value / 100] : f3.percent && !f3.points && (it.unit === "ratio" || it.unit === "x") ? [] : [it.value];
+    const unitScale = money5 !== void 0 ? SCALES.find(([re]) => re.test(it.unit.slice(money5.length).trim()))?.[1] : void 0;
+    if (unitScale !== void 0 && f3.scale > 1) candidates2.push(it.value * unitScale);
     if (f3.unit === void 0 && f3.percent && FRACTION_UNITS.has(it.unit)) candidates2.push(it.value * 100);
     if (f3.unit === void 0 && !f3.percent && it.unit === "%") candidates2.push(it.value / 100);
     for (const v of candidates2) {
@@ -25538,6 +25577,7 @@ function figureMatches(f3, items, opts = {}) {
       const near = a <= tol + 1e-9 * Math.max(1, Math.abs(v));
       if (!near) continue;
       if (writtenNegative && v > tol) continue;
+      if (writtenPositive && v < -tol) continue;
       return true;
     }
   }
@@ -25546,7 +25586,7 @@ function figureMatches(f3, items, opts = {}) {
 function documentFigures(doc, text2) {
   return extractFigures(text2).map((f3) => ({
     ...doc,
-    value: f3.value,
+    value: f3.scale === 0.01 ? f3.value * 100 : f3.value,
     unit: f3.unit ?? (f3.percent ? "%" : f3.scale === 0.01 ? "bp" : AS_WRITTEN),
     doc: void 0
   }));
@@ -62476,8 +62516,8 @@ function bookHint(book2) {
 function positionRows(m, f3) {
   return m.holdings.map((h) => {
     const quote2 = f3.inputs.find((d) => d.kind === "quote" && d.subject === h.symbol);
-    const sameCurrency = m.book.positions.every((p) => p.symbol !== h.symbol || p.currency === h.currency);
-    const pnl = h.price !== void 0 && h.fx !== void 0 && sameCurrency && h.averageCost > 0;
+    const sameCurrency2 = m.book.positions.every((p) => p.symbol !== h.symbol || p.currency === h.currency);
+    const pnl = h.price !== void 0 && h.fx !== void 0 && sameCurrency2 && h.averageCost > 0;
     return {
       symbol: h.symbol,
       assetClass: h.assetClass,

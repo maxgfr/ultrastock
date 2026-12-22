@@ -92,6 +92,12 @@ are read as written). No closer than the precision written: `450.45` is not
 figures it writes (`sales rise 12%` holds `12 %`). French and
 English separators both read: `1 234,5`, `1,234.5`, `0,25`.
 
+The unit written must be the unit stored: an amount in one currency is refused
+against an item in another (`$383` for 383 EUR), a percentage or basis points
+against an amount, and a `+` glued to a figure whose item is negative. A
+thousands separator makes a quantity, not a year: `2,050` and `1 950` are
+checked, `2050` alone is a year.
+
 ## Derived figures
 
 A figure the evidence does not hold — a distance to a level, a ratio, a
