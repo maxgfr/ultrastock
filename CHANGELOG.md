@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+# [1.19.0](https://github.com/maxgfr/ultrastock/compare/v1.18.6...v1.19.0) (2026-12-22)
+
+### Bug Fixes
+
+* **check:** refuse a side the evidence contradicts ([98a3ecb](https://github.com/maxgfr/ultrastock/commit/98a3ecb2c498ca4b60198397c19f4a5d78572436))
+* **options,sentiment:** read what is still served when Cboe refuses its quotes ([3a0bb56](https://github.com/maxgfr/ultrastock/commit/3a0bb56caaaec057f75d4006a25391fda391bc95))
+
+### Features
+
+* **portfolio:** find and correct trades booked in pence as pounds ([e75dd5e](https://github.com/maxgfr/ultrastock/commit/e75dd5e347fd8242c66b59018651754e2b209abd))
+
 ## [1.18.6](https://github.com/maxgfr/ultrastock/compare/v1.18.5...v1.18.6) (2026-12-22)
 
 ### Bug Fixes

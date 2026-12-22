@@ -14165,7 +14165,7 @@ function readBody(req) {
 }
 
 // src/version.ts
-var VERSION = "1.18.6";
+var VERSION = "1.19.0";
 
 // src/engine.ts
 configure({
