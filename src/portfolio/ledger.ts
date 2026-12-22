@@ -3,7 +3,8 @@
 // "paper" for simulated trades). Positions, cash and cost bases are always
 // RECOMPUTED from the transactions — never stored, never edited — so a wrong
 // position is fixed by adding a corrective transaction, and the history of
-// how it got there survives.
+// how it got there survives. One exception, on demand and with a backup: rows
+// booked in pence as pounds (`portfolio fix-pence`, src/portfolio/pence.ts).
 //
 // Cost basis is kept two ways at once, because two tax regimes need them:
 // lots (FIFO, for US-style lot accounting and holding periods) and the

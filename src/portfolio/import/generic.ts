@@ -286,6 +286,7 @@ export function parseGeneric(text: string, opts: ImportOptions & { map: ColumnMa
     let fee = n("fee");
     let amount = n("amount");
     const { currency, sub } = readCurrency(cell("currency") ?? defaultCurrency);
+    const printed = { price, amount, fee, currency: (cell("currency") ?? defaultCurrency).toUpperCase() };
     if (sub) {
       // The currency column is the price's; the net amount and the fee beside it may already be in the main unit.
       const asPrinted = amount === undefined || price === undefined || !quantity || Math.abs(amount) > (Math.abs(quantity) * price) / 10;
@@ -294,20 +295,27 @@ export function parseGeneric(text: string, opts: ImportOptions & { map: ColumnMa
       if (asPrinted && fee !== undefined) fee = toMainUnit(fee, sub);
       inSubUnits.set(sub.name, (inSubUnits.get(sub.name) ?? 0) + 1);
     }
-    if ((type === "buy" || type === "sell") && price === undefined && amount !== undefined && quantity) {
-      const f = Math.abs(fee ?? 0);
-      price = round((type === "buy" ? Math.abs(amount) - f : Math.abs(amount) + f) / Math.abs(quantity));
-      pricedFromAmount++;
-    }
     const cashType = type === "deposit" || type === "withdrawal" || type === "dividend" || type === "interest" || type === "fee" || type === "tax";
-    if (cashType && amount === undefined && quantity !== undefined && price !== undefined) amount = round(quantity * price);
-    if (cashType && amount !== undefined)
-      amount =
-        type === "deposit" || type === "dividend" || type === "interest"
-          ? Math.abs(amount)
-          : type === "fee" || type === "tax"
-            ? charge(amount, type)
-            : -Math.abs(amount);
+    /** The amounts as the ledger stores them, whatever unit they are read in. */
+    const stored = (m: { price?: number; amount?: number; fee?: number }) => {
+      let { price, amount } = m;
+      if ((type === "buy" || type === "sell") && price === undefined && amount !== undefined && quantity) {
+        const f = Math.abs(m.fee ?? 0);
+        price = round((type === "buy" ? Math.abs(amount) - f : Math.abs(amount) + f) / Math.abs(quantity));
+      }
+      if (cashType && amount === undefined && quantity !== undefined && price !== undefined) amount = round(quantity * price);
+      if (cashType && amount !== undefined)
+        amount =
+          type === "deposit" || type === "dividend" || type === "interest"
+            ? Math.abs(amount)
+            : type === "fee" || type === "tax"
+              ? charge(amount, type)
+              : -Math.abs(amount);
+      return { price: cashType ? undefined : price, amount: cashType ? amount : undefined, fee: !cashType && m.fee ? Math.abs(m.fee) : undefined };
+    };
+    if ((type === "buy" || type === "sell") && price === undefined && amount !== undefined && quantity) pricedFromAmount++;
+    // Before 1.18.6 a row in pence was stored as printed: a ledger imported then holds it so.
+    const asPence = sub ? { ...stored(printed), currency: printed.currency } : undefined;
     accept(
       res,
       r.line,
@@ -318,14 +326,12 @@ export function parseGeneric(text: string, opts: ImportOptions & { map: ColumnMa
         symbol,
         isin: isin && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) ? isin : undefined,
         quantity: quantity !== undefined && !cashType ? Math.abs(quantity) : undefined,
-        price: cashType ? undefined : price,
-        amount: cashType ? amount : undefined,
-        fee: !cashType && fee ? Math.abs(fee) : undefined,
+        ...stored({ price, amount, fee }),
         currency,
         note: cell("note"),
         origin: ORIGIN,
       },
-      [legacyDate ? { date: legacyDate } : undefined],
+      [legacyDate ? { date: legacyDate } : undefined, asPence, legacyDate && asPence ? { ...asPence, date: legacyDate } : undefined],
     );
   }
   for (const [name, k] of inSubUnits) res.warnings.push(`${k} row(s) in ${name}: divided by 100 and booked in the main unit`);

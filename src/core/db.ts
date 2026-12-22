@@ -245,6 +245,18 @@ export function inTransaction<T>(db: SqlDatabase, fn: () => T): T {
   }
 }
 
+/**
+ * Run `fn` with the ledger's append-only triggers lifted, inside the caller's transaction: they are back before it
+ * commits. One caller, the correction the user asked for (`portfolio fix-pence`).
+ */
+export function rewritingLedger<T>(db: SqlDatabase, fn: () => T): T {
+  const triggers = db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'transactions'").all();
+  for (const t of triggers) db.exec(`DROP TRIGGER ${String(t.name)}`);
+  const r = fn();
+  for (const t of triggers) db.exec(String(t.sql));
+  return r;
+}
+
 export const schemaVersionOf = (db: SqlDatabase): number => userVersion(db);
 
 // ---- ledger backend marker -----------------------------------------------------

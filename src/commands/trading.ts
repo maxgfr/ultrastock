@@ -1,10 +1,11 @@
 // Portfolio, plans, tickets and paper trading.
 import { parsePredictionSymbol, predictionQuote } from "../trading/prediction.js";
+import { fixPenceCommand } from "./fix-pence.js";
 import { importCommand } from "./import.js";
 import { PORTFOLIO_ANALYTICS_ACTIONS, portfolioAnalyticsCommand } from "./portfolio-analytics.js";
 import { PORTFOLIO_STORE_ACTIONS, portfolioStoreCommand } from "./portfolio-store.js";
 import { resolve } from "node:path";
-import { readCurrency, toMainUnit } from "../core/currency.js";
+import { readCurrency, SUBUNITS, toMainUnit } from "../core/currency.js";
 import { EvidenceStore } from "../core/evidence.js";
 import { clockNow } from "../core/net.js";
 import { type Limits, loadProfile } from "../core/profile.js";
@@ -68,6 +69,11 @@ export async function markBook(book: string) {
   });
   const fx = await fxToBase([...held.map((p) => p.currency), ...b.cash.map((c) => c.currency)], profile.baseCurrency);
   const v = valueBook(b, prices, fx.rates, profile.baseCurrency);
+  for (const p of v.positions)
+    if (readCurrency(p.currency).sub || (Object.values(SUBUNITS).some((s) => s.currency === p.currency) && p.price && p.averageCost / p.price > 50))
+      notes.push(
+        `${p.symbol} in ${p.account}: an average cost of ${p.averageCost.toFixed(2)} ${p.currency} looks booked in a hundredth of its currency — \`ultrastock portfolio fix-pence\` checks it`,
+      );
   // A valuation that left a position (or a rate) out is not what the book was worth: the breaker would take it for a
   // loss, then measure the next day from it. No point is recorded then.
   if (v.missing.length) notes.push(INCOMPLETE_VALUATION);
@@ -188,6 +194,7 @@ export async function portfolioCommand(args: CommandArgs, asJson: boolean): Prom
   const [sub = "show", ...rest] = args.positional;
   const book = bookOf(args);
   if (sub === "import") return importCommand(args, asJson);
+  if (sub === "fix-pence") return fixPenceCommand(args, asJson, book);
   if ((PORTFOLIO_STORE_ACTIONS as readonly string[]).includes(sub)) return portfolioStoreCommand(args, asJson, markBook);
   if ((PORTFOLIO_ANALYTICS_ACTIONS as readonly string[]).includes(sub)) return portfolioAnalyticsCommand(args, asJson);
   if (sub === "deposit" || sub === "withdraw") {
@@ -336,7 +343,7 @@ export async function portfolioCommand(args: CommandArgs, asJson: boolean): Prom
       ].join("\n"),
     );
   }
-  throw new UsageError("usage: ultrastock portfolio show|perf|deposit|withdraw|add|import|db|track|history|news [--book real|paper]");
+  throw new UsageError("usage: ultrastock portfolio show|perf|deposit|withdraw|add|import|fix-pence|db|track|history|news [--book real|paper]");
 }
 
 export async function planCommand(args: CommandArgs, asJson: boolean): Promise<void> {

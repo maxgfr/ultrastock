@@ -34,6 +34,14 @@ news beside them. See [local-store](local-store.md).
   - Re-importing the same file adds nothing, because transaction ids are
     content hashes.
   - A sell beyond holdings refuses the whole file.
+- **Trades booked in pence as pounds:** before 1.18.6 a price in GBp, ZAc or ILA was
+  stored as printed, 100 times too high. `portfolio fix-pence` compares each trade
+  with its price of the day and names the wrong ones; it writes nothing. Show the
+  list to the user. Only once they agree, run the command it prints
+  (`--apply <code>`): it corrects exactly that list and keeps the book as it was in
+  `ledger/backups/`. When a row carries a fee, ask the user in which unit it was
+  typed (`--fees sub-unit|main-unit`). `portfolio show` points here when an average
+  cost looks 100 times too high.
 - **Reading it:** `portfolio show` lists positions marked to market in the
   base currency (ECB rates). `portfolio perf` gives the money-weighted return
   (XIRR), the realised results and the circuit breaker's state. The XIRR, in

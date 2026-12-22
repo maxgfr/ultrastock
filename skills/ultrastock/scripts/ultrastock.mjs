@@ -133,9 +133,9 @@ function envFlag(suffix) {
 function envInt(suffix, def2, min = 0, max = Number.MAX_SAFE_INTEGER) {
   const raw = env(suffix);
   if (raw === void 0) return def2;
-  const n2 = Number(raw);
-  if (!Number.isFinite(n2)) return def2;
-  return Math.min(max, Math.max(min, Math.trunc(n2)));
+  const n4 = Number(raw);
+  if (!Number.isFinite(n4)) return def2;
+  return Math.min(max, Math.max(min, Math.trunc(n4)));
 }
 function countOption(value2, def2) {
   return typeof value2 === "number" && Number.isFinite(value2) ? Math.max(1, Math.floor(value2)) : def2;
@@ -240,7 +240,7 @@ function extractTextOps(s) {
 }
 function ascii85Decode(text2, cap2) {
   const out = Buffer.allocUnsafe(Math.min(cap2, 4 * text2.length));
-  let n2 = 0;
+  let n4 = 0;
   let group = 0;
   let count = 0;
   for (let i = 0; i < text2.length; i++) {
@@ -248,17 +248,17 @@ function ascii85Decode(text2, cap2) {
     if (c === 126) break;
     if (isWhite(c)) continue;
     if (c === 122 && count === 0) {
-      if (n2 + 4 > cap2) return TOO_BIG;
-      out.writeUInt32BE(0, n2);
-      n2 += 4;
+      if (n4 + 4 > cap2) return TOO_BIG;
+      out.writeUInt32BE(0, n4);
+      n4 += 4;
       continue;
     }
     if (c < 33 || c > 117) return void 0;
     group = group * 85 + (c - 33);
     if (++count === 5) {
-      if (n2 + 4 > cap2) return TOO_BIG;
-      out.writeUInt32BE(group >>> 0, n2);
-      n2 += 4;
+      if (n4 + 4 > cap2) return TOO_BIG;
+      out.writeUInt32BE(group >>> 0, n4);
+      n4 += 4;
       group = 0;
       count = 0;
     }
@@ -266,10 +266,10 @@ function ascii85Decode(text2, cap2) {
   if (count === 1) return void 0;
   if (count > 1) {
     for (let k = count; k < 5; k++) group = group * 85 + 84;
-    if (n2 + count - 1 > cap2) return TOO_BIG;
-    for (let k = 0; k < count - 1; k++) out[n2++] = group >>> 24 - 8 * k & 255;
+    if (n4 + count - 1 > cap2) return TOO_BIG;
+    for (let k = 0; k < count - 1; k++) out[n4++] = group >>> 24 - 8 * k & 255;
   }
-  return out.subarray(0, n2);
+  return out.subarray(0, n4);
 }
 function asciiHexDecode(text2) {
   const end = text2.indexOf(">");
@@ -1150,7 +1150,7 @@ function openZip(buf) {
   if (dirOffset + dirSize > eocd) throw new Refused("truncated or corrupt ZIP archive");
   const entries = /* @__PURE__ */ new Map();
   let p = dirOffset;
-  for (let n2 = 0; n2 < count; n2++) {
+  for (let n4 = 0; n4 < count; n4++) {
     if (p + 46 > eocd || buf.readUInt32LE(p) !== 33639248) throw new Refused("truncated or corrupt ZIP archive");
     const nameLength = buf.readUInt16LE(p + 28);
     const next2 = p + 46 + nameLength + buf.readUInt16LE(p + 30) + buf.readUInt16LE(p + 32);
@@ -1309,15 +1309,15 @@ function wordStyles(xml2) {
   let current2;
   walkXml(xml2, {
     open(name, attrs2) {
-      const n2 = local(name);
-      if (n2 === "style") {
+      const n4 = local(name);
+      if (n4 === "style") {
         const id = attr(attrs2, "w:styleId");
         current2 = id && attr(attrs2, "w:type") === "paragraph" ? { name: "" } : void 0;
         if (current2) styles.set(id, current2);
       } else if (!current2) return;
-      else if (n2 === "name") current2.name = attr(attrs2, "w:val") ?? "";
-      else if (n2 === "basedOn") current2.basedOn = attr(attrs2, "w:val");
-      else if (n2 === "outlineLvl") current2.outline = Number(attr(attrs2, "w:val"));
+      else if (n4 === "name") current2.name = attr(attrs2, "w:val") ?? "";
+      else if (n4 === "basedOn") current2.basedOn = attr(attrs2, "w:val");
+      else if (n4 === "outlineLvl") current2.outline = Number(attr(attrs2, "w:val"));
     },
     close(name) {
       if (local(name) === "style") current2 = void 0;
@@ -1356,48 +1356,48 @@ function wordText(xml2, budget, styles) {
   };
   walkXml(xml2, {
     open(name, attrs2) {
-      const n2 = local(name);
-      if (n2 === "Fallback") fallback++;
-      else if (n2 === "tabs") tabStops++;
+      const n4 = local(name);
+      if (n4 === "Fallback") fallback++;
+      else if (n4 === "tabs") tabStops++;
       if (fallback) return;
       const p = paragraphs[paragraphs.length - 1];
       const table2 = tables[tables.length - 1];
-      if (n2 === "moveFrom") moved++;
-      else if (n2 === "p") paragraphs.push({ text: "", prefix: "" });
-      else if (n2 === "t") inText++;
-      else if (n2 === "tab" && !tabStops) add2(p, "	");
-      else if (n2 === "br" || n2 === "cr") add2(p, "\n");
-      else if (n2 === "noBreakHyphen") add2(p, "-");
-      else if (n2 === "pStyle" && p) {
+      if (n4 === "moveFrom") moved++;
+      else if (n4 === "p") paragraphs.push({ text: "", prefix: "" });
+      else if (n4 === "t") inText++;
+      else if (n4 === "tab" && !tabStops) add2(p, "	");
+      else if (n4 === "br" || n4 === "cr") add2(p, "\n");
+      else if (n4 === "noBreakHyphen") add2(p, "-");
+      else if (n4 === "pStyle" && p) {
         const id = attr(attrs2, "w:val") ?? "";
         const prefix2 = styles?.has(id) ? styles.get(id) : stylePrefix(id);
         if (prefix2) p.prefix = prefix2;
-      } else if (n2 === "numPr" && p && !p.prefix) p.prefix = "- ";
-      else if (n2 === "tbl") tables.push({ rows: [] });
-      else if (n2 === "tr" && table2) table2.row = [];
-      else if (n2 === "tc" && table2) table2.cell = [];
+      } else if (n4 === "numPr" && p && !p.prefix) p.prefix = "- ";
+      else if (n4 === "tbl") tables.push({ rows: [] });
+      else if (n4 === "tr" && table2) table2.row = [];
+      else if (n4 === "tc" && table2) table2.cell = [];
     },
     close(name) {
-      const n2 = local(name);
-      if (n2 === "Fallback") {
+      const n4 = local(name);
+      if (n4 === "Fallback") {
         fallback = Math.max(0, fallback - 1);
         return;
       }
-      if (n2 === "tabs") tabStops = Math.max(0, tabStops - 1);
+      if (n4 === "tabs") tabStops = Math.max(0, tabStops - 1);
       if (fallback) return;
       const table2 = tables[tables.length - 1];
-      if (n2 === "moveFrom") moved = Math.max(0, moved - 1);
-      else if (n2 === "t") inText = Math.max(0, inText - 1);
-      else if (n2 === "p") {
+      if (n4 === "moveFrom") moved = Math.max(0, moved - 1);
+      else if (n4 === "t") inText = Math.max(0, inText - 1);
+      else if (n4 === "p") {
         const p = paragraphs.pop();
         if (p?.text.trim()) emit(table2?.cell ? p.text.trim() : p.prefix ? p.prefix + p.text.trim() : p.text.trimEnd());
-      } else if (n2 === "tc" && table2?.row && table2.cell) {
+      } else if (n4 === "tc" && table2?.row && table2.cell) {
         table2.row.push(table2.cell.join(" "));
         table2.cell = void 0;
-      } else if (n2 === "tr" && table2?.row) {
+      } else if (n4 === "tr" && table2?.row) {
         keepRow(table2, table2.row);
         table2.row = void 0;
-      } else if (n2 === "tbl") {
+      } else if (n4 === "tbl") {
         const done = tables.pop();
         if (done) emit(tables.length ? done.rows.map((r3) => r3.join(" ")).join(" ") : markdownTable(done.rows, budget));
       }
@@ -1416,18 +1416,18 @@ function sharedStrings(xml2) {
   let phonetic = 0;
   walkXml(xml2, {
     open(name) {
-      const n2 = local(name);
-      if (n2 === "si") current2 = "";
-      else if (n2 === "t") inText++;
-      else if (n2 === "rPh") phonetic++;
+      const n4 = local(name);
+      if (n4 === "si") current2 = "";
+      else if (n4 === "t") inText++;
+      else if (n4 === "rPh") phonetic++;
     },
     close(name) {
-      const n2 = local(name);
-      if (n2 === "si" && current2 !== void 0) {
+      const n4 = local(name);
+      if (n4 === "si" && current2 !== void 0) {
         strings2.push(current2);
         current2 = void 0;
-      } else if (n2 === "t") inText = Math.max(0, inText - 1);
-      else if (n2 === "rPh") phonetic = Math.max(0, phonetic - 1);
+      } else if (n4 === "t") inText = Math.max(0, inText - 1);
+      else if (n4 === "rPh") phonetic = Math.max(0, phonetic - 1);
     },
     text(s) {
       if (current2 !== void 0 && inText && !phonetic) current2 += s;
@@ -1456,10 +1456,10 @@ function cellTemporals(xml2) {
   let cellXfs = false;
   walkXml(xml2, {
     open(name, attrs2) {
-      const n2 = local(name);
-      if (n2 === "numFmt") custom.set(Number(attr(attrs2, "numFmtId")), temporalOf(attr(attrs2, "formatCode") ?? ""));
-      else if (n2 === "cellXfs") cellXfs = true;
-      else if (n2 === "xf" && cellXfs) {
+      const n4 = local(name);
+      if (n4 === "numFmt") custom.set(Number(attr(attrs2, "numFmtId")), temporalOf(attr(attrs2, "formatCode") ?? ""));
+      else if (n4 === "cellXfs") cellXfs = true;
+      else if (n4 === "xf" && cellXfs) {
         const id = Number(attr(attrs2, "numFmtId") ?? 0);
         kinds.push(custom.has(id) ? custom.get(id) : BUILTIN_TEMPORAL[id]);
       }
@@ -1488,22 +1488,22 @@ function sheetRows(xml2, shared, styles, budget) {
   let collecting = 0;
   walkXml(xml2, {
     open(name, attrs2) {
-      const n2 = local(name);
-      if (n2 === "row") {
+      const n4 = local(name);
+      if (n4 === "row") {
         row = [];
         nextCol = 0;
-      } else if (n2 === "c" && row) {
+      } else if (n4 === "c" && row) {
         col = columnOf(attr(attrs2, "r")) ?? nextCol;
         nextCol = col + 1;
         type = attr(attrs2, "t");
         style = Number(attr(attrs2, "s") ?? 0);
         value2 = "";
-      } else if ((n2 === "v" || n2 === "t") && value2 !== void 0) collecting++;
+      } else if ((n4 === "v" || n4 === "t") && value2 !== void 0) collecting++;
     },
     close(name) {
-      const n2 = local(name);
-      if ((n2 === "v" || n2 === "t") && collecting) collecting--;
-      else if (n2 === "c" && row && value2 !== void 0) {
+      const n4 = local(name);
+      if ((n4 === "v" || n4 === "t") && collecting) collecting--;
+      else if (n4 === "c" && row && value2 !== void 0) {
         let shown = value2;
         const kind = styles.temporal[style];
         if (type === "s") shown = value2.trim() ? shared[Number(value2)] ?? "" : "";
@@ -1514,7 +1514,7 @@ function sheetRows(xml2, shared, styles, budget) {
           row[col] = shown;
         }
         value2 = void 0;
-      } else if (n2 === "row" && row) {
+      } else if (n4 === "row" && row) {
         keepRow(table2, row);
         row = void 0;
       }
@@ -1534,10 +1534,10 @@ function spreadsheetText(zip, workbookPart, budget) {
   const sheets = [];
   walkXml(zip.text(workbookPart) ?? "", {
     open(name, attrs2) {
-      const n2 = local(name);
+      const n4 = local(name);
       const id = attr(attrs2, "*:id");
-      if (n2 === "sheet" && id) sheets.push({ name: attr(attrs2, "name") ?? `Sheet ${sheets.length + 1}`, id });
-      else if (n2 === "workbookPr") styles.date1904 = /^(?:1|true)$/i.test(attr(attrs2, "date1904") ?? "");
+      if (n4 === "sheet" && id) sheets.push({ name: attr(attrs2, "name") ?? `Sheet ${sheets.length + 1}`, id });
+      else if (n4 === "workbookPr") styles.date1904 = /^(?:1|true)$/i.test(attr(attrs2, "date1904") ?? "");
     }
   });
   const blocks = [];
@@ -1571,31 +1571,31 @@ function drawingText(xml2, budget, onlyBody = false) {
   };
   walkXml(xml2, {
     open(name, attrs2) {
-      const n2 = local(name);
-      if (n2 === "Fallback") fallback++;
+      const n4 = local(name);
+      if (n4 === "Fallback") fallback++;
       if (fallback) return;
       const table2 = tables[tables.length - 1];
-      if (n2 === "sp") shapes.push({ kind: "other", lines: [] });
-      else if (n2 === "ph" && shapes.length) {
+      if (n4 === "sp") shapes.push({ kind: "other", lines: [] });
+      else if (n4 === "ph" && shapes.length) {
         const type = attr(attrs2, "type");
         shapes[shapes.length - 1].kind = type === "title" || type === "ctrTitle" ? "title" : type === "body" ? "body" : "other";
-      } else if (n2 === "p" && name.startsWith("a:")) para = "";
-      else if (n2 === "t") inText++;
-      else if (n2 === "br") add2("\n");
+      } else if (n4 === "p" && name.startsWith("a:")) para = "";
+      else if (n4 === "t") inText++;
+      else if (n4 === "br") add2("\n");
       else if (name === "a:tbl") tables.push({ rows: [] });
       else if (name === "a:tr" && table2) table2.row = [];
       else if (name === "a:tc" && table2?.row) table2.cell = [];
     },
     close(name) {
-      const n2 = local(name);
-      if (n2 === "Fallback") {
+      const n4 = local(name);
+      if (n4 === "Fallback") {
         fallback = Math.max(0, fallback - 1);
         return;
       }
       if (fallback) return;
       const table2 = tables[tables.length - 1];
-      if (n2 === "t") inText = Math.max(0, inText - 1);
-      else if (n2 === "p" && name.startsWith("a:") && para !== void 0) {
+      if (n4 === "t") inText = Math.max(0, inText - 1);
+      else if (n4 === "p" && name.startsWith("a:") && para !== void 0) {
         const line2 = para.trim();
         para = void 0;
         if (line2) emit(line2);
@@ -1610,7 +1610,7 @@ function drawingText(xml2, budget, onlyBody = false) {
         if (done) emit(tables.length ? done.rows.map((r3) => r3.join(" ")).join(" ") : `
 ${markdownTable(done.rows, budget)}
 `);
-      } else if (n2 === "sp") {
+      } else if (n4 === "sp") {
         const shape = shapes.pop();
         if (!shape) return;
         if (shape.kind === "title" && !onlyBody) titles.push(shape.lines.join(" "));
@@ -1722,7 +1722,7 @@ function openDocumentText(xml2, budget) {
         }
         table2.cell = void 0;
       } else if (name === "table:table-row" && table2?.row) {
-        const size = table2.row.reduce((n2, c) => n2 + c.length, 0);
+        const size = table2.row.reduce((n4, c) => n4 + c.length, 0);
         const times = size ? table2.repeatRow : 1;
         for (let k = 0; k < times; k++) {
           if (k && !budget.take(size)) break;
@@ -1873,21 +1873,21 @@ var init_office = __esm({
       left = MAX_OUTPUT_CHARS;
       rulesLeft = MAX_OUTPUT_CHARS;
       /** Spend `n` characters: false, and nothing spent, once they no longer fit — the caller drops them. */
-      take(n2) {
-        if (n2 > this.left) {
+      take(n4) {
+        if (n4 > this.left) {
           this.left = 0;
           return false;
         }
-        this.left -= n2;
+        this.left -= n4;
         return true;
       }
       /** The same, for `n` characters of table rules. */
-      takeRules(n2) {
-        if (n2 > this.rulesLeft) {
+      takeRules(n4) {
+        if (n4 > this.rulesLeft) {
           this.rulesLeft = 0;
           return false;
         }
-        this.rulesLeft -= n2;
+        this.rulesLeft -= n4;
         return true;
       }
       get spent() {
@@ -2533,9 +2533,9 @@ function parseVtt(src2, opts = {}) {
   return out;
 }
 function repeatedLead(lines, previous) {
-  for (let n2 = Math.min(lines.length, previous.length); n2 > 0; n2--) {
-    const tail = previous.slice(previous.length - n2);
-    if (tail.every((l, i) => l === lines[i])) return n2;
+  for (let n4 = Math.min(lines.length, previous.length); n4 > 0; n4--) {
+    const tail = previous.slice(previous.length - n4);
+    if (tail.every((l, i) => l === lines[i])) return n4;
   }
   return 0;
 }
@@ -2685,7 +2685,7 @@ function enabledTranscribers(engines) {
   return engines ?? enginesFromEnv("VIDEO_ENGINES", VIDEO_TRANSCRIBERS) ?? VIDEO_TRANSCRIBERS;
 }
 function assessTranscript(segments, duration) {
-  const words4 = segments.reduce((n2, s) => n2 + s.text.split(/\s+/).filter(Boolean).length, 0);
+  const words4 = segments.reduce((n4, s) => n4 + s.text.split(/\s+/).filter(Boolean).length, 0);
   if (!words4) return { ok: false, reason: "empty transcript" };
   if (duration && duration > 60) {
     const minutes = duration / 60;
@@ -2819,7 +2819,7 @@ var init_ladder3 = __esm({
 });
 function formatStamp(seconds3) {
   const t = Math.max(0, Math.floor(Number.isFinite(seconds3) ? seconds3 : 0));
-  const pad22 = (n2) => String(n2).padStart(2, "0");
+  const pad22 = (n4) => String(n4).padStart(2, "0");
   const h = Math.floor(t / 3600);
   const m = Math.floor(t % 3600 / 60);
   const s = t % 60;
@@ -3544,8 +3544,8 @@ function simhashLanes(toks, out) {
   const v = new Int32Array(64);
   const words4 = new Uint32Array(2);
   const pieces = toks.length < 3 ? [""] : ["", " ", "", " ", ""];
-  const n2 = toks.length < 3 ? toks.length : toks.length - 2;
-  for (let i = 0; i < n2; i++) {
+  const n4 = toks.length < 3 ? toks.length : toks.length - 2;
+  for (let i = 0; i < n4; i++) {
     if (toks.length < 3) pieces[0] = toks[i];
     else {
       pieces[0] = toks[i];
@@ -3563,14 +3563,14 @@ function simhashLanes(toks, out) {
   let lo = 0;
   let hi = 0;
   for (let b = 0; b < 32; b++) {
-    if (2 * v[b] > n2) lo |= 1 << b;
-    if (2 * v[b + 32] > n2) hi |= 1 << b;
+    if (2 * v[b] > n4) lo |= 1 << b;
+    if (2 * v[b + 32] > n4) hi |= 1 << b;
   }
   out[0] = hi;
   out[1] = lo;
 }
-function popcount32(n2) {
-  let x = n2 - (n2 >>> 1 & 1431655765);
+function popcount32(n4) {
+  let x = n4 - (n4 >>> 1 & 1431655765);
   x = (x & 858993459) + (x >>> 2 & 858993459);
   return Math.imul(x + (x >>> 4) & 252645135, 16843009) >>> 24;
 }
@@ -3651,7 +3651,7 @@ function coverageWindow(nTerms) {
 }
 function termCoverage(items, queryTerms, top = coverageWindow(queryTerms.length)) {
   const toks = items.slice(0, Math.min(top, items.length)).map((it) => new Set(bm25Tokenize(it.text || it.snippet || "")));
-  return queryTerms.map((term) => ({ term, sources: toks.reduce((n2, t) => n2 + (t.has(term) ? 1 : 0), 0) }));
+  return queryTerms.map((term) => ({ term, sources: toks.reduce((n4, t) => n4 + (t.has(term) ? 1 : 0), 0) }));
 }
 function underCovered(cov, min = UNDER_COVERED_MIN) {
   return cov.filter((c) => c.sources < min).map((c) => c.term);
@@ -3856,12 +3856,12 @@ function dhash(gray) {
 }
 function hamming(a, b) {
   let x = a ^ b;
-  let n2 = 0;
+  let n4 = 0;
   while (x) {
     x &= x - 1n;
-    n2++;
+    n4++;
   }
-  return n2;
+  return n4;
 }
 function dhashStream(raw) {
   const out = [];
@@ -3960,8 +3960,8 @@ async function extractFrames(runDir2, opts = {}) {
     const last2 = duration > 1 ? duration - 0.5 : Number.POSITIVE_INFINITY;
     for (const c of meta2.chapters ?? []) await single(Math.min(c.start + 1, last2), "chapter");
     if (candidates2.length < MIN_FRAMES && duration > 0) {
-      const n2 = Math.min(FRAME_EFFORT[effort], INTERVAL_FRAMES);
-      for (let i = 0; i < n2; i++) await single(duration * (i + 0.5) / n2, "interval");
+      const n4 = Math.min(FRAME_EFFORT[effort], INTERVAL_FRAMES);
+      for (let i = 0; i < n4; i++) await single(duration * (i + 0.5) / n4, "interval");
     }
     if (opts.signal?.aborted) return { ok: false, reason: "cancelled" };
     if (!candidates2.length) return { ok: false, reason: `ffmpeg took no frame from the video${scenes.ok ? "" : ` (${lastLine2(scenes.stderr)})`}` };
@@ -4035,7 +4035,7 @@ var init_frames = __esm({
     MIN_FRAMES = 3;
     INTERVAL_FRAMES = 10;
     JPEG_FILTER = "scale='min(1280,iw)':-2:out_range=full,format=yuvj420p";
-    plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
+    plural = (n4, word) => `${n4} ${word}${n4 === 1 ? "" : "s"}`;
     fileStamp = (t) => formatStamp(t).replace(/:/g, "-");
   }
 });
@@ -4195,16 +4195,16 @@ function argBool(p, name) {
 function argInt(p, name, range = {}) {
   const raw = p.values[name];
   if (raw === void 0) return void 0;
-  const n2 = raw.trim() ? Number(raw) : Number.NaN;
-  if (!Number.isFinite(n2) || !Number.isInteger(n2)) {
+  const n4 = raw.trim() ? Number(raw) : Number.NaN;
+  if (!Number.isFinite(n4) || !Number.isInteger(n4)) {
     throw new UsageError(`--${name} expects a whole number, got "${raw}"`);
   }
   const { min, max } = range;
-  if (min !== void 0 && n2 < min || max !== void 0 && n2 > max) {
+  if (min !== void 0 && n4 < min || max !== void 0 && n4 > max) {
     const bound = min !== void 0 && max !== void 0 ? `from ${min} to ${max}` : min !== void 0 ? `of at least ${min}` : `of at most ${max}`;
     throw new UsageError(`--${name} expects a whole number ${bound}, got "${raw}"`);
   }
-  return n2;
+  return n4;
 }
 function argList(p, name) {
   const raw = p.values[name];
@@ -4350,9 +4350,9 @@ var init_ws = __esm({
         }
       }
       /** Remove the next `n` buffered bytes, joined into one buffer of their own. */
-      take(n2) {
+      take(n4) {
         const pieces = [];
-        for (let left = n2; left > 0; ) {
+        for (let left = n4; left > 0; ) {
           const c = this.chunks[0];
           if (c.length <= left) {
             pieces.push(c);
@@ -4364,15 +4364,15 @@ var init_ws = __esm({
             left = 0;
           }
         }
-        this.bytes -= n2;
-        return Buffer.concat(pieces, n2);
+        this.bytes -= n4;
+        return Buffer.concat(pieces, n4);
       }
       /** The first chunk, grown to hold at least the first `n` buffered bytes (a header split across chunks). */
-      peek(n2) {
-        if (this.chunks[0].length < n2) {
-          const head = this.take(n2);
+      peek(n4) {
+        if (this.chunks[0].length < n4) {
+          const head = this.take(n4);
           this.chunks.unshift(head);
-          this.bytes += n2;
+          this.bytes += n4;
         }
         return this.chunks[0];
       }
@@ -4888,8 +4888,8 @@ function humanAskText(pages, lang = "en", title = brand().name) {
   });
   const more = sites.size - SITES_SHOWN;
   if (more > 0) lines.push(fr ? `\u2022 et ${more} autre(s) site(s)` : `\u2022 and ${more} more site(s)`);
-  const n2 = pages.length;
-  const head = fr ? n2 === 1 ? "Une page est bloqu\xE9e par une v\xE9rification humaine :" : `${n2} pages sont bloqu\xE9es par une v\xE9rification humaine :` : n2 === 1 ? "A page is stopped by a human check:" : `${n2} pages are stopped by a human check:`;
+  const n4 = pages.length;
+  const head = fr ? n4 === 1 ? "Une page est bloqu\xE9e par une v\xE9rification humaine :" : `${n4} pages sont bloqu\xE9es par une v\xE9rification humaine :` : n4 === 1 ? "A page is stopped by a human check:" : `${n4} pages are stopped by a human check:`;
   const solve2 = fr ? "R\xE9soudre" : "Solve it";
   const later = fr ? "Plus tard" : "Later";
   const what = fr ? `${solve2} : le navigateur passe au premier plan sur chaque page, l'une apr\xE8s l'autre ; passez la v\xE9rification et la suite se fait toute seule.
@@ -5112,7 +5112,7 @@ function detectBrowserBinary(opts = {}) {
     const bare2 = !/[\\/]/.test(explicit);
     const win = platform === "win32";
     const names2 = win && !/\.[a-z0-9]+$/i.test(explicit) ? [explicit, `${explicit}.exe`] : [explicit];
-    const options = bare2 ? (sys.PATH ?? (win ? sys.Path : void 0) ?? "").split(win ? ";" : ":").filter(Boolean).flatMap((d) => names2.map((n2) => (win ? win32 : posix).join(d, n2))) : [explicit];
+    const options = bare2 ? (sys.PATH ?? (win ? sys.Path : void 0) ?? "").split(win ? ";" : ":").filter(Boolean).flatMap((d) => names2.map((n4) => (win ? win32 : posix).join(d, n4))) : [explicit];
     const found = options.find(exists);
     if (!found) throw new Error(`BROWSER_BIN points at "${explicit}", which is not an executable file`);
     return { kind: kindOf(found), path: found };
@@ -5614,7 +5614,7 @@ async function resolveEndpoint(opts = {}) {
 }
 function readWindowSize(deps) {
   const m = /^\s*(\d{3,4})\s*[x,]\s*(\d{3,4})\s*$/i.exec(deps.env("BROWSER_WINDOW") ?? "");
-  const clamp = (n2) => Math.min(4e3, Math.max(200, n2));
+  const clamp = (n4) => Math.min(4e3, Math.max(200, n4));
   return m ? { width: clamp(Number(m[1])), height: clamp(Number(m[2])) } : { width: 800, height: 600 };
 }
 function wantedKind(deps, kind, profile) {
@@ -5805,7 +5805,7 @@ async function createTarget(cdp, opts = {}) {
 }
 function screenArea(v) {
   const a = v;
-  const ok = (n2) => typeof n2 === "number" && Number.isFinite(n2);
+  const ok = (n4) => typeof n4 === "number" && Number.isFinite(n4);
   return a && ok(a.left) && ok(a.top) && ok(a.width) && ok(a.height) && a.width > 0 && a.height > 0 ? a : void 0;
 }
 async function windowOf(cdp, targetId) {
@@ -6557,10 +6557,10 @@ var init_charset = __esm({
     cp1252C1 = (c) => String.fromCharCode(CP1252_C1[c.charCodeAt(0) - 128]);
   }
 });
-function numericChar(n2) {
-  if (n2 >= 128 && n2 <= 159) return String.fromCodePoint(CP1252_C1[n2 - 128]);
-  if (n2 === 0 || !(n2 <= 1114111) || n2 >= 55296 && n2 <= 57343) return "\uFFFD";
-  return charFor(n2);
+function numericChar(n4) {
+  if (n4 >= 128 && n4 <= 159) return String.fromCodePoint(CP1252_C1[n4 - 128]);
+  if (n4 === 0 || !(n4 <= 1114111) || n4 >= 55296 && n4 <= 57343) return "\uFFFD";
+  return charFor(n4);
 }
 function decodeEntities(s) {
   return s.replace(ENTITY_RE, (m, ref) => {
@@ -6764,14 +6764,14 @@ function dropLanguageSelectors(html) {
     });
     done.push(node);
   }
-  const isSelector = (n2) => !!n2 && n2.to >= 0 && n2.lang >= MIN_LANGUAGE_LINKS && n2.lang * 2 > n2.links && n2.blocks === 0 && n2.text <= MAX_SELECTOR_TEXT;
+  const isSelector = (n4) => !!n4 && n4.to >= 0 && n4.lang >= MIN_LANGUAGE_LINKS && n4.lang * 2 > n4.links && n4.blocks === 0 && n4.text <= MAX_SELECTOR_TEXT;
   const outermost = /* @__PURE__ */ new Map();
   const targets2 = /* @__PURE__ */ new Set();
   for (let k = done.length - 1; k >= 0; k--) {
-    const n2 = done[k];
-    if (!isSelector(n2)) continue;
-    const top = isSelector(n2.parent) ? outermost.get(n2.parent) ?? n2.parent : n2;
-    outermost.set(n2, top);
+    const n4 = done[k];
+    if (!isSelector(n4)) continue;
+    const top = isSelector(n4.parent) ? outermost.get(n4.parent) ?? n4.parent : n4;
+    outermost.set(n4, top);
     targets2.add(top);
   }
   if (!targets2.size) return html;
@@ -6785,12 +6785,12 @@ function dropLanguageSelectors(html) {
   return out + html.slice(at);
 }
 function countVisible(html, from, to) {
-  let n2 = 0;
+  let n4 = 0;
   for (let i = from; i < to; i++) {
     const c = html.charCodeAt(i);
-    if (c > 32) n2++;
+    if (c > 32) n4++;
   }
-  return n2;
+  return n4;
 }
 function firstElementText(html, name) {
   const open2 = new RegExp(`<${name}(?=[\\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`, "i").exec(html);
@@ -6983,8 +6983,8 @@ function fragmentText(html) {
   return decodeEntities(html.replace(TAG_RE, (tag) => INLINE_TAGS.has(tagName(tag)) ? "" : " ").replace(LOOSE_TAG_RE, " "));
 }
 function spanAttr(attrs2, name) {
-  const n2 = Number.parseInt(attrs2.get(name) ?? "", 10);
-  return Number.isFinite(n2) && n2 >= 1 ? Math.min(n2, 100) : 1;
+  const n4 = Number.parseInt(attrs2.get(name) ?? "", 10);
+  return Number.isFinite(n4) && n4 >= 1 ? Math.min(n4, 100) : 1;
 }
 function expand(rows) {
   const grid = rows.map(() => []);
@@ -7390,8 +7390,8 @@ function isLayoutTable(open2, html, region) {
   return next2 !== null && next2.index < region.end;
 }
 function listStart(open2) {
-  const n2 = Number.parseInt(htmlAttributes(open2).get("start") ?? "", 10);
-  return Number.isFinite(n2) && n2 >= 0 && n2 < 1e9 ? n2 : 1;
+  const n4 = Number.parseInt(htmlAttributes(open2).get("start") ?? "", 10);
+  return Number.isFinite(n4) && n4 >= 0 && n4 < 1e9 ? n4 : 1;
 }
 var NUL;
 var TABLE_OPEN;
@@ -8010,7 +8010,7 @@ function defaultHas(cmd) {
   return probe.ok && probe.stdout.trim().length > 0;
 }
 function combine(names2) {
-  const specs = names2.map((n2) => STACKS[n2]);
+  const specs = names2.map((n4) => STACKS[n4]);
   if (specs.some((x) => !x)) return null;
   const found = specs;
   if (found.length === 1) return found[0];
@@ -8028,7 +8028,7 @@ function stackControl(service, action, deps = {}) {
   const tag = `${brand().cli} ${names2.join("+")}`;
   const spec = combine(names2);
   if (!spec) {
-    const bad = names2.filter((n2) => !STACKS[n2]);
+    const bad = names2.filter((n4) => !STACKS[n4]);
     return { message: `${brand().cli}: unknown service ${bad.map((b) => `"${b}"`).join(", ")} \u2014 expected one of ${STACK_SERVICES.join(", ")}`, code: 1 };
   }
   if (action !== "up" && action !== "down" && action !== "status") {
@@ -9290,7 +9290,7 @@ async function searchViaFirecrawl(query2, limit, opts = {}) {
   if ((await firecrawlEngine(base3)).kind === "firecrawl-local") {
     return { why: `Firecrawl Local at ${base3} has no local search (it would pass the query on to Firecrawl Cloud). Skipping.` };
   }
-  const n2 = Number.isFinite(limit) ? Math.min(100, Math.max(1, Math.trunc(limit))) : 10;
+  const n4 = Number.isFinite(limit) ? Math.min(100, Math.max(1, Math.trunc(limit))) : 10;
   const locale = {};
   if (opts.lang || opts.region) {
     if (opts.lang) locale.lang = baseLang3(opts.lang);
@@ -9306,7 +9306,7 @@ async function searchViaFirecrawl(query2, limit, opts = {}) {
     // 60 s, double the time this client waits.
     (prefix2) => ({
       query: query2,
-      limit: n2,
+      limit: n4,
       ...locale,
       timeout: Math.max(1e3, timeoutMs - SERVER_MARGIN_MS.search),
       ...prefix2 === "/v2" ? { sources: ["web"] } : {}
@@ -9482,26 +9482,26 @@ function scanInline(s, literals, depth = 0) {
       continue;
     }
     if (c === "`") {
-      let n2 = 0;
-      while (s[i + n2] === "`") n2++;
-      const fence2 = "`".repeat(n2);
-      let close = unclosed.has(n2) ? -1 : s.indexOf(fence2, i + n2);
+      let n4 = 0;
+      while (s[i + n4] === "`") n4++;
+      const fence2 = "`".repeat(n4);
+      let close = unclosed.has(n4) ? -1 : s.indexOf(fence2, i + n4);
       while (close >= 0) {
         let m = close;
         while (s[m] === "`") m++;
-        if (m - close === n2) break;
+        if (m - close === n4) break;
         close = s.indexOf(fence2, m);
       }
       if (close < 0) {
-        unclosed.add(n2);
+        unclosed.add(n4);
         out += fence2;
-        i += n2;
+        i += n4;
         continue;
       }
-      let code = s.slice(i + n2, close);
+      let code = s.slice(i + n4, close);
       if (code.length > 2 && code.startsWith(" ") && code.endsWith(" ") && code.trim()) code = code.slice(1, -1);
       out += literal(code);
-      i = close + n2;
+      i = close + n4;
       continue;
     }
     if ((c === "[" || c === "!" && s[i + 1] === "[") && depth < 4) {
@@ -9820,7 +9820,7 @@ function proseOutweighsWall(text2) {
     (l) => l.length >= 60 && !ADDRESSES_READER.test(l) && !ADDRESSES_READER_DE.test(l) && !IMPERATIVE.test(l) && !LOCAL_WALLS.some(([re]) => re.test(l))
   );
   if (lines.length < 3) return false;
-  const prose = lines.reduce((n2, l) => n2 + l.length, 0);
+  const prose = lines.reduce((n4, l) => n4 + l.length, 0);
   return prose >= 0.6 * text2.replace(/\s+/g, " ").trim().length;
 }
 function wallPattern(text2) {
@@ -9836,8 +9836,8 @@ function wallPattern(text2) {
 function looksLikeWall(text2) {
   const wall = wallPattern(text2);
   if (wall) return wall;
-  const n2 = usefulChars(text2);
-  return n2 < MIN_USEFUL_CHARS ? `near-empty page (${n2} useful characters)` : void 0;
+  const n4 = usefulChars(text2);
+  return n4 < MIN_USEFUL_CHARS ? `near-empty page (${n4} useful characters)` : void 0;
 }
 function challengeUrl(url) {
   let target;
@@ -10349,10 +10349,10 @@ function textProfile(html) {
   let para = 0;
   let last2 = 0;
   for (const m of html.matchAll(LOOSE_TAG_RE)) {
-    const n2 = html.slice(last2, m.index).replace(/\s+/g, " ").trim().length;
-    total += n2;
-    if (inA) linked += n2;
-    else if (inP) para += n2;
+    const n4 = html.slice(last2, m.index).replace(/\s+/g, " ").trim().length;
+    total += n4;
+    if (inA) linked += n4;
+    else if (inP) para += n4;
     at.push(m.index);
     len.push(total);
     link.push(linked);
@@ -10455,11 +10455,11 @@ function extractMainHtml(html) {
     const bestIsList = linkList(best);
     const kept = outer.filter((r3) => r3 === best || blockKind(r3.open) === kind && (bestIsList || !linkList(r3)));
     if (bestIsList) {
-      const listProse = kept.reduce((n2, r3) => n2 + stats(r3.start, r3.end).prose, 0);
+      const listProse = kept.reduce((n4, r3) => n4 + stats(r3.start, r3.end).prose, 0);
       const prose = headlineProse(clean3, stats, outer.filter(linkList), Math.max(MIN_PROSE, listProse + 1));
       if (prose !== void 0) return prose;
     }
-    const keptLen = kept.reduce((n2, r3) => n2 + r3.len, 0);
+    const keptLen = kept.reduce((n4, r3) => n4 + r3.len, 0);
     if (keptLen < 500 && keptLen < visibleLength(clean3) * 0.3) return html;
     if (kept.length === 1) return clean3.slice(best.start, best.end);
     return kept.map((r3) => `<div>${clean3.slice(r3.start, r3.end)}</div>`).join("\n");
@@ -10773,7 +10773,7 @@ function stripConsentBoilerplate(text2, opts = {}) {
   return { text: kept.join("\n"), dropped };
 }
 function isConsentLine(t) {
-  const hits = CONSENT_PATTERNS.reduce((n2, re) => n2 + (re.test(t) ? 1 : 0), 0);
+  const hits = CONSENT_PATTERNS.reduce((n4, re) => n4 + (re.test(t) ? 1 : 0), 0);
   return BUTTON_LABEL.test(t) || hits >= 1 && t.length <= BUTTON_LENGTH && (hits >= 2 || CONSENT_ACTIONS.some((re) => re.test(t))) || hits >= 1 && t.length < NOTICE_LENGTH && BANNER_VOICE.test(t);
 }
 function visibleText(line2) {
@@ -12322,9 +12322,9 @@ var WORK_TYPES = /* @__PURE__ */ new Set([
 ]);
 var WORK_SUFFIX = /(?:Article|Posting|Event|Review|Product|Application|Episode|Series|Recording)$/;
 var isWork = (t) => WORK_TYPES.has(t) || WORK_SUFFIX.test(t);
-var typesOf = (n2) => allStrings(n2["@type"]).map((t) => t.slice(Math.max(t.lastIndexOf("/"), t.lastIndexOf(":")) + 1));
-function rank(n2) {
-  const types = typesOf(n2);
+var typesOf = (n4) => allStrings(n4["@type"]).map((t) => t.slice(Math.max(t.lastIndexOf("/"), t.lastIndexOf(":")) + 1));
+function rank(n4) {
+  const types = typesOf(n4);
   if (!types.length) return 1;
   if (types.some(isWork)) return 4;
   if (types.some((t) => !CHROME_TYPES.has(t) && !PAGE_TYPES.has(t))) return 3;
@@ -12387,19 +12387,19 @@ function pageMetadata(html, opts = {}) {
     return isNode(d) ? firstString(d.url) ?? firstString(d.contentUrl) : firstString(d);
   };
   let primary;
-  for (const n2 of nodes) if (rank(n2) > (primary ? rank(primary) : 0)) primary = n2;
-  const sources = primary ? [primary, ...nodes.filter((n2) => n2 !== primary && rank(n2) === 2)] : [];
-  for (const n2 of sources) {
-    set("type", firstString(n2["@type"]));
-    set("title", firstString(n2.headline) ?? names2(n2.name)[0]);
-    set("description", firstString(n2.description));
-    set("publishedAt", firstString(n2.datePublished));
-    set("modifiedAt", firstString(n2.dateModified));
-    set("imageUrl", image(n2.image));
-    set("siteName", names2(n2.publisher)[0]);
-    if (!out.authors.length) for (const a of names2(n2.author)) addAuthor(a);
+  for (const n4 of nodes) if (rank(n4) > (primary ? rank(primary) : 0)) primary = n4;
+  const sources = primary ? [primary, ...nodes.filter((n4) => n4 !== primary && rank(n4) === 2)] : [];
+  for (const n4 of sources) {
+    set("type", firstString(n4["@type"]));
+    set("title", firstString(n4.headline) ?? names2(n4.name)[0]);
+    set("description", firstString(n4.description));
+    set("publishedAt", firstString(n4.datePublished));
+    set("modifiedAt", firstString(n4.dateModified));
+    set("imageUrl", image(n4.image));
+    set("siteName", names2(n4.publisher)[0]);
+    if (!out.authors.length) for (const a of names2(n4.author)) addAuthor(a);
   }
-  const nameOfA = (...types) => nodes.filter((n2) => typesOf(n2).some((t) => types.includes(t))).flatMap((n2) => names2(n2.name))[0];
+  const nameOfA = (...types) => nodes.filter((n4) => typesOf(n4).some((t) => types.includes(t))).flatMap((n4) => names2(n4.name))[0];
   set("siteName", nameOfA("WebSite"));
   set("title", meta2.get("og:title") ?? meta2.get("twitter:title"));
   set("description", meta2.get("og:description") ?? meta2.get("description") ?? meta2.get("twitter:description"));
@@ -12409,17 +12409,17 @@ function pageMetadata(html, opts = {}) {
   set("publishedAt", meta2.get("article:published_time") ?? meta2.get("datepublished") ?? meta2.get("citation_publication_date"));
   set("modifiedAt", meta2.get("article:modified_time") ?? meta2.get("datemodified"));
   set("imageUrl", meta2.get("og:image") ?? meta2.get("twitter:image"));
-  set("canonicalUrl", canonicalHref(clean3) ?? sources.map((n2) => firstString(n2.url)).find(Boolean));
+  set("canonicalUrl", canonicalHref(clean3) ?? sources.map((n4) => firstString(n4.url)).find(Boolean));
   const authorKeys = /* @__PURE__ */ new Set(["article:author", "author", "citation_author", "dc.creator"]);
   for (const [key2, v] of entries) if (authorKeys.has(key2)) addAuthor(v);
   if (!primary || rank(primary) < 4) {
     const read3 = new Set(sources);
-    const rest = nodes.filter((n2) => !read3.has(n2) && rank(n2) > 0);
-    for (const n2 of rest) {
+    const rest = nodes.filter((n4) => !read3.has(n4) && rank(n4) > 0);
+    for (const n4 of rest) {
       if (out.authors.length) break;
-      for (const a of names2(n2.author)) addAuthor(a);
+      for (const a of names2(n4.author)) addAuthor(a);
     }
-    set("publishedAt", rest.map((n2) => firstString(n2.datePublished)).find(Boolean));
+    set("publishedAt", rest.map((n4) => firstString(n4.datePublished)).find(Boolean));
   }
   set("title", firstElementText(clean3, "title"));
   if (opts.baseUrl) {
@@ -13169,8 +13169,8 @@ init_run_lock();
 init_cache();
 init_no_write();
 init_no_write();
-function pad(n2) {
-  return String(n2).padStart(2, "0");
+function pad(n4) {
+  return String(n4).padStart(2, "0");
 }
 function runId(d = /* @__PURE__ */ new Date()) {
   return `run-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
@@ -14177,46 +14177,46 @@ configure({
 });
 
 // src/analytics/indicators.ts
-function sma(values, n2) {
+function sma(values, n4) {
   const out = new Array(values.length).fill(void 0);
   let sum = 0;
   for (let i = 0; i < values.length; i++) {
     sum += values[i];
-    if (i >= n2) sum -= values[i - n2];
-    if (i >= n2 - 1) out[i] = sum / n2;
+    if (i >= n4) sum -= values[i - n4];
+    if (i >= n4 - 1) out[i] = sum / n4;
   }
   return out;
 }
-function ema(values, n2) {
+function ema(values, n4) {
   const out = new Array(values.length).fill(void 0);
-  if (values.length < n2) return out;
-  const k = 2 / (n2 + 1);
-  let prev = values.slice(0, n2).reduce((a, b) => a + b, 0) / n2;
-  out[n2 - 1] = prev;
-  for (let i = n2; i < values.length; i++) {
+  if (values.length < n4) return out;
+  const k = 2 / (n4 + 1);
+  let prev = values.slice(0, n4).reduce((a, b) => a + b, 0) / n4;
+  out[n4 - 1] = prev;
+  for (let i = n4; i < values.length; i++) {
     prev = values[i] * k + prev * (1 - k);
     out[i] = prev;
   }
   return out;
 }
-function rsi(closes, n2 = 14) {
+function rsi(closes, n4 = 14) {
   const out = new Array(closes.length).fill(void 0);
-  if (closes.length <= n2) return out;
+  if (closes.length <= n4) return out;
   let gain = 0;
   let loss = 0;
-  for (let i = 1; i <= n2; i++) {
+  for (let i = 1; i <= n4; i++) {
     const d = closes[i] - closes[i - 1];
     if (d > 0) gain += d;
     else loss -= d;
   }
-  gain /= n2;
-  loss /= n2;
+  gain /= n4;
+  loss /= n4;
   const value2 = () => loss === 0 ? gain === 0 ? 50 : 100 : 100 - 100 / (1 + gain / loss);
-  out[n2] = value2();
-  for (let i = n2 + 1; i < closes.length; i++) {
+  out[n4] = value2();
+  for (let i = n4 + 1; i < closes.length; i++) {
     const d = closes[i] - closes[i - 1];
-    gain = (gain * (n2 - 1) + Math.max(d, 0)) / n2;
-    loss = (loss * (n2 - 1) + Math.max(-d, 0)) / n2;
+    gain = (gain * (n4 - 1) + Math.max(d, 0)) / n4;
+    loss = (loss * (n4 - 1) + Math.max(-d, 0)) / n4;
     out[i] = value2();
   }
   return out;
@@ -14243,26 +14243,26 @@ function trueRange(bars) {
     return Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
   });
 }
-function atr(bars, n2 = 14) {
+function atr(bars, n4 = 14) {
   const tr = trueRange(bars);
   const out = new Array(bars.length).fill(void 0);
-  if (bars.length <= n2) return out;
-  let prev = tr.slice(1, n2 + 1).reduce((a, b) => a + b, 0) / n2;
-  out[n2] = prev;
-  for (let i = n2 + 1; i < bars.length; i++) {
-    prev = (prev * (n2 - 1) + tr[i]) / n2;
+  if (bars.length <= n4) return out;
+  let prev = tr.slice(1, n4 + 1).reduce((a, b) => a + b, 0) / n4;
+  out[n4] = prev;
+  for (let i = n4 + 1; i < bars.length; i++) {
+    prev = (prev * (n4 - 1) + tr[i]) / n4;
     out[i] = prev;
   }
   return out;
 }
-function bollinger(closes, n2 = 20, k = 2) {
-  const mid2 = sma(closes, n2);
+function bollinger(closes, n4 = 20, k = 2) {
+  const mid2 = sma(closes, n4);
   return closes.map((_, i) => {
     const m = mid2[i];
     if (m === void 0) return void 0;
     let v = 0;
-    for (let j = i - n2 + 1; j <= i; j++) v += (closes[j] - m) ** 2;
-    const sd = Math.sqrt(v / n2);
+    for (let j = i - n4 + 1; j <= i; j++) v += (closes[j] - m) ** 2;
+    const sd = Math.sqrt(v / n4);
     return { middle: m, upper: m + k * sd, lower: m - k * sd };
   });
 }
@@ -14289,8 +14289,8 @@ function maxDrawdown(bars) {
   }
   return worst;
 }
-function lookback(xs, n2) {
-  return xs.length > n2 ? xs[xs.length - 1 - n2] : void 0;
+function lookback(xs, n4) {
+  return xs.length > n4 ? xs[xs.length - 1 - n4] : void 0;
 }
 function lastValue(xs) {
   for (let i = xs.length - 1; i >= 0; i--) if (xs[i] !== void 0) return xs[i];
@@ -14582,8 +14582,8 @@ var EvidenceStore = class _EvidenceStore {
 var lockPath = (dir2) => join7(dir2, `${EVIDENCE_FILE}.lock`);
 function readReserved(dir2) {
   try {
-    const n2 = Number(readFileSync10(join7(dir2, EVIDENCE_IDS_FILE), "utf8").trim());
-    return Number.isSafeInteger(n2) && n2 > 0 ? n2 : 0;
+    const n4 = Number(readFileSync10(join7(dir2, EVIDENCE_IDS_FILE), "utf8").trim());
+    return Number.isSafeInteger(n4) && n4 > 0 ? n4 : 0;
   } catch {
     return 0;
   }
@@ -14600,11 +14600,11 @@ function formatEvidence(i) {
   ].filter(Boolean).join(", ");
   return `[${i.id}] ${i.label} = ${value2}${unit} (${facts})`;
 }
-function formatNumber(n2) {
-  if (Number.isInteger(n2)) return String(n2);
-  const abs = Math.abs(n2);
+function formatNumber(n4) {
+  if (Number.isInteger(n4)) return String(n4);
+  const abs = Math.abs(n4);
   const decimals = abs >= 1e3 ? 2 : abs >= 1 ? 4 : 6;
-  return String(Number(n2.toFixed(decimals)));
+  return String(Number(n4.toFixed(decimals)));
 }
 function readDocText(dir2, item) {
   if (!item.doc) return void 0;
@@ -15129,8 +15129,8 @@ function storedTtl(path2) {
   try {
     fd = openSync4(path2, "r");
     const head = Buffer.alloc(96);
-    const n2 = readSync(fd, head, 0, head.length, 0);
-    const m = /"ttlMs":(\d+)/.exec(head.subarray(0, n2).toString("utf8"));
+    const n4 = readSync(fd, head, 0, head.length, 0);
+    const m = /"ttlMs":(\d+)/.exec(head.subarray(0, n4).toString("utf8"));
     return m ? Number(m[1]) : LONGEST_TTL_MS;
   } catch {
     return LONGEST_TTL_MS;
@@ -15242,7 +15242,7 @@ function parseCsvText(text2, delimiter3) {
 }
 function sniffDelimiter(text2) {
   for (const line2 of text2.split(/\r?\n/, 8)) {
-    const counts = [";", "	", ","].map((d) => [d, line2.split(d).length - 1]).filter(([, n2]) => n2 > 0);
+    const counts = [";", "	", ","].map((d) => [d, line2.split(d).length - 1]).filter(([, n4]) => n4 > 0);
     if (counts.length) return counts.sort((a, b) => b[1] - a[1])[0][0];
   }
   return ",";
@@ -15264,8 +15264,8 @@ function parseLooseNumber(raw) {
   const dot2 = s.lastIndexOf(".");
   if (comma > -1 && dot2 > -1) s = comma > dot2 ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
   else if (comma > -1) s = /,\d{3}(?!\d)/.test(s) && !/,\d{1,2}$/.test(s) && !/^[-+]?0,\d{3}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
-  const n2 = Number(s);
-  return Number.isFinite(n2) ? n2 : void 0;
+  const n4 = Number(s);
+  return Number.isFinite(n4) ? n4 : void 0;
 }
 function toCsv(rows) {
   const cell4 = (v) => {
@@ -15288,8 +15288,8 @@ var dayNumber = (iso5) => Math.round(Date.parse(`${iso5.slice(0, 10)}T00:00:00Z`
 function daysBetween(a, b) {
   return dayNumber(b) - dayNumber(a);
 }
-function shiftIsoDay(iso5, n2) {
-  return new Date((dayNumber(iso5) + n2) * dayMs).toISOString().slice(0, 10);
+function shiftIsoDay(iso5, n4) {
+  return new Date((dayNumber(iso5) + n4) * dayMs).toISOString().slice(0, 10);
 }
 function mdyToIso(s) {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((s ?? "").trim());
@@ -15302,8 +15302,8 @@ function monthYearToIso(s) {
   return m && month >= 0 ? `${m[2]}-${String(month + 1).padStart(2, "0")}` : void 0;
 }
 function finiteNumber(v) {
-  const n2 = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : Number.NaN;
-  return Number.isFinite(n2) ? n2 : void 0;
+  const n4 = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : Number.NaN;
+  return Number.isFinite(n4) ? n4 : void 0;
 }
 
 // src/providers/euronext.ts
@@ -15581,7 +15581,7 @@ function parseFtHistory(html) {
     const d = /\b[A-Z][a-z]{2}, ([A-Z][a-z]{2}) (\d{2}), (\d{4})</.exec(row);
     const cells = [...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)].map((c) => Number(c[1].replace(/,/g, "")));
     const month = d ? MONTHS2[d[1]] : void 0;
-    if (!d || !month || cells.length < 4 || !cells.slice(0, 4).every((n2) => Number.isFinite(n2) && n2 > 0)) continue;
+    if (!d || !month || cells.length < 4 || !cells.slice(0, 4).every((n4) => Number.isFinite(n4) && n4 > 0)) continue;
     const [open2, high, low, close] = cells;
     const date = `${d[3]}-${month}-${d[2]}`;
     bars.set(date, { date, open: open2, high, low, close });
@@ -15729,7 +15729,7 @@ async function resolveKraken(symbol) {
   return { symbol: `${base3}-${quote2}`, market: "crypto", kind: "crypto", name: `${base3}/${quote2}`, currency: quote2, venueId: found.id };
 }
 function parseKrakenOhlc(rows, interval) {
-  return rows.map(([t, o, h, l, c, vwap2, v, n2]) => {
+  return rows.map(([t, o, h, l, c, vwap2, v, n4]) => {
     const iso5 = new Date(t * 1e3).toISOString();
     return {
       date: interval === "1d" || interval === "1w" ? iso5.slice(0, 10) : iso5,
@@ -15739,7 +15739,7 @@ function parseKrakenOhlc(rows, interval) {
       close: Number(c),
       volume: Number(v),
       vwap: Number(vwap2),
-      trades: n2
+      trades: n4
     };
   });
 }
@@ -16634,7 +16634,7 @@ function localTimeToUtc(day4, hhmm, timeZone) {
 }
 var utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
 var fmt = (d) => d.toISOString().slice(0, 10);
-var addDays = (d, n2) => new Date(d.getTime() + n2 * 864e5);
+var addDays = (d, n4) => new Date(d.getTime() + n4 * 864e5);
 function easterSunday(year) {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -16652,11 +16652,11 @@ function easterSunday(year) {
   const day4 = (h + l - 7 * m + 114) % 31 + 1;
   return utc(year, month, day4);
 }
-function nthWeekday(year, month, weekday, n2) {
-  if (n2 > 0) {
+function nthWeekday(year, month, weekday, n4) {
+  if (n4 > 0) {
     const first = utc(year, month, 1);
     const offset2 = (weekday - first.getUTCDay() + 7) % 7;
-    return addDays(first, offset2 + (n2 - 1) * 7);
+    return addDays(first, offset2 + (n4 - 1) * 7);
   }
   const last2 = utc(year, month + 1, 0);
   const offset = (last2.getUTCDay() - weekday + 7) % 7;
@@ -16749,7 +16749,7 @@ function yearOf(market, year) {
   let y = YEARS.get(key2);
   if (!y) {
     const list = holidays(market, year);
-    const strays = [year - 1, year + 1].flatMap((n2) => specialClosures(market, n2).closures.filter((c) => c.date.startsWith(`${year}-`)));
+    const strays = [year - 1, year + 1].flatMap((n4) => specialClosures(market, n4).closures.filter((c) => c.date.startsWith(`${year}-`)));
     y = {
       closed: new Set([...list.filter((h) => h.kind === "closed"), ...strays].map((h) => h.date)),
       early: new Map(list.filter((h) => h.kind === "early-close").map((h) => [h.date, h]))
@@ -16765,10 +16765,10 @@ function isTradingDay(market, date) {
   if (!market) return true;
   return !yearOf(market, d.getUTCFullYear()).closed.has(date);
 }
-function nextSessions(market, from, n2) {
+function nextSessions(market, from, n4) {
   const out = [];
   let d = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
-  for (let guard = 0; out.length < n2 && guard < 400; guard++, d = addDays(d, 1)) {
+  for (let guard = 0; out.length < n4 && guard < 400; guard++, d = addDays(d, 1)) {
     const day4 = fmt(d);
     if (!isTradingDay(market, day4)) continue;
     const e = yearOf(market, d.getUTCFullYear()).early.get(day4);
@@ -16776,9 +16776,9 @@ function nextSessions(market, from, n2) {
   }
   return out;
 }
-function addSessions(market, from, n2) {
+function addSessions(market, from, n4) {
   let d = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
-  let left = n2;
+  let left = n4;
   for (let guard = 0; left > 0 && guard < 2e3; guard++) {
     d = addDays(d, 1);
     if (isTradingDay(market, fmt(d))) left--;
@@ -16994,7 +16994,7 @@ function asWritten(r3) {
 }
 function asWrittenPair(r3) {
   const sub = r3.substituted;
-  return sub ? { symbol: sub.written, notes: r3.notes.filter((n2) => n2 !== sub.note) } : { symbol: r3.instrument.symbol, notes: r3.notes };
+  return sub ? { symbol: sub.written, notes: r3.notes.filter((n4) => n4 !== sub.note) } : { symbol: r3.instrument.symbol, notes: r3.notes };
 }
 function samePair(a, b) {
   const bare2 = (i) => i.symbol.toUpperCase().replace(/[-/_]/g, "");
@@ -17151,11 +17151,11 @@ async function analyzeSymbol(raw, dir2, opts = {}) {
     ["6m", 126],
     ["1y", 252]
   ];
-  for (const [label2, n2] of spans) {
-    const base3 = lookback(closes, n2);
+  for (const [label2, n4] of spans) {
+    const base3 = lookback(closes, n4);
     if (base3 !== void 0)
       add2(`return${label2}`, `${label2} price return`, (last2.close / base3 - 1) * 100, "%", derived(last2.date), {
-        formula: `(close / close[${n2} bars ago] \u2212 1) \xD7 100`
+        formula: `(close / close[${n4} bars ago] \u2212 1) \xD7 100`
       });
   }
   const s50 = lastValue(sma(closes, 50));
@@ -17205,7 +17205,7 @@ async function analyzeSymbol(raw, dir2, opts = {}) {
   }
   mkdirSync9(dir2, { recursive: true });
   store.save();
-  const notes = [...series.notes, ...quote2.notes.filter((n2) => !series.notes.includes(n2))];
+  const notes = [...series.notes, ...quote2.notes.filter((n4) => !series.notes.includes(n4))];
   writeArtifact(join17(dir2, "BRIEF.md"), briefMarkdown(store, instrument.symbol, instrument.name, series, quote2, notes));
   writeArtifact(join17(dir2, "RUNBOOK.md"), runbookMarkdown(dir2, instrument.symbol));
   writeArtifact(join17(dir2, "bars.json"), `${JSON.stringify(bars.slice(-perYear))}
@@ -17248,7 +17248,7 @@ function briefMarkdown(store, symbol, name, series, quote2, notes) {
     if (!items.length) continue;
     lines.push(`## ${title}`, "", ...items.map((i) => `- ${formatEvidence(i)}${i.formula ? ` \u2014 ${i.formula}` : ""}`), "");
   }
-  if (notes.length) lines.push("## Notes", "", ...notes.map((n2) => `- ${n2}`), "");
+  if (notes.length) lines.push("## Notes", "", ...notes.map((n4) => `- ${n4}`), "");
   return `${lines.join("\n")}
 `;
 }
@@ -17330,7 +17330,7 @@ function formatDatasets(results) {
         );
       lines.push(UNTRUSTED_CLOSE);
     }
-    for (const n2 of ds.notes) lines.push(`  note: ${n2}`);
+    for (const n4 of ds.notes) lines.push(`  note: ${n4}`);
     lines.push("");
   }
   return `${lines.join("\n").trimEnd()}
@@ -17674,13 +17674,13 @@ function frenchDate(s) {
   return m && month >= 0 ? `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}` : void 0;
 }
 function classifyNature(nature) {
-  const n2 = nature.toLowerCase();
-  if (/nantissement|pledge/.test(n2)) return "pledge";
-  if (/souscription|subscription/.test(n2)) return "subscription";
-  if (/exercice|exercise/.test(n2)) return "exercise";
-  if (/attribution|gratuite|grant|award/.test(n2)) return "grant";
-  if (/cession|vente|disposal|sale/.test(n2)) return "sell";
-  if (/acquisition|achat|purchase/.test(n2)) return "buy";
+  const n4 = nature.toLowerCase();
+  if (/nantissement|pledge/.test(n4)) return "pledge";
+  if (/souscription|subscription/.test(n4)) return "subscription";
+  if (/exercice|exercise/.test(n4)) return "exercise";
+  if (/attribution|gratuite|grant|award/.test(n4)) return "grant";
+  if (/cession|vente|disposal|sale/.test(n4)) return "sell";
+  if (/acquisition|achat|purchase/.test(n4)) return "buy";
   return "other";
 }
 var LABELS = [
@@ -18054,9 +18054,9 @@ function parseEsefReport(json3) {
     if (!values.length && def2.id === "liabilities") {
       const nc = pick3(["NoncurrentLiabilities"], "instant");
       const cur = pick3(["CurrentLiabilities"], "instant");
-      values = nc.flatMap((n2) => {
-        const c = cur.find((x) => x.end === n2.end && x.unit === n2.unit);
-        return c ? [{ ...n2, value: n2.value + c.value, concept: "derived", formula: "NoncurrentLiabilities + CurrentLiabilities" }] : [];
+      values = nc.flatMap((n4) => {
+        const c = cur.find((x) => x.end === n4.end && x.unit === n4.unit);
+        return c ? [{ ...n4, value: n4.value + c.value, concept: "derived", formula: "NoncurrentLiabilities + CurrentLiabilities" }] : [];
       });
     }
     if (values.length) metrics.push({ id: def2.id, label: def2.label, values });
@@ -18066,13 +18066,13 @@ function parseEsefReport(json3) {
   const debt = total.length ? total : (() => {
     const nc = pick3(["NoncurrentBorrowings", "LongtermBorrowings", "NoncurrentPortionOfNoncurrentBorrowings"], "instant");
     const cur = pick3(["CurrentBorrowings", "CurrentBorrowingsAndCurrentPortionOfNoncurrentBorrowings", "ShorttermBorrowings"], "instant");
-    return nc.map((n2) => {
-      const c = cur.find((x) => x.end === n2.end && x.unit === n2.unit);
+    return nc.map((n4) => {
+      const c = cur.find((x) => x.end === n4.end && x.unit === n4.unit);
       return {
-        ...n2,
-        value: n2.value + (c?.value ?? 0),
+        ...n4,
+        value: n4.value + (c?.value ?? 0),
         concept: "derived",
-        formula: c ? `${n2.concept} + ${c.concept}` : `${n2.concept} (no current borrowings tagged)`
+        formula: c ? `${n4.concept} + ${c.concept}` : `${n4.concept} (no current borrowings tagged)`
       };
     });
   })();
@@ -18288,8 +18288,8 @@ function xmlValue(xml2, ...path2) {
 function xmlNumber(xml2, ...path2) {
   const v = xmlValue(xml2, ...path2);
   if (v === void 0) return void 0;
-  const n2 = Number(v.replace(/,/g, ""));
-  return Number.isFinite(n2) ? n2 : void 0;
+  const n4 = Number(v.replace(/,/g, ""));
+  return Number.isFinite(n4) ? n4 : void 0;
 }
 
 // src/providers/fundamentals/zip.ts
@@ -18315,7 +18315,7 @@ function zipEntries(buf) {
   if (cdOffset + cdSize > buf.length) throw new Error("truncated ZIP archive");
   const out = [];
   let p = cdOffset;
-  for (let n2 = 0; n2 < count; n2++) {
+  for (let n4 = 0; n4 < count; n4++) {
     if (p + 46 > buf.length || buf.readUInt32LE(p) !== CEN) throw new Error("malformed ZIP central directory");
     const flags = buf.readUInt16LE(p + 8);
     const method = buf.readUInt16LE(p + 10);
@@ -18616,8 +18616,8 @@ async function nasdaqAnalyst(symbol) {
     const mean2 = ratings.data?.meanRatingType;
     if (typeof mean2 === "string" && /^[A-Za-z ]{1,20}$/.test(mean2))
       points.push({ key: `${T}.analyst.rating.mean`, label: `${T} mean analyst rating`, value: mean2, asOf: day4 });
-    const n2 = num2(/Based on (\d+) analysts/.exec(ratings.data?.ratingsSummary ?? "")?.[1]);
-    points.push(...pt(`${T}.analyst.ratings.count`, `${T} analysts offering a recommendation`, n2, "count", day4));
+    const n4 = num2(/Based on (\d+) analysts/.exec(ratings.data?.ratingsSummary ?? "")?.[1]);
+    points.push(...pt(`${T}.analyst.ratings.count`, `${T} analysts offering a recommendation`, n4, "count", day4));
     if (points.length) out.push(dataset("analyst", `${T} analyst price targets and ratings`, T, points, target.url, target.res.fetchedAt));
   } else missing.push("target price");
   const f3 = forecast.data ? parseEarningsForecast(forecast.data) : void 0;
@@ -19315,9 +19315,9 @@ function parseSubmissions(json3) {
   const cik = Number(json3.cik ?? 0);
   const r3 = json3.filings?.recent ?? {};
   const col = (k, i) => String(r3[k]?.[i] ?? "");
-  const n2 = r3.accessionNumber?.length ?? 0;
+  const n4 = r3.accessionNumber?.length ?? 0;
   const filings = [];
-  for (let i = 0; i < n2; i++) {
+  for (let i = 0; i < n4; i++) {
     const accession = col("accessionNumber", i);
     const primaryDocument = col("primaryDocument", i);
     const base3 = archiveBase(cik, accession);
@@ -19542,7 +19542,7 @@ async function managerFor(manager) {
 async function holdingsOf(cik, f3) {
   const base3 = archiveBase(cik, f3.accession);
   const index = await secJson(`${base3}/index.json`);
-  const xmls = (index.data.directory?.item ?? []).map((i) => i.name ?? "").filter((n2) => n2.toLowerCase().endsWith(".xml") && n2.toLowerCase() !== "primary_doc.xml");
+  const xmls = (index.data.directory?.item ?? []).map((i) => i.name ?? "").filter((n4) => n4.toLowerCase().endsWith(".xml") && n4.toLowerCase() !== "primary_doc.xml");
   for (const name of xmls) {
     const res = await secText(`${base3}/${name}`);
     if (/informationTable/i.test(res.body)) return { holdings: parse13fTable(res.body, { thousands: f3.filingDate < "2023-01-03" }), url: `${base3}/${name}` };
@@ -19628,11 +19628,11 @@ async function sec13f(manager, opts = {}) {
   if (diffs) {
     const counts = { new: 0, added: 0, trimmed: 0, sold: 0, unchanged: 0 };
     for (const d of diffs) counts[d.change]++;
-    for (const [c, n2] of Object.entries(counts))
+    for (const [c, n4] of Object.entries(counts))
       points.push({
         key: `${subject}.13f.changes.${c}.count`,
         label: `${subject} 13F positions ${c} vs previous quarter`,
-        value: n2,
+        value: n4,
         unit: "count",
         asOf: period2
       });
@@ -19799,7 +19799,7 @@ function netOfAmendments(filings) {
     };
     let ambiguous = 0;
     let byPrice = 0;
-    const correct = (r3) => {
+    const correct2 = (r3) => {
       const cands = targets2.flatMap((j) => live[j].flatMap((t, k) => t.date === r3.date && t.code === r3.code ? [{ j, k, t }] : []));
       const samePrice = cands.filter((c) => c.t.price === r3.price);
       const sameShares = cands.filter((c) => c.t.shares === r3.shares);
@@ -19813,10 +19813,10 @@ function netOfAmendments(filings) {
       return true;
     };
     const changed = a.transactions.filter((r3) => !supersede((t) => sameLine(t, r3)));
-    const added = changed.filter((r3) => !correct(r3));
-    const n2 = a.transactions.length;
+    const added = changed.filter((r3) => !correct2(r3));
+    const n4 = a.transactions.length;
     notes.push(
-      `${name} amends the form filed ${a.originalFiled}: ${n2 - added.length} of its ${n2} line${n2 > 1 ? "s" : ""} replace${n2 - added.length === 1 ? "s" : ""} what that form reported${added.length ? `, ${added.length} ${added.length > 1 ? "are" : "is"} counted as new (a line whose date or code was corrected cannot be matched to the one it replaces${ambiguous ? `; ${ambiguous} could replace several lines of its day, neither price nor share count telling which, and none is picked` : ""})` : ""}${byPrice ? `; ${byPrice} line${byPrice > 1 ? "s" : ""} matched one line by price and another by the same share count: the line of the same price is taken as the one whose share count was corrected` : ""}`
+      `${name} amends the form filed ${a.originalFiled}: ${n4 - added.length} of its ${n4} line${n4 > 1 ? "s" : ""} replace${n4 - added.length === 1 ? "s" : ""} what that form reported${added.length ? `, ${added.length} ${added.length > 1 ? "are" : "is"} counted as new (a line whose date or code was corrected cannot be matched to the one it replaces${ambiguous ? `; ${ambiguous} could replace several lines of its day, neither price nor share count telling which, and none is picked` : ""})` : ""}${byPrice ? `; ${byPrice} line${byPrice > 1 ? "s" : ""} matched one line by price and another by the same share count: the line of the same price is taken as the one whose share count was corrected` : ""}`
     );
   }
   return { transactions: live, notes };
@@ -19867,7 +19867,7 @@ async function form4Xml(cik, f3) {
     }
   }
   const index = await secJson(`${base3}/index.json`);
-  const name = index.data.directory?.item?.map((i) => i.name ?? "").find((n2) => n2.endsWith(".xml"));
+  const name = index.data.directory?.item?.map((i) => i.name ?? "").find((n4) => n4.endsWith(".xml"));
   if (!name) throw new ProviderError(SEC_SOURCE, `no XML document in filing ${f3.accession}`, 404);
   const res = await secText(`${base3}/${name}`);
   return { xml: res.body, url: `${base3}/${name}` };
@@ -20221,56 +20221,56 @@ var status = (key2, label2, query2, prefer, maxAgeDays, note) => ({
 });
 function jurisdictionKeys(country2) {
   const c = country2.toUpperCase();
-  const n2 = countryName(c);
+  const n4 = countryName(c);
   const y = clockNow().getUTCFullYear();
   const keys = [
     status(
       "polymarket",
-      `Polymarket access for residents of ${n2}`,
-      `Polymarket ${n2} legal ban regulator ${y}`,
+      `Polymarket access for residents of ${n4}`,
+      `Polymarket ${n4} legal ban regulator ${y}`,
       "the national gambling or financial regulator (its decisions, blocked-site or authorised-operator lists)",
       90,
       `${STATUS_NOTE} A Polymarket that is not "allowed" is not read, not paper-traded and never bet.`
     ),
     status(
       "kalshi",
-      `Kalshi event contracts for residents of ${n2}`,
-      `Kalshi ${n2} residents event contracts legal ${y}`,
+      `Kalshi event contracts for residents of ${n4}`,
+      `Kalshi ${n4} residents event contracts legal ${y}`,
       "the national gambling or derivatives regulator, and Kalshi's own list of supported countries",
       90,
       `${STATUS_NOTE} Live Kalshi orders need "allowed"; anything else is paper only.`
     ),
     status(
       "us-domiciled-etf",
-      `Retail access to US-domiciled ETFs for residents of ${n2}`,
-      `${n2} retail investors US-domiciled ETF access key information document PRIIPs ${y}`,
+      `Retail access to US-domiciled ETFs for residents of ${n4}`,
+      `${n4} retail investors US-domiciled ETF access key information document PRIIPs ${y}`,
       "the financial regulator or the law on retail investment products (for the EU/EEA, Regulation (EU) 1286/2014 on eur-lex.europa.eu)",
       180,
       `${STATUS_NOTE} A US-domiciled ETF is proposed and passes the risk gate only when this is "allowed".`
     ),
     status(
       "crypto-casp",
-      `Authorisation crypto-asset platforms need to serve residents of ${n2}`,
-      `${n2} crypto-asset service provider authorisation register regulator ${y}`,
+      `Authorisation crypto-asset platforms need to serve residents of ${n4}`,
+      `${n4} crypto-asset service provider authorisation register regulator ${y}`,
       "the financial regulator (EU/EEA: MiCA and ESMA's register; UK: the FCA; Switzerland: FINMA; elsewhere the national regulator)",
       180,
       'allowed: no authorisation is needed; restricted: only authorised platforms may serve residents (say in crypto-register which register lists them); blocked: crypto-asset services are banned; unknown: the sources do not settle it. Live crypto orders need "allowed", or "restricted" with the venue found on the register.'
     ),
     {
       key: "crypto-register",
-      label: `The register of authorised crypto-asset platforms for residents of ${n2}`,
+      label: `The register of authorised crypto-asset platforms for residents of ${n4}`,
       type: "text",
       unit: "esma-mica | other | none",
       values: CRYPTO_REGISTERS,
-      query: `${n2} official register authorised crypto-asset service providers`,
+      query: `${n4} official register authorised crypto-asset service providers`,
       prefer: "the regulator that keeps the register",
       maxAgeDays: 180,
       note: `esma-mica: ESMA's MiCA interim register (EU/EEA) \u2014 ultrastock reads it before each live crypto order; other: another register (FCA, FINMA, a state regulator\u2026) \u2014 name it and its URL in "note"; ultrastock cannot read it, so each venue needs its own fact cryptoVenue.<venue> ("allowed" once found on that register); none: no register applies.`
     },
     status(
       "foreign-accounts",
-      `Duty to report accounts held abroad (broker, crypto platform) for residents of ${n2}`,
-      `${n2} declare foreign bank securities crypto account tax authority form ${y}`,
+      `Duty to report accounts held abroad (broker, crypto platform) for residents of ${n4}`,
+      `${n4} declare foreign bank securities crypto account tax authority form ${y}`,
       "the tax authority",
       180,
       'allowed: no reporting duty; restricted: a duty applies \u2014 name the form(s) and thresholds in "note"; blocked: residents may not hold such accounts; unknown: the sources do not settle it.'
@@ -20300,13 +20300,13 @@ var JURISDICTION = defineDomain({
   keysFor: jurisdictionKeys,
   strict: () => true,
   extraKey: (key2, country2) => {
-    const n2 = countryName(country2);
+    const n4 = countryName(country2);
     const v = VENUE_KEY.exec(key2)?.[1];
     if (v)
       return status(
         key2,
-        `${v} authorised to offer crypto-asset services to residents of ${n2}`,
-        `${v} authorised crypto-asset service provider ${n2} register`,
+        `${v} authorised to offer crypto-asset services to residents of ${n4}`,
+        `${v} authorised crypto-asset service provider ${n4} register`,
         "the register named in crypto-register",
         180,
         `${STATUS_NOTE} Always read: "blocked" or "restricted" refuses live orders on ${v} whatever the register says. When crypto-register is "other" (a register ultrastock cannot query itself), "allowed" is what lets them through.`
@@ -20315,8 +20315,8 @@ var JURISDICTION = defineDomain({
     if (coin)
       return status(
         key2,
-        `Whether residents of ${n2} may buy, sell or be quoted in ${coin.toUpperCase()} on a crypto-asset platform`,
-        `${coin.toUpperCase()} stablecoin ${n2} residents crypto platform trading allowed regulator ${clockNow().getUTCFullYear()}`,
+        `Whether residents of ${n4} may buy, sell or be quoted in ${coin.toUpperCase()} on a crypto-asset platform`,
+        `${coin.toUpperCase()} stablecoin ${n4} residents crypto platform trading allowed regulator ${clockNow().getUTCFullYear()}`,
         "the financial regulator (EU/EEA: MiCA's rules on e-money tokens and ESMA's register of their issuers)",
         180,
         `${STATUS_NOTE} A live order quoted in ${coin.toUpperCase()} needs "allowed"; a plan quoted in it says what the research concluded.`
@@ -20325,10 +20325,10 @@ var JURISDICTION = defineDomain({
     if (l)
       return {
         key: key2,
-        label: `LEI of the ${l} entity that serves residents of ${n2}`,
+        label: `LEI of the ${l} entity that serves residents of ${n4}`,
         type: "text",
         unit: "20-character LEI",
-        query: `${l} legal entity identifier ${n2} entity`,
+        query: `${l} legal entity identifier ${n4} entity`,
         prefer: "GLEIF (search.gleif.org) or the register entry",
         maxAgeDays: 365,
         note: "When stored, ESMA's register is matched on this LEI rather than on the venue's name."
@@ -20736,10 +20736,10 @@ function countryCodeProblem(raw) {
   return !name || name === "Unknown Region" ? `"${c}" is not an ISO 3166 alpha-2 country code (FR, US, GB, DE\u2026)` : void 0;
 }
 function num3(v, min, max, integer = false) {
-  const n2 = Number(v);
-  if (!Number.isFinite(n2) || n2 < min || n2 > max || integer && !Number.isInteger(n2))
+  const n4 = Number(v);
+  if (!Number.isFinite(n4) || n4 < min || n4 > max || integer && !Number.isInteger(n4))
     throw new Error(`expected ${integer ? "a whole number" : "a number"} between ${min} and ${max}, not "${v}"`);
-  return n2;
+  return n4;
 }
 function bool(v) {
   if (/^(true|yes|1|oui)$/i.test(v)) return true;
@@ -21145,9 +21145,9 @@ function coinPoints(c, vs = "usd") {
   return out;
 }
 async function coingeckoCategorySymbols(category, limit = 250) {
-  const n2 = Math.min(Math.max(limit, 1), 250);
+  const n4 = Math.min(Math.max(limit, 1), 250);
   const r3 = await get3(
-    `/coins/markets?vs_currency=usd&category=${encodeURIComponent(category)}&order=market_cap_desc&per_page=${n2}&page=1`,
+    `/coins/markets?vs_currency=usd&category=${encodeURIComponent(category)}&order=market_cap_desc&per_page=${n4}&page=1`,
     `the ${category} category`
   );
   if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE11, `the ${category} category returned no coin`);
@@ -21182,10 +21182,10 @@ async function coingeckoSearch(query2, limit = 10) {
   if (!hits.length) throw new ProviderError(SOURCE11, "no coin matches the query", 404);
   const points = [];
   hits.forEach((h, i) => {
-    const n2 = i + 1;
-    points.push({ key: `CG.search.${n2}.id`, label: `CoinGecko search hit ${n2} id`, value: h.id, untrusted: true });
-    points.push({ key: `CG.search.${n2}.name`, label: `CoinGecko search hit ${n2} name and ticker`, value: `${h.name} (${h.symbol})`, untrusted: true });
-    if (h.rank !== void 0) points.push({ key: `CG.search.${n2}.rank`, label: `CoinGecko search hit ${n2} market cap rank`, value: h.rank, unit: "count" });
+    const n4 = i + 1;
+    points.push({ key: `CG.search.${n4}.id`, label: `CoinGecko search hit ${n4} id`, value: h.id, untrusted: true });
+    points.push({ key: `CG.search.${n4}.name`, label: `CoinGecko search hit ${n4} name and ticker`, value: `${h.name} (${h.symbol})`, untrusted: true });
+    if (h.rank !== void 0) points.push({ key: `CG.search.${n4}.rank`, label: `CoinGecko search hit ${n4} market cap rank`, value: h.rank, unit: "count" });
   });
   return {
     kind: "crypto-search",
@@ -21229,8 +21229,8 @@ function parseCoinmetricsRows(data) {
     const values = {};
     for (const [k, v] of Object.entries(r3)) {
       if (k === "asset" || k === "time") continue;
-      const n2 = Number(v);
-      if (v !== "" && Number.isFinite(n2)) values[k] = n2;
+      const n4 = Number(v);
+      if (v !== "" && Number.isFinite(n4)) values[k] = n4;
     }
     rows.push({ date, values });
   }
@@ -21280,8 +21280,8 @@ async function coinmetricsSeries(asset, days = 30) {
   const a = asset.toLowerCase();
   const metrics = COMMUNITY_METRICS[a];
   if (!metrics) throw new ProviderError(SOURCE12, `${asset}: no community-tier metrics verified for this asset (btc, eth are)`, 403);
-  const n2 = Math.min(Math.max(Math.round(days), 2), 1e3);
-  const url = `${BASE14}/timeseries/asset-metrics?assets=${a}&metrics=${metrics.join(",")}&frequency=1d&page_size=${n2}&paging_from=end`;
+  const n4 = Math.min(Math.max(Math.round(days), 2), 1e3);
+  const url = `${BASE14}/timeseries/asset-metrics?assets=${a}&metrics=${metrics.join(",")}&frequency=1d&page_size=${n4}&paging_from=end`;
   const res = await fetchJson(url, { hostIntervalMs: 700 });
   if (res.status === 403) throw new ProviderError(SOURCE12, `${asset}: a requested metric is not on the community tier (403)`, 403);
   if (!res.ok || !Array.isArray(res.data?.data))
@@ -21713,8 +21713,8 @@ function parseTreasuryCsv(text2) {
     const yields = {};
     for (const [h, v] of Object.entries(r3)) {
       const tenor = tenorOf(h);
-      const n2 = parseLooseNumber(v);
-      if (tenor && n2 !== void 0) yields[tenor] = n2;
+      const n4 = parseLooseNumber(v);
+      if (tenor && n4 !== void 0) yields[tenor] = n4;
     }
     if (Object.keys(yields).length) rows.push({ date, yields });
   }
@@ -22086,22 +22086,22 @@ function stdev(xs) {
   return Math.sqrt(variance(xs));
 }
 function skewness(xs) {
-  const n2 = xs.length;
-  if (n2 < 3) return Number.NaN;
+  const n4 = xs.length;
+  if (n4 < 3) return Number.NaN;
   const m = mean(xs);
   const sd = stdev(xs);
   let s = 0;
   for (const x of xs) s += ((x - m) / sd) ** 3;
-  return n2 / ((n2 - 1) * (n2 - 2)) * s;
+  return n4 / ((n4 - 1) * (n4 - 2)) * s;
 }
 function excessKurtosis(xs) {
-  const n2 = xs.length;
-  if (n2 < 4) return Number.NaN;
+  const n4 = xs.length;
+  if (n4 < 4) return Number.NaN;
   const m = mean(xs);
   const sd = stdev(xs);
   let s = 0;
   for (const x of xs) s += ((x - m) / sd) ** 4;
-  return n2 * (n2 + 1) / ((n2 - 1) * (n2 - 2) * (n2 - 3)) * s - 3 * (n2 - 1) ** 2 / ((n2 - 2) * (n2 - 3));
+  return n4 * (n4 + 1) / ((n4 - 1) * (n4 - 2) * (n4 - 3)) * s - 3 * (n4 - 1) ** 2 / ((n4 - 2) * (n4 - 3));
 }
 function quantile(xs, p) {
   if (!xs.length) return Number.NaN;
@@ -22111,17 +22111,17 @@ function quantile(xs, p) {
   return s[lo] + (h - lo) * ((s[Math.min(lo + 1, s.length - 1)] ?? s[lo]) - s[lo]);
 }
 function covariance(a, b) {
-  const n2 = Math.min(a.length, b.length);
-  if (n2 < 2) return Number.NaN;
-  const ma = mean(a.slice(0, n2));
-  const mb = mean(b.slice(0, n2));
+  const n4 = Math.min(a.length, b.length);
+  if (n4 < 2) return Number.NaN;
+  const ma = mean(a.slice(0, n4));
+  const mb = mean(b.slice(0, n4));
   let s = 0;
-  for (let i = 0; i < n2; i++) s += (a[i] - ma) * (b[i] - mb);
-  return s / (n2 - 1);
+  for (let i = 0; i < n4; i++) s += (a[i] - ma) * (b[i] - mb);
+  return s / (n4 - 1);
 }
 function correlation(a, b) {
-  const n2 = Math.min(a.length, b.length);
-  return covariance(a.slice(0, n2), b.slice(0, n2)) / (stdev(a.slice(0, n2)) * stdev(b.slice(0, n2)));
+  const n4 = Math.min(a.length, b.length);
+  return covariance(a.slice(0, n4), b.slice(0, n4)) / (stdev(a.slice(0, n4)) * stdev(b.slice(0, n4)));
 }
 function ranks(xs) {
   const idx = xs.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]);
@@ -22136,8 +22136,8 @@ function ranks(xs) {
   return r3;
 }
 function spearman(a, b) {
-  const n2 = Math.min(a.length, b.length);
-  return correlation(ranks(a.slice(0, n2)), ranks(b.slice(0, n2)));
+  const n4 = Math.min(a.length, b.length);
+  return correlation(ranks(a.slice(0, n4)), ranks(b.slice(0, n4)));
 }
 function correlationMatrix(series) {
   return series.map((a, i) => series.map((b, j) => i === j ? 1 : correlation(a, b)));
@@ -22172,38 +22172,38 @@ function normInv(p) {
   return (((((a[0] * r3 + a[1]) * r3 + a[2]) * r3 + a[3]) * r3 + a[4]) * r3 + a[5]) * q / (((((b[0] * r3 + b[1]) * r3 + b[2]) * r3 + b[3]) * r3 + b[4]) * r3 + 1);
 }
 function solve(A, b) {
-  const n2 = A.length;
+  const n4 = A.length;
   const M2 = A.map((row, i) => [...row, b[i]]);
-  for (let col = 0; col < n2; col++) {
+  for (let col = 0; col < n4; col++) {
     let piv = col;
-    for (let r3 = col + 1; r3 < n2; r3++) if (Math.abs(M2[r3][col]) > Math.abs(M2[piv][col])) piv = r3;
+    for (let r3 = col + 1; r3 < n4; r3++) if (Math.abs(M2[r3][col]) > Math.abs(M2[piv][col])) piv = r3;
     [M2[col], M2[piv]] = [M2[piv], M2[col]];
     const p = M2[col][col];
     if (Math.abs(p) < 1e-14) throw new Error("singular matrix: regressors are collinear");
-    for (let r3 = 0; r3 < n2; r3++) {
+    for (let r3 = 0; r3 < n4; r3++) {
       if (r3 === col) continue;
       const f3 = M2[r3][col] / p;
-      for (let k = col; k <= n2; k++) M2[r3][k] -= f3 * M2[col][k];
+      for (let k = col; k <= n4; k++) M2[r3][k] -= f3 * M2[col][k];
     }
   }
-  return M2.map((row, i) => row[n2] / row[i]);
+  return M2.map((row, i) => row[n4] / row[i]);
 }
 function inverse(A) {
-  const n2 = A.length;
+  const n4 = A.length;
   const cols = Array.from(
-    { length: n2 },
+    { length: n4 },
     (_, j) => solve(
       A,
-      Array.from({ length: n2 }, (_2, i) => i === j ? 1 : 0)
+      Array.from({ length: n4 }, (_2, i) => i === j ? 1 : 0)
     )
   );
-  return Array.from({ length: n2 }, (_, i) => Array.from({ length: n2 }, (_2, j) => cols[j][i]));
+  return Array.from({ length: n4 }, (_, i) => Array.from({ length: n4 }, (_2, j) => cols[j][i]));
 }
 function ols(y, X, opts = {}) {
-  const n2 = y.length;
-  const rows = Array.from({ length: n2 }, (_, i) => [...opts.intercept === false ? [] : [1], ...X.map((col) => col[i])]);
+  const n4 = y.length;
+  const rows = Array.from({ length: n4 }, (_, i) => [...opts.intercept === false ? [] : [1], ...X.map((col) => col[i])]);
   const k = rows[0].length;
-  if (n2 <= k) throw new Error(`ols needs more observations (${n2}) than coefficients (${k})`);
+  if (n4 <= k) throw new Error(`ols needs more observations (${n4}) than coefficients (${k})`);
   const XtX = Array.from({ length: k }, (_, a) => Array.from({ length: k }, (_2, b) => rows.reduce((s, r3) => s + r3[a] * r3[b], 0)));
   const Xty = Array.from({ length: k }, (_, a) => rows.reduce((s, r3, i) => s + r3[a] * y[i], 0));
   const coef = solve(XtX, Xty);
@@ -22213,14 +22213,14 @@ function ols(y, X, opts = {}) {
   const ym = mean(y);
   const sst = y.reduce((s, v) => s + (v - ym) ** 2, 0);
   const inv = inverse(XtX);
-  const s2 = sse / (n2 - k);
+  const s2 = sse / (n4 - k);
   const se = inv.map((row, j) => Math.sqrt(s2 * row[j]));
-  const L = opts.hacLags ?? Math.floor(4 * (n2 / 100) ** (2 / 9));
+  const L = opts.hacLags ?? Math.floor(4 * (n4 / 100) ** (2 / 9));
   const S = Array.from({ length: k }, () => new Array(k).fill(0));
-  for (let t = 0; t < n2; t++) for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += residuals[t] ** 2 * rows[t][a] * rows[t][b];
+  for (let t = 0; t < n4; t++) for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += residuals[t] ** 2 * rows[t][a] * rows[t][b];
   for (let l = 1; l <= L; l++) {
     const w = 1 - l / (L + 1);
-    for (let t = l; t < n2; t++) {
+    for (let t = l; t < n4; t++) {
       const ee = residuals[t] * residuals[t - l];
       for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += w * ee * (rows[t][a] * rows[t - l][b] + rows[t - l][a] * rows[t][b]);
     }
@@ -22234,7 +22234,7 @@ function ols(y, X, opts = {}) {
     t: coef.map((c, j) => c / se[j]),
     r2: sst > 0 ? 1 - sse / sst : Number.NaN,
     residuals,
-    n: n2,
+    n: n4,
     hacSe,
     hacT: coef.map((c, j) => c / hacSe[j]),
     hacLags: L
@@ -22257,22 +22257,22 @@ function garmanKlassVol(bars) {
   return Math.sqrt(s / bars.length);
 }
 function yangZhangVol(bars) {
-  const n2 = bars.length - 1;
-  if (n2 < 2) return Number.NaN;
+  const n4 = bars.length - 1;
+  if (n4 < 2) return Number.NaN;
   const o = [];
   const c = [];
   let rs = 0;
-  for (let i = 1; i <= n2; i++) {
+  for (let i = 1; i <= n4; i++) {
     const b = bars[i];
     o.push(Math.log(b.open / bars[i - 1].close));
     c.push(Math.log(b.close / b.open));
     rs += Math.log(b.high / b.close) * Math.log(b.high / b.open) + Math.log(b.low / b.close) * Math.log(b.low / b.open);
   }
-  const k = 0.34 / (1.34 + (n2 + 1) / (n2 - 1));
-  return Math.sqrt(variance(o) + k * variance(c) + (1 - k) * (rs / n2));
+  const k = 0.34 / (1.34 + (n4 + 1) / (n4 - 1));
+  return Math.sqrt(variance(o) + k * variance(c) + (1 - k) * (rs / n4));
 }
 function nelderMead(f3, x0, opts = {}) {
-  const n2 = x0.length;
+  const n4 = x0.length;
   const step = opts.step ?? 0.1;
   let simplex = [x0, ...x0.map((_, i) => x0.map((v, j) => i === j ? v + (v === 0 ? step : step * Math.abs(v)) : v))];
   let values = simplex.map(f3);
@@ -22281,20 +22281,20 @@ function nelderMead(f3, x0, opts = {}) {
     const order = values.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
     simplex = order.map(([, i]) => simplex[i]);
     values = order.map(([v]) => v);
-    if (Math.abs(values[n2] - values[0]) < (opts.tol ?? 1e-10)) break;
-    const centroid = x0.map((_, j) => simplex.slice(0, n2).reduce((s, p) => s + p[j], 0) / n2);
-    const along = (t) => centroid.map((c, j) => c + t * (simplex[n2][j] - c));
+    if (Math.abs(values[n4] - values[0]) < (opts.tol ?? 1e-10)) break;
+    const centroid = x0.map((_, j) => simplex.slice(0, n4).reduce((s, p) => s + p[j], 0) / n4);
+    const along = (t) => centroid.map((c, j) => c + t * (simplex[n4][j] - c));
     const xr = along(-1);
     const fr = f3(xr);
     if (fr < values[0]) {
       const xe = along(-2);
       const fe = f3(xe);
-      [simplex[n2], values[n2]] = fe < fr ? [xe, fe] : [xr, fr];
-    } else if (fr < values[n2 - 1]) [simplex[n2], values[n2]] = [xr, fr];
+      [simplex[n4], values[n4]] = fe < fr ? [xe, fe] : [xr, fr];
+    } else if (fr < values[n4 - 1]) [simplex[n4], values[n4]] = [xr, fr];
     else {
-      const xc = along(fr < values[n2] ? -0.5 : 0.5);
+      const xc = along(fr < values[n4] ? -0.5 : 0.5);
       const fc = f3(xc);
-      if (fc < Math.min(fr, values[n2])) [simplex[n2], values[n2]] = [xc, fc];
+      if (fc < Math.min(fr, values[n4])) [simplex[n4], values[n4]] = [xc, fc];
       else {
         simplex = simplex.map((p, i) => i === 0 ? p : p.map((v, j) => simplex[0][j] + 0.5 * (v - simplex[0][j])));
         values = simplex.map(f3);
@@ -22395,8 +22395,8 @@ function halfLife(series) {
   return lambda < 0 ? Math.log(2) / -lambda : Number.POSITIVE_INFINITY;
 }
 function engleGranger(y, x) {
-  const n2 = Math.min(y.length, x.length);
-  const r3 = ols(y.slice(0, n2), [x.slice(0, n2)]);
+  const n4 = Math.min(y.length, x.length);
+  const r3 = ols(y.slice(0, n4), [x.slice(0, n4)]);
   const spread2 = r3.residuals;
   const adf = adfTest(spread2, void 0, { "1%": -3.9, "5%": -3.34, "10%": -3.04 });
   const sd = stdev(spread2);
@@ -22411,12 +22411,12 @@ function engleGranger(y, x) {
   };
 }
 function lowerTailDependence(a, b, q = 0.05) {
-  const n2 = Math.min(a.length, b.length);
-  const qa = quantile(a.slice(0, n2), q);
-  const qb = quantile(b.slice(0, n2), q);
+  const n4 = Math.min(a.length, b.length);
+  const qa = quantile(a.slice(0, n4), q);
+  const qb = quantile(b.slice(0, n4), q);
   let both2 = 0;
   let inA = 0;
-  for (let i = 0; i < n2; i++) {
+  for (let i = 0; i < n4; i++) {
     if (a[i] <= qa) {
       inA++;
       if (b[i] <= qb) both2++;
@@ -22425,8 +22425,8 @@ function lowerTailDependence(a, b, q = 0.05) {
   return inA ? both2 / inA : Number.NaN;
 }
 function hmm2(returns, maxIter = 200) {
-  const n2 = returns.length;
-  if (n2 < 30) throw new Error("a regime model needs at least 30 returns");
+  const n4 = returns.length;
+  if (n4 < 30) throw new Error("a regime model needs at least 30 returns");
   const sd = stdev(returns);
   let mu = [mean(returns), mean(returns)];
   let sig = [sd * 0.6, sd * 1.6];
@@ -22442,16 +22442,16 @@ function hmm2(returns, maxIter = 200) {
   for (; it < maxIter; it++) {
     alphaHat = [];
     const c = [];
-    for (let t = 0; t < n2; t++) {
+    for (let t = 0; t < n4; t++) {
       const prev = t === 0 ? pi : [0, 1].map((j) => alphaHat[t - 1][0] * A[0][j] + alphaHat[t - 1][1] * A[1][j]);
       const a = [0, 1].map((j) => prev[j] * pdf(returns[t], mu[j], sig[j]));
       const s = a[0] + a[1];
       c.push(s);
       alphaHat.push([a[0] / s, a[1] / s]);
     }
-    const beta = new Array(n2);
-    beta[n2 - 1] = [1, 1];
-    for (let t = n2 - 2; t >= 0; t--) {
+    const beta = new Array(n4);
+    beta[n4 - 1] = [1, 1];
+    for (let t = n4 - 2; t >= 0; t--) {
       const b = [0, 1].map((i) => [0, 1].reduce((s, j) => s + A[i][j] * pdf(returns[t + 1], mu[j], sig[j]) * beta[t + 1][j], 0));
       beta[t] = [b[0] / c[t + 1], b[1] / c[t + 1]];
     }
@@ -22464,7 +22464,7 @@ function hmm2(returns, maxIter = 200) {
       [0, 0],
       [0, 0]
     ];
-    for (let t = 0; t < n2 - 1; t++) {
+    for (let t = 0; t < n4 - 1; t++) {
       let tot = 0;
       const m = [
         [0, 0],
@@ -22683,9 +22683,9 @@ function chainSentiment(chain2) {
   const sum = (right, f3) => chain2.filter((o) => o.right === right).reduce((s, o) => s + (f3(o) ?? 0), 0);
   const coi = sum("call", (o) => o.openInterest);
   const cv = sum("call", (o) => o.volume);
-  const near = (right, target) => chain2.filter((o) => o.right === right && o.delta !== void 0 && o.iv).reduce((a, b) => !a || Math.abs(b.delta - target) < Math.abs(a.delta - target) ? b : a, void 0);
-  const p25 = near("put", -0.25);
-  const c25 = near("call", 0.25);
+  const near2 = (right, target) => chain2.filter((o) => o.right === right && o.delta !== void 0 && o.iv).reduce((a, b) => !a || Math.abs(b.delta - target) < Math.abs(a.delta - target) ? b : a, void 0);
+  const p25 = near2("put", -0.25);
+  const c25 = near2("call", 0.25);
   return {
     putCallOi: coi ? sum("put", (o) => o.openInterest) / coi : void 0,
     putCallVolume: cv ? sum("put", (o) => o.volume) / cv : void 0,
@@ -22730,8 +22730,8 @@ function parseNasdaqOptions(rows) {
       ["c", "call"],
       ["p", "put"]
     ]) {
-      const n2 = (column) => parseLooseNumber(r3[`${side2}_${column}`]);
-      const [bid, ask, last2] = [n2("Bid"), n2("Ask"), n2("Last")];
+      const n4 = (column) => parseLooseNumber(r3[`${side2}_${column}`]);
+      const [bid, ask, last2] = [n4("Bid"), n4("Ask"), n4("Last")];
       out.push({
         ...occ,
         right,
@@ -22739,8 +22739,8 @@ function parseNasdaqOptions(rows) {
         ...bid !== void 0 ? { bid } : {},
         ...ask !== void 0 ? { ask } : {},
         ...last2 !== void 0 ? { last: last2 } : {},
-        openInterest: n2("Openinterest") ?? 0,
-        volume: n2("Volume") ?? 0
+        openInterest: n4("Openinterest") ?? 0,
+        volume: n4("Volume") ?? 0
       });
     }
   }
@@ -22870,8 +22870,8 @@ function sortBook(bids, asks) {
 }
 function num5(v) {
   if (v === null || v === void 0 || v === "") return void 0;
-  const n2 = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n2) ? n2 : void 0;
+  const n4 = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n4) ? n4 : void 0;
 }
 function bookPoints(prefix2, subject, book2, currency, levels = 10) {
   const out = [];
@@ -23451,7 +23451,7 @@ async function dailyHistories(symbols, days, now) {
 }
 async function settle(tasks) {
   const names2 = Object.keys(tasks);
-  const settled = await Promise.allSettled(names2.map((n2) => tasks[n2]()));
+  const settled = await Promise.allSettled(names2.map((n4) => tasks[n4]()));
   const ok = {};
   const failed = [];
   settled.forEach((s, i) => {
@@ -23592,14 +23592,14 @@ function omega(returns, threshold = 0) {
   return down > 0 ? up / down : Number.POSITIVE_INFINITY;
 }
 function relativeTo(returns, bench, periodsPerYear2, riskFree = 0) {
-  const n2 = Math.min(returns.length, bench.length);
-  const r3 = returns.slice(-n2);
-  const b = bench.slice(-n2);
+  const n4 = Math.min(returns.length, bench.length);
+  const r3 = returns.slice(-n4);
+  const b = bench.slice(-n4);
   const mr = mean(r3);
   const mb = mean(b);
   let cov = 0;
   let vb = 0;
-  for (let i = 0; i < n2; i++) {
+  for (let i = 0; i < n4; i++) {
     cov += (r3[i] - mr) * (b[i] - mb);
     vb += (b[i] - mb) ** 2;
   }
@@ -23852,12 +23852,12 @@ function isMonthlyExpiry(expiry, venue) {
   const daysInMonth = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
   return day4 + 7 > daysInMonth;
 }
-function pickExpiries(expiries, venue, n2 = 3, minDays = 7) {
+function pickExpiries(expiries, venue, n4 = 3, minDays = 7) {
   const far = expiries.filter((e) => e.dte >= minDays);
-  const monthly = far.filter((e) => isMonthlyExpiry(e.expiry, venue)).slice(0, n2);
+  const monthly = far.filter((e) => isMonthlyExpiry(e.expiry, venue)).slice(0, n4);
   const picked = new Set(monthly.map((e) => e.expiry));
   for (const e of far) {
-    if (picked.size >= n2) break;
+    if (picked.size >= n4) break;
     picked.add(e.expiry);
   }
   return [...picked].sort();
@@ -24642,9 +24642,9 @@ var dataset2 = (kind, title, subject, points, provenance, notes = []) => ({
 });
 var fraction = (v, flag, lo, hi) => {
   if (v === void 0) return void 0;
-  const n2 = Number(v);
-  if (!Number.isFinite(n2) || n2 < lo || n2 > hi) throw new UsageError(`--${flag} is a number between ${lo} and ${hi} (got ${v})`);
-  return n2;
+  const n4 = Number(v);
+  if (!Number.isFinite(n4) || n4 < lo || n4 > hi) throw new UsageError(`--${flag} is a number between ${lo} and ${hi} (got ${v})`);
+  return n4;
 };
 async function blackScholesRate(flag, now) {
   if (flag !== void 0) return { rate: flag / 100, basis: `--rate ${flag} % as given` };
@@ -25508,7 +25508,7 @@ function scanDates(text2) {
   for (const m of text2.matchAll(MONTH_DAY)) named(m, m[1], [m[2], m[3]], m[4]);
   return out.sort((a, b) => a.at - b.at);
 }
-var pad2 = (n2) => String(n2).padStart(2, "0");
+var pad2 = (n4) => String(n4).padStart(2, "0");
 function datesIn(text2) {
   const out = /* @__PURE__ */ new Set();
   for (const d of extractDates(text2)) for (const [m, day4] of d.readings) out.add(`${d.year ?? "*"}-${pad2(m)}-${pad2(day4)}`);
@@ -25757,8 +25757,8 @@ function figureMatches(f3, items, opts = {}) {
     if (f3.unit === void 0 && !f3.percent && it.unit === "%") candidates2.push(it.value / 100);
     for (const v of candidates2) {
       const a = Math.abs(Math.abs(v) - Math.abs(f3.value));
-      const near = a <= tol + 1e-9 * Math.max(1, Math.abs(v));
-      if (!near) continue;
+      const near2 = a <= tol + 1e-9 * Math.max(1, Math.abs(v));
+      if (!near2) continue;
       if (writtenNegative && v > tol) continue;
       if (writtenPositive && v < -tol) continue;
       return true;
@@ -25895,8 +25895,8 @@ function checkAnswer(dir2, rawAnswer, opts = {}) {
   const headings = [];
   const units = [];
   let nextHeading = 0;
-  const headingsTo = (n2) => {
-    for (; nextHeading <= n2; nextHeading++) units.push({ texts: [headingText(headings[nextHeading])], heading: true });
+  const headingsTo = (n4) => {
+    for (; nextHeading <= n4; nextHeading++) units.push({ texts: [headingText(headings[nextHeading])], heading: true });
   };
   for (const unit of extractClaimUnits(answer, { ...unitOpts, sectionTag: (h) => String(headings.push(h) - 1) })) {
     headingsTo(unit.section === void 0 ? -1 : Number(unit.section));
@@ -26193,8 +26193,8 @@ function coverageTerms(todo, searched) {
 }
 function registrableDomain(host) {
   const parts = host.toLowerCase().replace(/^www\./, "").split(".");
-  const n2 = parts.length >= 3 && /^(?:co|com|net|org|gov|ac|or|ne)$/.test(parts[parts.length - 2]) && parts[parts.length - 1].length === 2 ? 3 : 2;
-  return parts.slice(-n2).join(".");
+  const n4 = parts.length >= 3 && /^(?:co|com|net|org|gov|ac|or|ne)$/.test(parts[parts.length - 2]) && parts[parts.length - 1].length === 2 ? 3 : 2;
+  return parts.slice(-n4).join(".");
 }
 function issuerDomain(docs, name) {
   const d = docs.find((x) => issuerHost(x.host, name));
@@ -26304,7 +26304,7 @@ function writeDossier(dir2, todo, docs, dropped, extras) {
     lines.push("");
   }
   const notes = [...extras.notes, ...sch?.notes ?? []];
-  if (notes.length) lines.push("## Notes", "", ...[...new Set(notes)].map((n2) => `- ${n2}`), "");
+  if (notes.length) lines.push("## Notes", "", ...[...new Set(notes)].map((n4) => `- ${n4}`), "");
   const path2 = join24(dir2, files.dossier);
   writeArtifact(path2, lines.join("\n"));
   return path2;
@@ -26462,7 +26462,7 @@ async function engineSearch(queries, opts = {}) {
       notes.push(`engine search failed for "${query2}": ${e.message.split("\n")[0].slice(0, 160)}`);
       continue;
     }
-    for (const n2 of r3.notes) notes.push(`engine search, "${query2}": ${n2}`);
+    for (const n4 of r3.notes) notes.push(`engine search, "${query2}": ${n4}`);
     const hits = r3.hits.map((h) => ({ url: h.url, title: h.title, snippet: h.snippet, angle: angle2, query: query2 }));
     if (hits.length) lists.push(hits);
   }
@@ -26685,10 +26685,10 @@ async function readCandidates(cands, opts) {
     seen.add(key2);
     return true;
   });
-  const near = dedupeNearDuplicates(unique, { minChars: 400 });
-  for (const d of near.duplicates) dropped.push({ url: d.url, reason: `near-duplicate of ${d.of}` });
-  const kept = near.items.sort((a, b) => b.score - a.score || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0)).slice(0, opts.max);
-  for (const p of near.items.slice(opts.max)) dropped.push({ url: p.url, reason: `beyond the ${opts.max}-source cap` });
+  const near2 = dedupeNearDuplicates(unique, { minChars: 400 });
+  for (const d of near2.duplicates) dropped.push({ url: d.url, reason: `near-duplicate of ${d.of}` });
+  const kept = near2.items.sort((a, b) => b.score - a.score || (a.url < b.url ? -1 : a.url > b.url ? 1 : 0)).slice(0, opts.max);
+  for (const p of near2.items.slice(opts.max)) dropped.push({ url: p.url, reason: `beyond the ${opts.max}-source cap` });
   return { pages: kept, dropped };
 }
 
@@ -26909,7 +26909,7 @@ var gt = (left, right) => ({ left, operation: "greater", right });
 var lt = (left, right) => ({ left, operation: "less", right });
 var ge = (left, right) => ({ left, operation: "egreater", right });
 var between = (left, lo, hi) => ({ left, operation: "in_range", right: [lo, hi] });
-var euEeaTradingViewCountries = () => euEeaMembers().codes.map(tradingViewCountry).filter((n2) => !!n2);
+var euEeaTradingViewCountries = () => euEeaMembers().codes.map(tradingViewCountry).filter((n4) => !!n4);
 var EUROPE_MARKETS = [
   "france",
   "germany",
@@ -27425,28 +27425,28 @@ function valueCandidateDsl(style, region, minCapEur) {
 // src/analytics/portfolio.ts
 function sampleCovariance(returns) {
   const k = returns.length;
-  const n2 = Math.min(...returns.map((r3) => r3.length));
-  const m = returns.map((r3) => mean(r3.slice(-n2)));
+  const n4 = Math.min(...returns.map((r3) => r3.length));
+  const m = returns.map((r3) => mean(r3.slice(-n4)));
   const cov = Array.from({ length: k }, () => new Array(k).fill(0));
   for (let a = 0; a < k; a++)
     for (let b = a; b < k; b++) {
       let s = 0;
-      const ra = returns[a].slice(-n2);
-      const rb = returns[b].slice(-n2);
-      for (let t = 0; t < n2; t++) s += (ra[t] - m[a]) * (rb[t] - m[b]);
-      cov[a][b] = cov[b][a] = s / (n2 - 1);
+      const ra = returns[a].slice(-n4);
+      const rb = returns[b].slice(-n4);
+      for (let t = 0; t < n4; t++) s += (ra[t] - m[a]) * (rb[t] - m[b]);
+      cov[a][b] = cov[b][a] = s / (n4 - 1);
     }
   return cov;
 }
 function ledoitWolf(returns) {
   const k = returns.length;
-  const n2 = Math.min(...returns.map((r3) => r3.length));
+  const n4 = Math.min(...returns.map((r3) => r3.length));
   const X = returns.map((r3) => {
-    const s = r3.slice(-n2);
+    const s = r3.slice(-n4);
     const m = mean(s);
     return s.map((v) => v - m);
   });
-  const S = sampleCovariance(returns).map((row) => row.map((v) => v * (n2 - 1) / n2));
+  const S = sampleCovariance(returns).map((row) => row.map((v) => v * (n4 - 1) / n4));
   const sd = S.map((row, i) => Math.sqrt(row[i]));
   let rbar = 0;
   for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) if (i !== j) rbar += S[i][j] / (sd[i] * sd[j]);
@@ -27457,8 +27457,8 @@ function ledoitWolf(returns) {
   for (let i = 0; i < k; i++)
     for (let j = 0; j < k; j++) {
       let s = 0;
-      for (let t = 0; t < n2; t++) s += (X[i][t] * X[j][t] - S[i][j]) ** 2;
-      piMat[i][j] = s / n2;
+      for (let t = 0; t < n4; t++) s += (X[i][t] * X[j][t] - S[i][j]) ** 2;
+      piMat[i][j] = s / n4;
       pi += piMat[i][j];
     }
   let rho = 0;
@@ -27468,18 +27468,18 @@ function ledoitWolf(returns) {
       if (i === j) continue;
       let thetaII = 0;
       let thetaJJ = 0;
-      for (let t = 0; t < n2; t++) {
+      for (let t = 0; t < n4; t++) {
         const xi = X[i][t];
         const xj = X[j][t];
         thetaII += (xi * xi - S[i][i]) * (xi * xj - S[i][j]);
         thetaJJ += (xj * xj - S[j][j]) * (xi * xj - S[i][j]);
       }
-      rho += rbar / 2 * (sd[j] / sd[i] * (thetaII / n2) + sd[i] / sd[j] * (thetaJJ / n2));
+      rho += rbar / 2 * (sd[j] / sd[i] * (thetaII / n4) + sd[i] / sd[j] * (thetaJJ / n4));
     }
   let gamma = 0;
   for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) gamma += (F[i][j] - S[i][j]) ** 2;
   const kappa = (pi - rho) / gamma;
-  const shrinkage = Math.max(0, Math.min(1, kappa / n2));
+  const shrinkage = Math.max(0, Math.min(1, kappa / n4));
   return { cov: S.map((row, i) => row.map((v, j) => shrinkage * F[i][j] + (1 - shrinkage) * v)), shrinkage };
 }
 var dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
@@ -27669,18 +27669,18 @@ function indexMonthsBefore(dates, t, months) {
   return dates[i] <= target ? i : -1;
 }
 function targetWeights(kind, bars, dates, t, opts) {
-  const n2 = bars.length;
-  if (kind === "equal-weight" || kind === "buy-and-hold") return { w: new Array(n2).fill(1 / n2), reason: `1/${n2} each` };
+  const n4 = bars.length;
+  if (kind === "equal-weight" || kind === "buy-and-hold") return { w: new Array(n4).fill(1 / n4), reason: `1/${n4} each` };
   if (kind === "60-40") return { w: [0.6, 0.4], reason: "60 % / 40 %" };
   if (kind === "dual-momentum") {
     const months = opts.lookbackMonths ?? 12;
     const back = indexMonthsBefore(dates, t, months);
     if (back < 0) return void 0;
     const ret2 = bars.map((b) => b[t].close / b[back].close - 1);
-    const risky = ret2.slice(0, n2 - 1);
+    const risky = ret2.slice(0, n4 - 1);
     const best = risky.indexOf(Math.max(...risky));
     const hurdle = (opts.cashRatePct ?? 0) / 100 * (months / 12);
-    const w2 = new Array(n2).fill(0);
+    const w2 = new Array(n4).fill(0);
     if (risky[best] > hurdle) {
       w2[best] = 1;
       return {
@@ -27688,7 +27688,7 @@ function targetWeights(kind, bars, dates, t, opts) {
         reason: `relative momentum: asset ${best + 1} led with ${(risky[best] * 100).toFixed(2)} % over ${months} months, above the ${(hurdle * 100).toFixed(2)} % hurdle`
       };
     }
-    w2[n2 - 1] = 1;
+    w2[n4 - 1] = 1;
     return {
       w: w2,
       reason: `absolute momentum: the best risky return ${(risky[best] * 100).toFixed(2)} % is under the ${(hurdle * 100).toFixed(2)} % hurdle \u2014 safe asset`
@@ -27707,14 +27707,14 @@ function targetWeights(kind, bars, dates, t, opts) {
   return { w, reason: `equal risk contributions, Ledoit\u2013Wolf covariance of ${rets[0].length} daily returns (shrinkage ${shrinkage.toFixed(3)})` };
 }
 function allocationBacktest(kind, bars, dates, opts) {
-  const n2 = bars.length;
-  if (kind === "60-40" && n2 !== 2) throw new Error("60-40 takes exactly two symbols: equities first, bonds second");
-  if (kind === "dual-momentum" && n2 < 2) throw new Error("dual-momentum takes at least two symbols: the risky ones, then the safe one last");
-  if (n2 < 1 || !dates.length) throw new Error("no common dates across the symbols");
+  const n4 = bars.length;
+  if (kind === "60-40" && n4 !== 2) throw new Error("60-40 takes exactly two symbols: equities first, bonds second");
+  if (kind === "dual-momentum" && n4 < 2) throw new Error("dual-momentum takes at least two symbols: the risky ones, then the safe one last");
+  if (n4 < 1 || !dates.length) throw new Error("no common dates across the symbols");
   const rebalance2 = opts.rebalance ?? "monthly";
   const rate2 = (opts.costs.takerPct + opts.costs.slippagePct) / 100;
   let cash = opts.capital;
-  let units = new Array(n2).fill(0);
+  let units = new Array(n4).fill(0);
   const equity = [];
   const returns = [];
   const rebalances = [];
@@ -29498,8 +29498,8 @@ var lowsOf = (bars) => bars.map((b) => b.low);
 var volumesOf = (bars) => bars.map((b) => b.volume ?? 0);
 var typicalPrices = (bars) => bars.map((b) => (b.high + b.low + b.close) / 3);
 var medianPrices = (bars) => bars.map((b) => (b.high + b.low) / 2);
-function blank(n2) {
-  return new Array(n2).fill(void 0);
+function blank(n4) {
+  return new Array(n4).fill(void 0);
 }
 function firstDefined(xs) {
   for (let i = 0; i < xs.length; i++) if (xs[i] !== void 0) return i;
@@ -29518,9 +29518,9 @@ function chain(series, fn) {
   return out;
 }
 function zipWith(series, fn) {
-  const n2 = series[0]?.length ?? 0;
-  const out = blank(n2);
-  for (let i = 0; i < n2; i++) {
+  const n4 = series[0]?.length ?? 0;
+  const out = blank(n4);
+  for (let i = 0; i < n4; i++) {
     const xs = [];
     let ok = true;
     for (const s of series) {
@@ -29535,10 +29535,10 @@ function zipWith(series, fn) {
   }
   return out;
 }
-function rowsOf(fields, n2) {
+function rowsOf(fields, n4) {
   const keys = Object.keys(fields);
-  const out = blank(n2);
-  for (let i = 0; i < n2; i++) {
+  const out = blank(n4);
+  for (let i = 0; i < n4; i++) {
     const row = {};
     let ok = true;
     for (const k of keys) {
@@ -29553,66 +29553,66 @@ function rowsOf(fields, n2) {
   }
   return out;
 }
-function windowSum(values, i, n2) {
+function windowSum(values, i, n4) {
   let s = 0;
-  for (let j = i - n2 + 1; j <= i; j++) s += values[j];
+  for (let j = i - n4 + 1; j <= i; j++) s += values[j];
   return s;
 }
 
 // src/analytics/indicators/averages.ts
-function wma(values, n2) {
+function wma(values, n4) {
   const out = blank(values.length);
-  const den = n2 * (n2 + 1) / 2;
-  for (let i = n2 - 1; i < values.length; i++) {
+  const den = n4 * (n4 + 1) / 2;
+  for (let i = n4 - 1; i < values.length; i++) {
     let s = 0;
-    for (let j = 0; j < n2; j++) s += values[i - n2 + 1 + j] * (j + 1);
+    for (let j = 0; j < n4; j++) s += values[i - n4 + 1 + j] * (j + 1);
     out[i] = s / den;
   }
   return out;
 }
-function rma(values, n2) {
+function rma(values, n4) {
   const out = blank(values.length);
-  if (values.length < n2) return out;
+  if (values.length < n4) return out;
   let prev = 0;
-  for (let i = 0; i < n2; i++) prev += values[i];
-  prev /= n2;
-  out[n2 - 1] = prev;
-  for (let i = n2; i < values.length; i++) {
-    prev = (prev * (n2 - 1) + values[i]) / n2;
+  for (let i = 0; i < n4; i++) prev += values[i];
+  prev /= n4;
+  out[n4 - 1] = prev;
+  for (let i = n4; i < values.length; i++) {
+    prev = (prev * (n4 - 1) + values[i]) / n4;
     out[i] = prev;
   }
   return out;
 }
-function dema(values, n2) {
-  const e1 = ema(values, n2);
-  const e2 = chain(e1, (xs) => ema(xs, n2));
+function dema(values, n4) {
+  const e1 = ema(values, n4);
+  const e2 = chain(e1, (xs) => ema(xs, n4));
   return values.map((_, i) => e2[i] === void 0 ? void 0 : 2 * e1[i] - e2[i]);
 }
-function tema(values, n2) {
-  const e1 = ema(values, n2);
-  const e2 = chain(e1, (xs) => ema(xs, n2));
-  const e3 = chain(e2, (xs) => ema(xs, n2));
+function tema(values, n4) {
+  const e1 = ema(values, n4);
+  const e2 = chain(e1, (xs) => ema(xs, n4));
+  const e3 = chain(e2, (xs) => ema(xs, n4));
   return values.map((_, i) => e3[i] === void 0 ? void 0 : 3 * e1[i] - 3 * e2[i] + e3[i]);
 }
-function hma(values, n2 = 16) {
-  const half = wma(values, Math.max(1, Math.floor(n2 / 2)));
-  const full = wma(values, n2);
+function hma(values, n4 = 16) {
+  const half = wma(values, Math.max(1, Math.floor(n4 / 2)));
+  const full = wma(values, n4);
   const raw = values.map((_, i) => full[i] === void 0 ? void 0 : 2 * half[i] - full[i]);
-  return chain(raw, (xs) => wma(xs, Math.max(1, Math.round(Math.sqrt(n2)))));
+  return chain(raw, (xs) => wma(xs, Math.max(1, Math.round(Math.sqrt(n4)))));
 }
-function kama(values, n2 = 10, fast = 2, slow = 30) {
+function kama(values, n4 = 10, fast = 2, slow = 30) {
   const out = blank(values.length);
-  if (values.length < n2) return out;
+  if (values.length < n4) return out;
   const fastSc = 2 / (fast + 1);
   const slowSc = 2 / (slow + 1);
   let prev = 0;
-  for (let i = 0; i < n2; i++) prev += values[i];
-  prev /= n2;
-  out[n2 - 1] = prev;
-  for (let i = n2; i < values.length; i++) {
-    const change = Math.abs(values[i] - values[i - n2]);
+  for (let i = 0; i < n4; i++) prev += values[i];
+  prev /= n4;
+  out[n4 - 1] = prev;
+  for (let i = n4; i < values.length; i++) {
+    const change = Math.abs(values[i] - values[i - n4]);
     let vol = 0;
-    for (let j = i - n2 + 1; j <= i; j++) vol += Math.abs(values[j] - values[j - 1]);
+    for (let j = i - n4 + 1; j <= i; j++) vol += Math.abs(values[j] - values[j - 1]);
     const er = vol === 0 ? 0 : change / vol;
     const sc = (er * (fastSc - slowSc) + slowSc) ** 2;
     prev += sc * (values[i] - prev);
@@ -29620,21 +29620,21 @@ function kama(values, n2 = 10, fast = 2, slow = 30) {
   }
   return out;
 }
-function mcginleyDynamic(values, n2 = 14, k = 1) {
+function mcginleyDynamic(values, n4 = 14, k = 1) {
   const out = blank(values.length);
-  if (values.length < n2) return out;
+  if (values.length < n4) return out;
   let md = 0;
-  for (let i = 0; i < n2; i++) md += values[i];
-  md /= n2;
-  out[n2 - 1] = md;
-  for (let i = n2; i < values.length; i++) {
+  for (let i = 0; i < n4; i++) md += values[i];
+  md /= n4;
+  out[n4 - 1] = md;
+  for (let i = n4; i < values.length; i++) {
     const x = values[i];
-    md = md === 0 ? x : md + (x - md) / (k * n2 * (x / md) ** 4);
+    md = md === 0 ? x : md + (x - md) / (k * n4 * (x / md) ** 4);
     out[i] = md;
   }
   return out;
 }
-function vwma(bars, n2 = 20) {
+function vwma(bars, n4 = 20) {
   const c = closesOf(bars);
   const v = volumesOf(bars);
   const out = blank(bars.length);
@@ -29643,87 +29643,87 @@ function vwma(bars, n2 = 20) {
   for (let i = 0; i < bars.length; i++) {
     pv += c[i] * v[i];
     vs += v[i];
-    if (i >= n2) {
-      pv -= c[i - n2] * v[i - n2];
-      vs -= v[i - n2];
+    if (i >= n4) {
+      pv -= c[i - n4] * v[i - n4];
+      vs -= v[i - n4];
     }
-    if (i >= n2 - 1 && vs > 0) out[i] = pv / vs;
+    if (i >= n4 - 1 && vs > 0) out[i] = pv / vs;
   }
   return out;
 }
 var MA_TYPES = ["sma", "ema", "wma", "rma", "dema", "tema", "hma", "kama"];
-function movingAverage(values, n2 = 20, type = "ema") {
+function movingAverage(values, n4 = 20, type = "ema") {
   switch (type) {
     case "sma":
-      return sma(values, n2);
+      return sma(values, n4);
     case "ema":
-      return ema(values, n2);
+      return ema(values, n4);
     case "wma":
-      return wma(values, n2);
+      return wma(values, n4);
     case "rma":
-      return rma(values, n2);
+      return rma(values, n4);
     case "dema":
-      return dema(values, n2);
+      return dema(values, n4);
     case "tema":
-      return tema(values, n2);
+      return tema(values, n4);
     case "hma":
-      return hma(values, n2);
+      return hma(values, n4);
     case "kama":
-      return kama(values, n2);
+      return kama(values, n4);
   }
 }
 
 // src/analytics/indicators/stats.ts
-function rollingSum(values, n2) {
+function rollingSum(values, n4) {
   const out = blank(values.length);
   let s = 0;
   for (let i = 0; i < values.length; i++) {
     s += values[i];
-    if (i >= n2) s -= values[i - n2];
-    if (i >= n2 - 1) out[i] = s;
+    if (i >= n4) s -= values[i - n4];
+    if (i >= n4 - 1) out[i] = s;
   }
   return out;
 }
-function rollingExtreme(values, n2, better) {
+function rollingExtreme(values, n4, better) {
   const out = blank(values.length);
   const dq = [];
   let head = 0;
   for (let i = 0; i < values.length; i++) {
     while (dq.length > head && !better(values[dq[dq.length - 1]], values[i])) dq.pop();
     dq.push(i);
-    if (dq[head] <= i - n2) head++;
-    if (i >= n2 - 1) out[i] = values[dq[head]];
+    if (dq[head] <= i - n4) head++;
+    if (i >= n4 - 1) out[i] = values[dq[head]];
   }
   return out;
 }
-function rollingMax(values, n2) {
-  return rollingExtreme(values, n2, (a, b) => a > b);
+function rollingMax(values, n4) {
+  return rollingExtreme(values, n4, (a, b) => a > b);
 }
-function rollingMin(values, n2) {
-  return rollingExtreme(values, n2, (a, b) => a < b);
+function rollingMin(values, n4) {
+  return rollingExtreme(values, n4, (a, b) => a < b);
 }
-function highestHigh(bars, n2 = 14) {
-  return rollingMax(highsOf(bars), n2);
+function highestHigh(bars, n4 = 14) {
+  return rollingMax(highsOf(bars), n4);
 }
-function lowestLow(bars, n2 = 14) {
-  return rollingMin(lowsOf(bars), n2);
+function lowestLow(bars, n4 = 14) {
+  return rollingMin(lowsOf(bars), n4);
 }
-function rollingStdev(values, n2, sample = false) {
-  const mean2 = sma(values, n2);
+function rollingStdev(values, n4, sample = false) {
+  const mean2 = sma(values, n4);
   const out = blank(values.length);
-  const d = sample ? n2 - 1 : n2;
+  const d = sample ? n4 - 1 : n4;
   if (d <= 0) return out;
-  for (let i = n2 - 1; i < values.length; i++) {
+  for (let i = n4 - 1; i < values.length; i++) {
     const m = mean2[i];
     let v = 0;
-    for (let j = i - n2 + 1; j <= i; j++) v += (values[j] - m) ** 2;
+    for (let j = i - n4 + 1; j <= i; j++) v += (values[j] - m) ** 2;
     out[i] = Math.sqrt(v / d);
   }
   return out;
 }
-function zScore(values, n2 = 20) {
-  const mean2 = sma(values, n2);
-  const sd = rollingStdev(values, n2);
+function zScore(values, n4 = 20) {
+  const mean2 = sma(values, n4);
+  const sd = rollingStdev(values, n4);
   return values.map((x, i) => {
     const m = mean2[i];
     const s = sd[i];
@@ -29732,16 +29732,16 @@ function zScore(values, n2 = 20) {
   });
 }
 var SCAN_BELOW = 128;
-function percentRank(values, n2 = 252) {
+function percentRank(values, n4 = 252) {
   const out = blank(values.length);
-  if (!Number.isInteger(n2) || n2 < 1 || values.length <= n2) return out;
+  if (!Number.isInteger(n4) || n4 < 1 || values.length <= n4) return out;
   const len = values.length;
-  if (n2 < SCAN_BELOW) {
-    for (let i = n2; i < len; i++) {
+  if (n4 < SCAN_BELOW) {
+    for (let i = n4; i < len; i++) {
       const x = values[i];
       let le = 0;
-      for (let j = i - n2; j < i; j++) if (values[j] <= x) le++;
-      out[i] = 100 * le / n2;
+      for (let j = i - n4; j < i; j++) if (values[j] <= x) le++;
+      out[i] = 100 * le / n4;
     }
     return out;
   }
@@ -29762,31 +29762,31 @@ function percentRank(values, n2 = 252) {
   }
   const tree = new Int32Array(m + 1);
   for (let i = 0; i < len; i++) {
-    if (i >= n2) {
+    if (i >= n4) {
       let le = 0;
       for (let r3 = ranks3[i]; r3 > 0; r3 -= r3 & -r3) le += tree[r3];
-      out[i] = 100 * le / n2;
+      out[i] = 100 * le / n4;
     }
     for (let r3 = ranks3[i]; r3 > 0 && r3 <= m; r3 += r3 & -r3) tree[r3]++;
-    if (i >= n2) for (let r3 = ranks3[i - n2]; r3 > 0 && r3 <= m; r3 += r3 & -r3) tree[r3]--;
+    if (i >= n4) for (let r3 = ranks3[i - n4]; r3 > 0 && r3 <= m; r3 += r3 & -r3) tree[r3]--;
   }
   return out;
 }
-function linearRegressionSlope(values, n2 = 14) {
+function linearRegressionSlope(values, n4 = 14) {
   const out = blank(values.length);
-  if (n2 < 2) return out;
-  const sumX = n2 * (n2 - 1) / 2;
-  const sumX2 = n2 * (n2 - 1) * (2 * n2 - 1) / 6;
-  const den = n2 * sumX2 - sumX * sumX;
-  for (let i = n2 - 1; i < values.length; i++) {
+  if (n4 < 2) return out;
+  const sumX = n4 * (n4 - 1) / 2;
+  const sumX2 = n4 * (n4 - 1) * (2 * n4 - 1) / 6;
+  const den = n4 * sumX2 - sumX * sumX;
+  for (let i = n4 - 1; i < values.length; i++) {
     let sumY = 0;
     let sumXY = 0;
-    for (let j = 0; j < n2; j++) {
-      const y = values[i - n2 + 1 + j];
+    for (let j = 0; j < n4; j++) {
+      const y = values[i - n4 + 1 + j];
       sumY += y;
       sumXY += j * y;
     }
-    out[i] = (n2 * sumXY - sumX * sumY) / den;
+    out[i] = (n4 * sumXY - sumX * sumY) / den;
   }
   return out;
 }
@@ -29809,14 +29809,14 @@ function relativeStrength(bars, benchmark) {
     return v === void 0 || v === 0 ? void 0 : x.close / v;
   });
 }
-function mansfieldRs(bars, benchmark, n2 = 252) {
+function mansfieldRs(bars, benchmark, n4 = 252) {
   const rs = relativeStrength(bars, benchmark);
   const out = blank(bars.length);
   let sum = 0;
   let count = 0;
   for (let i = 0; i < rs.length; i++) {
     const v = rs[i];
-    const old = i >= n2 ? rs[i - n2] : void 0;
+    const old = i >= n4 ? rs[i - n4] : void 0;
     if (v !== void 0) {
       sum += v;
       count++;
@@ -29825,14 +29825,14 @@ function mansfieldRs(bars, benchmark, n2 = 252) {
       sum -= old;
       count--;
     }
-    if (v !== void 0 && count === n2) out[i] = (v / (sum / n2) - 1) * 100;
+    if (v !== void 0 && count === n4) out[i] = (v / (sum / n4) - 1) * 100;
   }
   return out;
 }
 
 // src/analytics/indicators/bands.ts
-function keltner(bars, n2 = 20, atrPeriod = 10, multiplier = 1.5) {
-  const mid2 = ema(closesOf(bars), n2);
+function keltner(bars, n4 = 20, atrPeriod = 10, multiplier = 1.5) {
+  const mid2 = ema(closesOf(bars), n4);
   const a = atr(bars, atrPeriod);
   return bars.map((_, i) => {
     const m = mid2[i];
@@ -29841,9 +29841,9 @@ function keltner(bars, n2 = 20, atrPeriod = 10, multiplier = 1.5) {
     return { middle: m, upper: m + multiplier * av, lower: m - multiplier * av };
   });
 }
-function donchian(bars, n2 = 20) {
-  const hh = rollingMax(highsOf(bars), n2);
-  const ll = rollingMin(lowsOf(bars), n2);
+function donchian(bars, n4 = 20) {
+  const hh = rollingMax(highsOf(bars), n4);
+  const ll = rollingMin(lowsOf(bars), n4);
   return bars.map((_, i) => {
     const h = hh[i];
     const l = ll[i];
@@ -29860,13 +29860,13 @@ function starcBands(bars, smaPeriod = 6, atrPeriod = 15, multiplier = 1.33) {
     return { middle: m, upper: m + multiplier * av, lower: m - multiplier * av };
   });
 }
-function movingAverageEnvelope(values, n2 = 20, pct14 = 2.5, type = "sma") {
-  const mid2 = type === "ema" ? ema(values, n2) : sma(values, n2);
+function movingAverageEnvelope(values, n4 = 20, pct14 = 2.5, type = "sma") {
+  const mid2 = type === "ema" ? ema(values, n4) : sma(values, n4);
   const f3 = pct14 / 100;
   return mid2.map((m) => m === void 0 ? void 0 : { middle: m, upper: m * (1 + f3), lower: m * (1 - f3) });
 }
-function bollingerPercentB(values, n2 = 20, k = 2) {
-  const b = bollinger(values, n2, k);
+function bollingerPercentB(values, n4 = 20, k = 2) {
+  const b = bollinger(values, n4, k);
   return values.map((x, i) => {
     const band = b[i];
     if (!band) return void 0;
@@ -29874,8 +29874,8 @@ function bollingerPercentB(values, n2 = 20, k = 2) {
     return w === 0 ? 0.5 : (x - band.lower) / w;
   });
 }
-function bollingerBandwidth(values, n2 = 20, k = 2) {
-  return bollinger(values, n2, k).map((band) => !band || band.middle === 0 ? void 0 : (band.upper - band.lower) / band.middle);
+function bollingerBandwidth(values, n4 = 20, k = 2) {
+  return bollinger(values, n4, k).map((band) => !band || band.middle === 0 ? void 0 : (band.upper - band.lower) / band.middle);
 }
 
 // src/analytics/indicators/candles.ts
@@ -30036,24 +30036,24 @@ var CANDLE_PATTERNS = {
 };
 
 // src/analytics/indicators/momentum.ts
-function roc(values, n2 = 12) {
+function roc(values, n4 = 12) {
   return values.map((x, i) => {
-    if (i < n2) return void 0;
-    const p = values[i - n2];
+    if (i < n4) return void 0;
+    const p = values[i - n4];
     return p === 0 ? void 0 : 100 * (x / p - 1);
   });
 }
-function momentum(values, n2 = 10) {
-  return values.map((x, i) => i < n2 ? void 0 : x - values[i - n2]);
+function momentum(values, n4 = 10) {
+  return values.map((x, i) => i < n4 ? void 0 : x - values[i - n4]);
 }
-function rangePosition(bars, n2) {
+function rangePosition(bars, n4) {
   const hh = rollingMax(
     bars.map((b) => b.high),
-    n2
+    n4
   );
   const ll = rollingMin(
     bars.map((b) => b.low),
-    n2
+    n4
   );
   return bars.map((b, i) => {
     const h = hh[i];
@@ -30069,18 +30069,18 @@ function stochastic(bars, kPeriod = 14, dPeriod = 3, smooth = 1) {
   const d = bounded(chain(k, (xs) => sma(xs, dPeriod)));
   return rowsOf({ k, d }, bars.length);
 }
-function williamsR(bars, n2 = 14) {
-  return rangePosition(bars, n2).map((p) => p === void 0 ? void 0 : p - 100);
+function williamsR(bars, n4 = 14) {
+  return rangePosition(bars, n4).map((p) => p === void 0 ? void 0 : p - 100);
 }
-function cci(bars, n2 = 20, constant = 0.015) {
+function cci(bars, n4 = 20, constant = 0.015) {
   const tp = typicalPrices(bars);
-  const mean2 = sma(tp, n2);
+  const mean2 = sma(tp, n4);
   return tp.map((x, i) => {
     const m = mean2[i];
     if (m === void 0) return void 0;
     let md = 0;
-    for (let j = i - n2 + 1; j <= i; j++) md += Math.abs(tp[j] - m);
-    md /= n2;
+    for (let j = i - n4 + 1; j <= i; j++) md += Math.abs(tp[j] - m);
+    md /= n4;
     return md === 0 ? 0 : (x - m) / (constant * md);
   });
 }
@@ -30100,8 +30100,8 @@ function stochRsi(values, rsiPeriod = 14, stochPeriod = 14, kSmooth = 3, dSmooth
   const d = bounded(chain(k, (xs) => sma(xs, dSmooth)));
   return rowsOf({ stochRsi: st, k, d }, values.length);
 }
-function kdj(bars, n2 = 9, kSmooth = 3, dSmooth = 3) {
-  const rsv = rangePosition(bars, n2);
+function kdj(bars, n4 = 9, kSmooth = 3, dSmooth = 3) {
+  const rsv = rangePosition(bars, n4);
   const out = blank(bars.length);
   let k = 50;
   let d = 50;
@@ -30125,9 +30125,9 @@ function ultimateOscillator(bars, short = 7, medium = 14, long = 28) {
     bp.push(b.close - lo);
     tr.push(Math.max(b.high, pc) - lo);
   }
-  const avg = (i, n2) => {
-    const t = windowSum(tr, i, n2);
-    return t === 0 ? 0.5 : windowSum(bp, i, n2) / t;
+  const avg = (i, n4) => {
+    const t = windowSum(tr, i, n4);
+    return t === 0 ? 0.5 : windowSum(bp, i, n4) / t;
   };
   const start = Math.max(short, medium, long);
   for (let i = start; i < bars.length; i++) out[i] = 100 * (4 * avg(i, short) + 2 * avg(i, medium) + avg(i, long)) / 7;
@@ -30139,10 +30139,10 @@ function awesomeOscillator(bars, fast = 5, slow = 34) {
   const s = sma(mp, slow);
   return mp.map((_, i) => f3[i] === void 0 || s[i] === void 0 ? void 0 : f3[i] - s[i]);
 }
-function trix(values, n2 = 14) {
+function trix(values, n4 = 14) {
   const e3 = chain(
-    chain(ema(values, n2), (xs) => ema(xs, n2)),
-    (xs) => ema(xs, n2)
+    chain(ema(values, n4), (xs) => ema(xs, n4)),
+    (xs) => ema(xs, n4)
   );
   return e3.map((x, i) => {
     const p = i > 0 ? e3[i - 1] : void 0;
@@ -30150,15 +30150,15 @@ function trix(values, n2 = 14) {
     return 100 * (x / p - 1);
   });
 }
-function customSmooth(values, n2) {
+function customSmooth(values, n4) {
   const out = blank(values.length);
-  if (values.length < n2) return out;
-  const k = 2 / n2;
+  if (values.length < n4) return out;
+  const k = 2 / n4;
   let prev = 0;
-  for (let i = 0; i < n2; i++) prev += values[i];
-  prev /= n2;
-  out[n2 - 1] = prev;
-  for (let i = n2; i < values.length; i++) {
+  for (let i = 0; i < n4; i++) prev += values[i];
+  prev /= n4;
+  out[n4 - 1] = prev;
+  for (let i = n4; i < values.length; i++) {
     prev += k * (values[i] - prev);
     out[i] = prev;
   }
@@ -30208,36 +30208,36 @@ function coppockCurve(values, roc1 = 14, roc2 = 11, wmaPeriod = 10) {
   const sum = values.map((_, i) => a[i] === void 0 || b[i] === void 0 ? void 0 : a[i] + b[i]);
   return chain(sum, (xs) => wma(xs, wmaPeriod));
 }
-function dpo(values, n2 = 20) {
-  const shift = Math.floor(n2 / 2) + 1;
-  const m = sma(values, n2);
+function dpo(values, n4 = 20) {
+  const shift = Math.floor(n4 / 2) + 1;
+  const m = sma(values, n4);
   return values.map((_, i) => m[i] === void 0 || i < shift ? void 0 : values[i - shift] - m[i]);
 }
-function fisherTransform(bars, n2 = 10) {
+function fisherTransform(bars, n4 = 10) {
   const mp = medianPrices(bars);
   const hh = rollingMax(
     bars.map((b) => b.high),
-    n2
+    n4
   );
   const ll = rollingMin(
     bars.map((b) => b.low),
-    n2
+    n4
   );
   const out = blank(bars.length);
   let v = 0;
   let fish = 0;
-  for (let i = n2 - 1; i < bars.length; i++) {
+  for (let i = n4 - 1; i < bars.length; i++) {
     const h = hh[i];
     const l = ll[i];
     const raw = h === l ? 0 : 2 * ((mp[i] - l) / (h - l) - 0.5);
     v = Math.max(-0.999, Math.min(0.999, 0.33 * raw + 0.67 * v));
     const prev = fish;
     fish = 0.5 * Math.log((1 + v) / (1 - v)) + 0.5 * prev;
-    if (i >= n2) out[i] = { fisher: fish, signal: prev };
+    if (i >= n4) out[i] = { fisher: fish, signal: prev };
   }
   return out;
 }
-function rvi(bars, n2 = 10) {
+function rvi(bars, n4 = 10) {
   const sym3 = (xs, i) => (xs[i] + 2 * xs[i - 1] + 2 * xs[i - 2] + xs[i - 3]) / 6;
   const co = bars.map((b) => b.close - b.open);
   const hl = bars.map((b) => b.high - b.low);
@@ -30248,29 +30248,29 @@ function rvi(bars, n2 = 10) {
     den[i] = sym3(hl, i);
   }
   const line2 = blank(bars.length);
-  for (let i = n2 + 2; i < bars.length; i++) {
-    const d = windowSum(den, i, n2);
-    line2[i] = d === 0 ? 0 : windowSum(num19, i, n2) / d;
+  for (let i = n4 + 2; i < bars.length; i++) {
+    const d = windowSum(den, i, n4);
+    line2[i] = d === 0 ? 0 : windowSum(num19, i, n4) / d;
   }
   const out = blank(bars.length);
-  for (let i = n2 + 5; i < bars.length; i++) {
+  for (let i = n4 + 5; i < bars.length; i++) {
     const l = line2;
     out[i] = { rvi: l[i], signal: sym3(l, i) };
   }
   return out;
 }
-function elderRay(bars, n2 = 13) {
-  const e = ema(closesOf(bars), n2);
+function elderRay(bars, n4 = 13) {
+  const e = ema(closesOf(bars), n4);
   return bars.map((b, i) => e[i] === void 0 ? void 0 : { bullPower: b.high - e[i], bearPower: b.low - e[i] });
 }
-function shinohara(bars, n2 = 26) {
+function shinohara(bars, n4 = 26) {
   const out = blank(bars.length);
-  for (let i = n2; i < bars.length; i++) {
+  for (let i = n4; i < bars.length; i++) {
     let ho = 0;
     let ol = 0;
     let hc = 0;
     let cl = 0;
-    for (let j = i - n2 + 1; j <= i; j++) {
+    for (let j = i - n4 + 1; j <= i; j++) {
       const b = bars[j];
       const pc = bars[j - 1].close;
       ho += Math.max(0, b.high - b.open);
@@ -30284,9 +30284,9 @@ function shinohara(bars, n2 = 26) {
 }
 
 // src/analytics/indicators/trend.ts
-function adx(bars, n2 = 14) {
+function adx(bars, n4 = 14) {
   const out = blank(bars.length);
-  if (bars.length < 2 * n2) return out;
+  if (bars.length < 2 * n4) return out;
   const tr = trueRange(bars);
   let sTr = 0;
   let sPlus = 0;
@@ -30298,33 +30298,33 @@ function adx(bars, n2 = 14) {
     const down = bars[i - 1].low - bars[i].low;
     const plusDM = up > down && up > 0 ? up : 0;
     const minusDM = down > up && down > 0 ? down : 0;
-    if (i <= n2) {
+    if (i <= n4) {
       sTr += tr[i];
       sPlus += plusDM;
       sMinus += minusDM;
-      if (i < n2) continue;
+      if (i < n4) continue;
     } else {
-      sTr = sTr - sTr / n2 + tr[i];
-      sPlus = sPlus - sPlus / n2 + plusDM;
-      sMinus = sMinus - sMinus / n2 + minusDM;
+      sTr = sTr - sTr / n4 + tr[i];
+      sPlus = sPlus - sPlus / n4 + plusDM;
+      sMinus = sMinus - sMinus / n4 + minusDM;
     }
     const plusDI = sTr === 0 ? 0 : 100 * sPlus / sTr;
     const minusDI = sTr === 0 ? 0 : 100 * sMinus / sTr;
     const diSum = plusDI + minusDI;
     const dx = diSum === 0 ? 0 : 100 * Math.abs(plusDI - minusDI) / diSum;
-    if (i < 2 * n2 - 1) {
+    if (i < 2 * n4 - 1) {
       dxSum += dx;
       continue;
     }
-    if (i === 2 * n2 - 1) adxValue = (dxSum + dx) / n2;
-    else adxValue = (adxValue * (n2 - 1) + dx) / n2;
+    if (i === 2 * n4 - 1) adxValue = (dxSum + dx) / n4;
+    else adxValue = (adxValue * (n4 - 1) + dx) / n4;
     out[i] = { adx: adxValue, plusDI, minusDI, dx };
   }
   return out;
 }
-function aroon(bars, n2 = 25) {
+function aroon(bars, n4 = 25) {
   const out = blank(bars.length);
-  if (!Number.isInteger(n2) || n2 < 1) return out;
+  if (!Number.isInteger(n4) || n4 < 1) return out;
   const extremeAt = (value2, better) => {
     const at = new Int32Array(bars.length);
     const dq = new Int32Array(bars.length);
@@ -30336,7 +30336,7 @@ function aroon(bars, n2 = 25) {
         while (tail > head && !better(value2(bars[dq[tail - 1]]), x)) tail--;
         dq[tail++] = i;
       }
-      const first = i - n2;
+      const first = i - n4;
       while (tail > head && dq[head] < first) head++;
       at[i] = first >= 0 && (Number.isNaN(value2(bars[first])) || tail === head) ? first : dq[head] ?? first;
     }
@@ -30350,11 +30350,11 @@ function aroon(bars, n2 = 25) {
     (b) => b.low,
     (a, b) => a < b
   );
-  for (let i = n2; i < bars.length; i++) {
+  for (let i = n4; i < bars.length; i++) {
     const hi = his[i];
     const lo = los[i];
-    const up = 100 * (n2 - (i - hi)) / n2;
-    const down = 100 * (n2 - (i - lo)) / n2;
+    const up = 100 * (n4 - (i - hi)) / n4;
+    const down = 100 * (n4 - (i - lo)) / n4;
     out[i] = { up, down, oscillator: up - down };
   }
   return out;
@@ -30402,9 +30402,9 @@ function psar(bars, step = 0.02, max = 0.2) {
   }
   return out;
 }
-function supertrend(bars, n2 = 10, multiplier = 3) {
+function supertrend(bars, n4 = 10, multiplier = 3) {
   const out = blank(bars.length);
-  const a = atr(bars, n2);
+  const a = atr(bars, n4);
   let upper = 0;
   let lower = 0;
   let dir2 = 1;
@@ -30435,9 +30435,9 @@ function supertrend(bars, n2 = 10, multiplier = 3) {
 function ichimoku(bars, conversion = 9, base3 = 26, span2 = 52, displacement = 26) {
   const h = highsOf(bars);
   const l = lowsOf(bars);
-  const mid2 = (n2) => {
-    const hh = rollingMax(h, n2);
-    const ll = rollingMin(l, n2);
+  const mid2 = (n4) => {
+    const hh = rollingMax(h, n4);
+    const ll = rollingMin(l, n4);
     return hh.map((x, i) => x === void 0 ? void 0 : (x + ll[i]) / 2);
   };
   const tenkan = mid2(conversion);
@@ -30457,14 +30457,14 @@ function ichimoku(bars, conversion = 9, base3 = 26, span2 = 52, displacement = 2
   }
   return out;
 }
-function vortex(bars, n2 = 14) {
+function vortex(bars, n4 = 14) {
   const out = blank(bars.length);
   const tr = trueRange(bars);
-  for (let i = n2; i < bars.length; i++) {
+  for (let i = n4; i < bars.length; i++) {
     let vp = 0;
     let vm = 0;
     let st = 0;
-    for (let j = i - n2 + 1; j <= i; j++) {
+    for (let j = i - n4 + 1; j <= i; j++) {
       vp += Math.abs(bars[j].high - bars[j - 1].low);
       vm += Math.abs(bars[j].low - bars[j - 1].high);
       st += tr[j];
@@ -30510,14 +30510,14 @@ function ravi(values, short = 7, long = 65) {
 }
 
 // src/analytics/indicators/volatility.ts
-function choppinessIndex(bars, n2 = 14) {
+function choppinessIndex(bars, n4 = 14) {
   const tr = trueRange(bars);
-  const sumTr = rollingSum(tr, n2);
-  const hh = rollingMax(highsOf(bars), n2);
-  const ll = rollingMin(lowsOf(bars), n2);
-  const lg = Math.log10(n2);
+  const sumTr = rollingSum(tr, n4);
+  const hh = rollingMax(highsOf(bars), n4);
+  const ll = rollingMin(lowsOf(bars), n4);
+  const lg = Math.log10(n4);
   return bars.map((_, i) => {
-    if (i < n2 || lg === 0) return void 0;
+    if (i < n4 || lg === 0) return void 0;
     const range = hh[i] - ll[i];
     return range === 0 ? void 0 : 100 * Math.log10(sumTr[i] / range) / lg;
   });
@@ -30532,8 +30532,8 @@ function massIndex(bars, emaPeriod = 9, sumPeriod = 25) {
   });
   return chain(ratio, (xs) => rollingSum(xs, sumPeriod));
 }
-function atrTrailingStop(bars, n2 = 14, multiplier = 3) {
-  const a = atr(bars, n2);
+function atrTrailingStop(bars, n4 = 14, multiplier = 3) {
+  const a = atr(bars, n4);
   const out = blank(bars.length);
   let prev;
   for (let i = 0; i < bars.length; i++) {
@@ -30555,10 +30555,10 @@ function atrTrailingStop(bars, n2 = 14, multiplier = 3) {
   }
   return out;
 }
-function chandelierExit(bars, n2 = 22, multiplier = 3) {
-  const a = atr(bars, n2);
-  const hh = rollingMax(highsOf(bars), n2);
-  const ll = rollingMin(lowsOf(bars), n2);
+function chandelierExit(bars, n4 = 22, multiplier = 3) {
+  const a = atr(bars, n4);
+  const hh = rollingMax(highsOf(bars), n4);
+  const ll = rollingMin(lowsOf(bars), n4);
   return bars.map((_, i) => {
     const av = a[i];
     if (av === void 0 || hh[i] === void 0) return void 0;
@@ -30616,12 +30616,12 @@ function chaikinOscillator(bars, fast = 3, slow = 10) {
   const s = ema(adl, slow);
   return zipWith([f3, s], (a, b) => a - b);
 }
-function cmf(bars, n2 = 20) {
-  const mfv = rollingSum(bars.map(moneyFlowVolume), n2);
-  const vol = rollingSum(volumesOf(bars), n2);
+function cmf(bars, n4 = 20) {
+  const mfv = rollingSum(bars.map(moneyFlowVolume), n4);
+  const vol = rollingSum(volumesOf(bars), n4);
   return zipWith([mfv, vol], (a, v) => v === 0 ? void 0 : a / v);
 }
-function mfi(bars, n2 = 14) {
+function mfi(bars, n4 = 14) {
   const tp = typicalPrices(bars);
   const pos2 = [0];
   const neg = [0];
@@ -30630,21 +30630,21 @@ function mfi(bars, n2 = 14) {
     pos2.push(tp[i] > tp[i - 1] ? flow : 0);
     neg.push(tp[i] < tp[i - 1] ? flow : 0);
   }
-  const p = rollingSum(pos2, n2);
-  const m = rollingSum(neg, n2);
+  const p = rollingSum(pos2, n4);
+  const m = rollingSum(neg, n4);
   return bars.map((_, i) => {
-    if (i < n2) return void 0;
+    if (i < n4) return void 0;
     const ps = p[i];
     const ns = m[i];
     if (ns === 0) return ps === 0 ? 50 : 100;
     return 100 - 100 / (1 + ps / ns);
   });
 }
-function forceIndex(bars, n2 = 13) {
+function forceIndex(bars, n4 = 13) {
   const raw = bars.map((b, i) => i === 0 ? void 0 : (b.close - bars[i - 1].close) * (b.volume ?? 0));
-  return chain(raw, (xs) => ema(xs, n2));
+  return chain(raw, (xs) => ema(xs, n4));
 }
-function emv(bars, n2 = 14, volumeScale = 1e8) {
+function emv(bars, n4 = 14, volumeScale = 1e8) {
   const raw = bars.map((b, i) => {
     if (i === 0) return void 0;
     const p = bars[i - 1];
@@ -30654,11 +30654,11 @@ function emv(bars, n2 = 14, volumeScale = 1e8) {
     return range === 0 || vol === 0 ? 0 : dist * range * volumeScale / vol;
   });
   return chain(raw, (xs) => {
-    const s = rollingSum(xs, n2);
-    return s.map((x) => x === void 0 ? void 0 : x / n2);
+    const s = rollingSum(xs, n4);
+    return s.map((x) => x === void 0 ? void 0 : x / n4);
   });
 }
-function twiggsMoneyFlow(bars, n2 = 21) {
+function twiggsMoneyFlow(bars, n4 = 21) {
   const ad = bars.map((b, i) => {
     if (i === 0) return void 0;
     const pc = bars[i - 1].close;
@@ -30667,8 +30667,8 @@ function twiggsMoneyFlow(bars, n2 = 21) {
     return trh === trl ? 0 : (b.close - trl - (trh - b.close)) / (trh - trl) * (b.volume ?? 0);
   });
   const vol = bars.map((b, i) => i === 0 ? void 0 : b.volume ?? 0);
-  const sa = chain(ad, (xs) => rma(xs, n2));
-  const sv = chain(vol, (xs) => rma(xs, n2));
+  const sa = chain(ad, (xs) => rma(xs, n4));
+  const sv = chain(vol, (xs) => rma(xs, n4));
   return zipWith([sa, sv], (a, v) => v === 0 ? void 0 : a / v);
 }
 function volumeOscillator(bars, fast = 14, slow = 28) {
@@ -30700,13 +30700,13 @@ function vwap(bars, anchor = "session") {
   }
   return out;
 }
-function rollingVwap(bars, n2 = 20) {
+function rollingVwap(bars, n4 = 20) {
   const tp = typicalPrices(bars);
   const pv = rollingSum(
     bars.map((b, i) => tp[i] * (b.volume ?? 0)),
-    n2
+    n4
   );
-  const vs = rollingSum(volumesOf(bars), n2);
+  const vs = rollingSum(volumesOf(bars), n4);
   return zipWith([pv, vs], (a, v) => v === 0 ? void 0 : a / v);
 }
 
@@ -31315,7 +31315,7 @@ var SOURCE_INDICATORS = {
       "massIndex",
       "emv",
       "mcginleyDynamic"
-    ].map((n2) => [n2, { registry: n2 }])
+    ].map((n4) => [n4, { registry: n4 }])
   )
 };
 var registryCache;
@@ -31406,9 +31406,9 @@ function checkBlock(b, path2, aliases, errors) {
       if (!Array.isArray(b.required)) errors.push(`${path2}.required: an array of conditions`);
       else b.required.forEach((c, i) => checkCondition(c, `${path2}.required[${i}]`, aliases, errors));
     }
-    const n2 = Array.isArray(b.scored) ? b.scored.length : 0;
-    if (typeof b.threshold !== "number" || !Number.isInteger(b.threshold) || b.threshold < 1 || n2 && b.threshold > n2)
-      errors.push(`${path2}.threshold: an integer between 1 and the number of scored conditions (${n2})`);
+    const n4 = Array.isArray(b.scored) ? b.scored.length : 0;
+    if (typeof b.threshold !== "number" || !Number.isInteger(b.threshold) || b.threshold < 1 || n4 && b.threshold > n4)
+      errors.push(`${path2}.threshold: an integer between 1 and the number of scored conditions (${n4})`);
   } else errors.push(`${path2}.mode: "all", "any" or "score", not ${JSON.stringify(b.mode)}`);
 }
 function validateStrategy(x) {
@@ -31581,7 +31581,7 @@ function compileStrategy(def2, bars, interval = "1d") {
     if (b.mode === "score") {
       const req = (b.required ?? []).map(cond);
       const sc = b.scored.map(cond);
-      return bars.map((_, i) => req.every((f3) => f3(i)) && sc.reduce((n2, f3) => n2 + (f3(i) ? 1 : 0), 0) >= b.threshold);
+      return bars.map((_, i) => req.every((f3) => f3(i)) && sc.reduce((n4, f3) => n4 + (f3(i) ? 1 : 0), 0) >= b.threshold);
     }
     const cs = b.conditions.map(cond);
     return bars.map((_, i) => b.mode === "all" ? cs.every((f3) => f3(i)) : cs.some((f3) => f3(i)));
@@ -32457,6 +32457,13 @@ function inTransaction(db, fn) {
     db.exec("ROLLBACK");
     throw e;
   }
+}
+function rewritingLedger(db, fn) {
+  const triggers = db.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'trigger' AND tbl_name = 'transactions'").all();
+  for (const t of triggers) db.exec(`DROP TRIGGER ${String(t.name)}`);
+  const r3 = fn();
+  for (const t of triggers) db.exec(String(t.sql));
+  return r3;
 }
 var schemaVersionOf = (db) => userVersion(db);
 function ledgerBackend() {
@@ -33586,9 +33593,9 @@ function newsPulse(volume, tone, now, days = PULSE_DAYS) {
       for (const d of ds) {
         const t = tn.get(d);
         if (t === void 0) continue;
-        const n2 = vol.get(d) ?? 1;
-        w += n2;
-        s += t * n2;
+        const n4 = vol.get(d) ?? 1;
+        w += n4;
+        s += t * n4;
       }
       return w > 0 ? s / w : void 0;
     };
@@ -33727,15 +33734,15 @@ import { join as join33 } from "path";
 
 // src/core/fund-facts.ts
 function fundKeys(domicile) {
-  const n2 = countryName(domicile);
+  const n4 = countryName(domicile);
   const y = clockNow().getUTCFullYear();
   return [
     {
       key: "withholding",
-      label: `Withholding tax a fund domiciled in ${n2} suffers on foreign (US in particular) dividends, and what ${n2} withholds on its distributions to non-resident investors`,
+      label: `Withholding tax a fund domiciled in ${n4} suffers on foreign (US in particular) dividends, and what ${n4} withholds on its distributions to non-resident investors`,
       type: "text",
       unit: "a sentence, no investor-level advice",
-      query: `${n2} domiciled UCITS fund withholding tax US dividends treaty distributions non-resident investors ${y}`,
+      query: `${n4} domiciled UCITS fund withholding tax US dividends treaty distributions non-resident investors ${y}`,
       prefer: "the domicile's tax authority, the tax treaty text, or the fund's own prospectus",
       maxAgeDays: 365,
       note: "Shown next to a fund's domicile in `analyze` / `etf`: say what the sources state, with no rate you did not read in them."
@@ -33754,14 +33761,14 @@ var FUNDS = defineDomain({
 function withholdingNote(code) {
   if (!code) return "domicile unknown: the withholding tax a fund suffers (and passes on) depends on its domicile \u2014 read it in the KID or prospectus.";
   const c = code.toUpperCase();
-  const n2 = countryName(c);
+  const n4 = countryName(c);
   if (/^[A-Z]{2}$/.test(c))
     try {
       const f3 = loadLatestFacts(FUNDS, c).current.withholding;
-      if (f3 && typeof f3.value === "string") return `${n2} (${c}), as researched on ${f3.verifiedAt}: ${f3.value}${f3.sources[0] ? ` (${f3.sources[0]})` : ""}`;
+      if (f3 && typeof f3.value === "string") return `${n4} (${c}), as researched on ${f3.verifiedAt}: ${f3.value}${f3.sources[0] ? ` (${f3.sources[0]})` : ""}`;
     } catch {
     }
-  return `domicile ${c}: the withholding tax a ${n2}-domiciled fund suffers on foreign dividends, and passes on, is not researched here \u2014 \`${researchCommand("funds", c)}\`, or read the prospectus.`;
+  return `domicile ${c}: the withholding tax a ${n4}-domiciled fund suffers on foreign dividends, and passes on, is not researched here \u2014 \`${researchCommand("funds", c)}\`, or read the prospectus.`;
 }
 
 // src/providers/funds/amundi.ts
@@ -34360,9 +34367,9 @@ function parseSdmxCsv(text2) {
   }
   return [...byKey.entries()].map(([key2, obs]) => ({ key: key2, obs: sortObservations(obs) })).sort((a, b) => a.key.localeCompare(b.key));
 }
-var ecbUrl = (flow, key2, n2) => `${BASE22}/${encodeURIComponent(flow)}/${key2.split(".").map(encodeURIComponent).join(".").replace(/%2B/g, "+")}?lastNObservations=${n2}&format=csvdata&detail=dataonly`;
-async function fetchEcb(flow, key2, n2 = 12) {
-  const url = ecbUrl(flow, key2, n2);
+var ecbUrl = (flow, key2, n4) => `${BASE22}/${encodeURIComponent(flow)}/${key2.split(".").map(encodeURIComponent).join(".").replace(/%2B/g, "+")}?lastNObservations=${n4}&format=csvdata&detail=dataonly`;
+async function fetchEcb(flow, key2, n4 = 12) {
+  const url = ecbUrl(flow, key2, n4);
   const res = await fetchText(url, { accept: "text/csv" });
   if (res.status === 404) throw new ProviderError(SOURCE22, `no series ${flow}.${key2}`, 404);
   requireOk(SOURCE22, res, `series ${flow}.${key2}`);
@@ -34370,8 +34377,8 @@ async function fetchEcb(flow, key2, n2 = 12) {
   if (!series.length) throw new ProviderError(SOURCE22, `series ${flow}.${key2} returned no observations`);
   return { series, url: res.url, fetchedAt: res.fetchedAt };
 }
-async function ecbSeries(flow, key2, n2 = 12, opts = {}) {
-  const { series, url, fetchedAt } = await fetchEcb(flow, key2, n2);
+async function ecbSeries(flow, key2, n4 = 12, opts = {}) {
+  const { series, url, fetchedAt } = await fetchEcb(flow, key2, n4);
   const points = series.flatMap(
     (s) => seriesPoints(series.length === 1 && opts.pointKey ? opts.pointKey : `ECB.${s.key}`, opts.label ?? `ECB series ${s.key}`, opts.unit, s.obs, {
       history: true
@@ -34394,9 +34401,9 @@ var ECB_PRESETS = {
   hicp: ["HICP", "M.U2.N.000000.4D0.ANR", "Euro area HICP inflation, y/y", "%", "EA.macro.hicp.yoy"],
   hicpCore: ["HICP", "M.U2.N.XEF000.4D0.ANR", "Euro area core HICP (ex energy, food, alcohol, tobacco), y/y", "%", "EA.macro.hicp.core.yoy"]
 };
-async function ecbPreset(name, n2 = 12) {
+async function ecbPreset(name, n4 = 12) {
   const [flow, key2, label2, unit, pointKey] = ECB_PRESETS[name];
-  return ecbSeries(flow, key2, n2, { label: label2, unit, pointKey });
+  return ecbSeries(flow, key2, n4, { label: label2, unit, pointKey });
 }
 var RATE_KEYS = {
   DFR: ["EA.rates.dfr", "ECB deposit facility rate"],
@@ -34506,9 +34513,9 @@ async function ecbSovereignYields(countries = SOVEREIGN_COUNTRIES) {
     ]
   };
 }
-async function ecbFx(currencies = ["USD", "GBP", "JPY", "CHF"], n2 = 5) {
+async function ecbFx(currencies = ["USD", "GBP", "JPY", "CHF"], n4 = 5) {
   const ccys = currencies.map((c) => c.toUpperCase());
-  const { series, url, fetchedAt } = await fetchEcb("EXR", `D.${ccys.join("+")}.EUR.SP00.A`, n2);
+  const { series, url, fetchedAt } = await fetchEcb("EXR", `D.${ccys.join("+")}.EUR.SP00.A`, n4);
   const points = series.flatMap((s) => {
     const ccy = s.key.split(".")[2] ?? "";
     return seriesPoints(`EUR.fx.${ccy}`, `ECB reference rate, ${ccy} per EUR`, ccy, s.obs);
@@ -34703,7 +34710,7 @@ async function tradingviewScreen(preset, opts = {}) {
   if (preset.id === "magic-formula") matches = magicFormulaRank(matches, preset.id);
   else matches = sortMatches(matches, rates ? (m) => eurValue(m, sortBy, rates) : sortBy, sort.sortOrder);
   if (preset.assets === "etf") matches = dedupeByIsin(matches);
-  const total = scans.reduce((n2, s) => n2 + Number(s.ds.points.find((p) => p.key.endsWith(".scan.matches"))?.value ?? 0), 0);
+  const total = scans.reduce((n4, s) => n4 + Number(s.ds.points.find((p) => p.key.endsWith(".scan.matches"))?.value ?? 0), 0);
   const picked = matches.slice(0, limit);
   let hints = [];
   const hintColumns = ["description", "close", "isin", "aum", "expense_ratio"];
@@ -34898,10 +34905,10 @@ function etfOverlap(a, b) {
       if (!ib) continue;
       ia.sort(heaviest(A));
       ib.sort(heaviest(B));
-      for (let n2 = 0; n2 < Math.min(ia.length, ib.length); n2++) {
-        pairs.push([ia[n2], ib[n2]]);
-        usedA.add(ia[n2]);
-        usedB.add(ib[n2]);
+      for (let n4 = 0; n4 < Math.min(ia.length, ib.length); n4++) {
+        pairs.push([ia[n4], ib[n4]]);
+        usedA.add(ia[n4]);
+        usedB.add(ib[n4]);
       }
     }
   }
@@ -35497,7 +35504,7 @@ Search the ISIN at the broker for a listing in the account's currency; confirm t
     ...twinLines.length ? ["## UCITS twins (same index, ranked by TER then AUM)", "", ...twinLines, ""] : [],
     ...trackLines.length ? ["## Relative tracking", "", ...trackLines, ""] : [],
     ...sections,
-    ...notes.length ? ["## Notes", "", ...[...new Set(notes)].map((n2) => `- ${n2}`), ""] : []
+    ...notes.length ? ["## Notes", "", ...[...new Set(notes)].map((n4) => `- ${n4}`), ""] : []
   ];
   writeArtifact(join33(dir2, "ETF.md"), `${md.join("\n")}
 `);
@@ -35954,8 +35961,8 @@ async function etfOverlapReport(a, b, now = clockNow()) {
     provenance: overlapProvenance(ca, cb),
     notes: [
       ...notes,
-      ...ca.notes.map((n2) => `${profiles[0].symbol}: ${n2}`),
-      ...cb.notes.map((n2) => `${profiles[1].symbol}: ${n2}`),
+      ...ca.notes.map((n4) => `${profiles[0].symbol}: ${n4}`),
+      ...cb.notes.map((n4) => `${profiles[1].symbol}: ${n4}`),
       "security names are the issuers' text (fenced as external); the holdings are as of the date each source states",
       ...overlapNote(ca, cb)
     ]
@@ -36095,8 +36102,8 @@ function parseNasdaqEarnings(rows) {
     if (cap2 !== void 0) row.marketCap = cap2;
     const eps = clean2(r3.epsForecast);
     if (eps) row.epsForecast = eps;
-    const n2 = parseLooseNumber(clean2(r3.noOfEsts));
-    if (n2 !== void 0) row.estimates = n2;
+    const n4 = parseLooseNumber(clean2(r3.noOfEsts));
+    if (n4 !== void 0) row.estimates = n4;
     const fq = clean2(r3.fiscalQuarterEnding);
     if (fq) row.fiscalQuarter = fq;
     const ly = clean2(r3.lastYearEPS);
@@ -36327,10 +36334,10 @@ function reactionPoints(sym3, dates, rs) {
   });
   const moves = rs.map((r3) => r3.move);
   const st = reactionStats(moves);
-  const n2 = st.n;
-  if (!n2) return points;
-  const over = `over the last ${n2} results`;
-  points.push({ key: `${k}.n`, label: `${sym3} past results with a measured reaction`, value: n2, unit: "count" });
+  const n4 = st.n;
+  if (!n4) return points;
+  const over = `over the last ${n4} results`;
+  points.push({ key: `${k}.n`, label: `${sym3} past results with a measured reaction`, value: n4, unit: "count" });
   const add2 = (key2, label2, v, formula) => {
     if (v !== void 0) points.push({ key: `${k}.${key2}`, label: `${sym3} ${label2} ${over}`, value: r2(v), unit: "%", formula });
   };
@@ -36522,11 +36529,11 @@ function toChainOptions(contracts, now) {
   }));
 }
 function sessionOrdinal(date, from, market) {
-  let n2 = 0;
+  let n4 = 0;
   let d = from;
   const open2 = (x) => isTradingDay(market, x);
-  for (let guard = 0; d < date && guard < 800; guard++, d = shiftDay(d, 1)) if (open2(d)) n2++;
-  return date >= from && !open2(from) ? n2 + 1 : n2;
+  for (let guard = 0; d < date && guard < 800; guard++, d = shiftDay(d, 1)) if (open2(d)) n4++;
+  return date >= from && !open2(from) ? n4 + 1 : n4;
 }
 function eventClusters(items, from, market) {
   const perDay = /* @__PURE__ */ new Map();
@@ -36605,9 +36612,9 @@ async function macroAgenda(currencies, from, to, now, ns = "AGENDA") {
       const id = releaseIdentity(date, r3.ccy, event);
       if (seen.has(id)) continue;
       seen.add(id);
-      const n2 = (perDay.get(date) ?? 0) + 1;
-      perDay.set(date, n2);
-      const key2 = `${ns}.macro.${date}.${n2}`;
+      const n4 = (perDay.get(date) ?? 0) + 1;
+      perDay.set(date, n4);
+      const key2 = `${ns}.macro.${date}.${n4}`;
       points.push({
         key: key2,
         label: `high-impact ${r3.ccy} macro release on ${date} (${ds.provenance.source})`,
@@ -36943,13 +36950,13 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
       datasets.push(ds);
       provs.push(ds.provenance);
       const v = (k) => pointNumber(ds, `${sym3}.results.${k}`);
-      const n2 = v("n");
+      const n4 = v("n");
       const abs = v("absMedian");
-      if (n2 !== void 0 && abs !== void 0) {
+      if (n4 !== void 0 && abs !== void 0) {
         const ex = v("excessMedian");
         const dr = v("driftMedian");
         past.push(
-          `past results: a median move of \xB1${fmt3(abs, 1)} %{${sym3}.results.absMedian} over ${n2}{${sym3}.results.n} reports` + (ex !== void 0 ? `, ${fmt3(ex, 1)} %{${sym3}.results.excessMedian} median against SPY` : "") + (dr !== void 0 ? `, then a median 20-session drift of ${fmt3(dr, 1)} %{${sym3}.results.driftMedian} against SPY` : "")
+          `past results: a median move of \xB1${fmt3(abs, 1)} %{${sym3}.results.absMedian} over ${n4}{${sym3}.results.n} reports` + (ex !== void 0 ? `, ${fmt3(ex, 1)} %{${sym3}.results.excessMedian} median against SPY` : "") + (dr !== void 0 ? `, then a median 20-session drift of ${fmt3(dr, 1)} %{${sym3}.results.driftMedian} against SPY` : "")
         );
       }
     } catch (e) {
@@ -37003,7 +37010,7 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
       ...timeline.length ? timeline.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite3).join("")}`) : ["  nothing dated in the window"],
       ...recent.length ? ["recent (context):", ...recent.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite3).join("")}`)] : [],
       ...past.map((l) => l.replace(/\{([^}]+)\}/g, (_, k) => cite3(k))),
-      ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
+      ...notes.length ? ["notes:", ...notes.map((n4) => `  - ${n4}`)] : []
     ]
   };
 }
@@ -37012,13 +37019,13 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
 var last = (xs) => xs[xs.length - 1];
 var pct4 = (a, b) => (a / b - 1) * 100;
 function ratioSignal(id, label2, numerator, denominator, riskOnWhenRising = true) {
-  const n2 = Math.min(numerator.length, denominator.length);
-  if (n2 < 200) return { id, label: label2, reason: `needs 200 aligned sessions, has ${n2}` };
-  const ratio = Array.from({ length: n2 }, (_, i) => numerator[numerator.length - n2 + i] / denominator[denominator.length - n2 + i]);
+  const n4 = Math.min(numerator.length, denominator.length);
+  if (n4 < 200) return { id, label: label2, reason: `needs 200 aligned sessions, has ${n4}` };
+  const ratio = Array.from({ length: n4 }, (_, i) => numerator[numerator.length - n4 + i] / denominator[denominator.length - n4 + i]);
   const now = last(ratio);
   const s50 = last(sma(ratio, 50));
   const s200 = last(sma(ratio, 200));
-  const chg3m = pct4(now, ratio[n2 - 64]);
+  const chg3m = pct4(now, ratio[n4 - 64]);
   let score = 0;
   if (now > s50) score += 1 / 3;
   else score -= 1 / 3;
@@ -37046,8 +37053,8 @@ function distributionDays(bars, window = 25, minDrop = 0.2) {
       if (!voided) days.push({ date: b.date, change });
     }
   }
-  const n2 = days.length;
-  return { days, level: n2 >= 7 ? "severe" : n2 >= 5 ? "high" : n2 >= 3 ? "caution" : "normal" };
+  const n4 = days.length;
+  return { days, level: n4 >= 7 ? "severe" : n4 >= 5 ? "high" : n4 >= 3 ? "caution" : "normal" };
 }
 function followThrough(bars, minGain = 1.25, correctionPct = 8) {
   if (bars.length < 30) return { state: "uptrend", reason: "not enough history" };
@@ -37677,7 +37684,7 @@ var Sections = class {
     if (ds) {
       ds.points.push(...points);
       ds.provenance = mergeProvenance([ds.provenance, prov5]);
-      ds.notes.push(...notes.filter((n2) => !ds.notes.includes(n2)));
+      ds.notes.push(...notes.filter((n4) => !ds.notes.includes(n4)));
     } else this.map.set(k, { kind: "regime", title, subject: this.subject, points: [...points], provenance: prov5, notes: [...notes] });
   }
   push(ds) {
@@ -38034,7 +38041,7 @@ async function usRegime(now = clockNow()) {
         const k = `${ns}.credit.oas.${spread2.id}`;
         return `  - ${spread2.label}: ${fmt3(r3.level)} %${cite3(k)}${r3.changeBp !== void 0 ? `, ${r3.changeBp >= 0 ? "+" : ""}${fmt3(r3.changeBp, 0)} bp over ${SPREAD_LOOKBACK} observations${cite3(`${k}.chg${SPREAD_LOOKBACK}`)}` : ""}${r3.widening ? ` \u2014 WIDENING${cite3(`${k}.widening`)}: credit is pricing more risk` : ""}`;
       }),
-      ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
+      ...notes.length ? ["notes:", ...notes.map((n4) => `  - ${n4}`)] : []
     ]
   };
 }
@@ -38177,7 +38184,7 @@ async function euRegime(now = clockNow()) {
       ...signals.map((s) => signalLine(ns, s, cite3)),
       "context (not scored):",
       ...context.map((s) => s.id === "curve.2s10s" ? `  - ${s.label}: ${s.reason}${cite3("EA.rates.aaa.spread.2s10s")}` : signalLine(ns, s, cite3)),
-      ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
+      ...notes.length ? ["notes:", ...notes.map((n4) => `  - ${n4}`)] : []
     ]
   };
 }
@@ -38372,7 +38379,7 @@ async function cryptoRegimeReport(now = clockNow()) {
       `  - BTC 30-day return: ${fmt3(inputs.btcReturn30dPct)} %${cite3(`${ns}.btc.return30d`)} \xB7 drawdown from ATH: ${fmt3(inputs.btcDrawdownPct)} %${cite3("BTC.market.ath.change")}`,
       `  - alt breadth (30-day change > 0, proxy for above the 50-day): ${fmt3(inputs.altBreadthPct, 1)} %${cite3(`${ns}.altBreadth.pct`)}`,
       `  - funding annualised: ${fmt3(inputs.fundingAnnualizedPct, 1)} %${cite3(fundingKey)}`,
-      ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
+      ...notes.length ? ["notes:", ...notes.map((n4) => `  - ${n4}`)] : []
     ]
   };
 }
@@ -38393,14 +38400,14 @@ var SECTOR_ETFS = {
 };
 var WINDOWS = { "1m": 21, "3m": 63, "6m": 126 };
 var RS_WEIGHTS = { "1m": 0.2, "3m": 0.4, "6m": 0.4 };
-var ret = (xs, n2) => xs.length > n2 ? (xs[xs.length - 1] / xs[xs.length - 1 - n2] - 1) * 100 : void 0;
+var ret = (xs, n4) => xs.length > n4 ? (xs[xs.length - 1] / xs[xs.length - 1 - n4] - 1) * 100 : void 0;
 function etfVsBenchmark(id, closes, bench) {
   const meta2 = SECTOR_ETFS[id] ?? { name: id, side: "neutral" };
   const perf = {};
   const rel = {};
-  for (const [w, n2] of Object.entries(WINDOWS)) {
-    const r3 = ret(closes, n2);
-    const b = ret(bench, n2);
+  for (const [w, n4] of Object.entries(WINDOWS)) {
+    const r3 = ret(closes, n4);
+    const b = ret(bench, n4);
     if (r3 === void 0 || b === void 0) continue;
     perf[w] = r3;
     rel[w] = ((1 + r3 / 100) / (1 + b / 100) - 1) * 100;
@@ -38586,7 +38593,7 @@ async function usSectors(now = clockNow()) {
       `leaders: ${leaders.map((s) => s.id).join(", ")}${cite3(`${ns}.leaders`)} \xB7 laggards: ${laggards.map((s) => s.id).join(", ")}${cite3(`${ns}.laggards`)}`,
       "relative strength (relative performance in %, rank 1 = strongest):",
       ...ranked.map((s) => tableLine(s, cite3, ns, `${s.id} ${s.above50 ? "> 50d" : "< 50d"} ${s.above200 ? "> 200d" : "< 200d"}`)),
-      ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
+      ...notes.length ? ["notes:", ...notes.map((n4) => `  - ${n4}`)] : []
     ]
   };
 }
@@ -38630,7 +38637,7 @@ async function euSectors() {
       `leaders: ${leaders.map((s) => s.name).join(", ")}${cite3(`${ns}.leaders`)} \xB7 laggards: ${laggards.map((s) => s.name).join(", ")}${cite3(`${ns}.laggards`)}`,
       "relative strength (median performance relative to all large caps, in %; rank 1 = strongest):",
       ...ranked.map((s) => tableLine(s, cite3, ns, `${s.members} stocks, ${fmt3(s.pctAbove200, 0)} % > 200d${cite3(`${ns}.${s.id}.above200.pct`)}`)),
-      ...notes.length ? ["notes:", ...notes.map((n2) => `  - ${n2}`)] : []
+      ...notes.length ? ["notes:", ...notes.map((n4) => `  - ${n4}`)] : []
     ]
   };
 }
@@ -38905,7 +38912,7 @@ async function peersDataset(symbol, opts = {}) {
       ...dist.points.length ? ["the peer-group quartiles and percentiles cover every primary listing of the industry in the region (crible stats), not only the peers shown"] : [],
       ...dist.note ? [dist.note] : [],
       ...stale ? [stale] : [],
-      ...europeCountries().codes.includes(country2) ? [membershipNote(europeCountries(), "the European peer countries (EU / EEA)")].filter((n2) => !!n2) : []
+      ...europeCountries().codes.includes(country2) ? [membershipNote(europeCountries(), "the European peer countries (EU / EEA)")].filter((n4) => !!n4) : []
     ]
   };
 }
@@ -39078,7 +39085,7 @@ function minerviniTrendTemplate(bars, opts = {}) {
   const s200 = s200series[at];
   const s200then = at >= 21 ? s200series[at - 21] : void 0;
   const yr = fiftyTwoWeek(bars, { at });
-  const need = (n2) => `needs ${n2} bars, have ${at + 1}`;
+  const need = (n4) => `needs ${n4} bars, have ${at + 1}`;
   const criteria = [];
   const add2 = (c) => criteria.push(c);
   add2(
@@ -39527,14 +39534,14 @@ function marketStructure(bars, opts = {}) {
     }
   }
   const run3 = (type, label2) => {
-    let n2 = 0;
+    let n4 = 0;
     for (let k = pivots.length - 1; k >= 0; k--) {
       const p = pivots[k];
       if (p.type !== type) continue;
       if (p.label !== label2) break;
-      n2++;
+      n4++;
     }
-    return n2;
+    return n4;
   };
   const lastWhere = (f3) => {
     for (let k = pivots.length - 1; k >= 0; k--) if (f3(pivots[k])) return pivots[k];
@@ -39661,9 +39668,9 @@ function trendline(bars, opts = {}) {
     anchors.unshift(p);
   }
   if (anchors.length < 2) return void 0;
-  const n2 = anchors.length;
-  const mx = anchors.reduce((s, p) => s + p.index, 0) / n2;
-  const my = anchors.reduce((s, p) => s + p.price, 0) / n2;
+  const n4 = anchors.length;
+  const mx = anchors.reduce((s, p) => s + p.index, 0) / n4;
+  const my = anchors.reduce((s, p) => s + p.price, 0) / n4;
   let sxy = 0;
   let sxx = 0;
   for (const p of anchors) {
@@ -39674,7 +39681,7 @@ function trendline(bars, opts = {}) {
   const intercept = my - slope * mx;
   const line2 = (i) => intercept + slope * i;
   const first = anchors[0];
-  const last2 = anchors[n2 - 1];
+  const last2 = anchors[n4 - 1];
   const touches = [];
   for (let i = first.index; i <= at; i++) {
     const b = known[i];
@@ -39691,7 +39698,7 @@ function trendline(bars, opts = {}) {
   const value2 = line2(at);
   const what = side2 === "up" ? "rising lows" : "falling highs";
   const reasons = [
-    `${n2} ${what}: ${anchors.map((p) => `${fmt5(p.price)} (${p.date})`).join(", ")}${n2 === 3 ? " (least-squares fit)" : ""}`,
+    `${n4} ${what}: ${anchors.map((p) => `${fmt5(p.price)} (${p.date})`).join(", ")}${n4 === 3 ? " (least-squares fit)" : ""}`,
     `slope ${fmt5(slope)} per bar; line at ${fmt5(value2)} on ${known[at].date}`,
     `${touches.length} bar(s) touched it (within ${touchAtr} ATR)`,
     brokenIndex === void 0 ? `intact: no close more than ${breakAtr} ATR ${side2 === "up" ? "below" : "above"} it since ${last2.date}` : `broken on ${known[brokenIndex].date}: close ${fmt5(known[brokenIndex].close)} vs line ${fmt5(line2(brokenIndex))}`
@@ -40073,9 +40080,9 @@ function doubleExtreme(bars, kind, opts) {
     }
   }
   if (!first || !second || first.type !== ext) return void 0;
-  let n2 = first.index + 1;
-  for (let i = first.index + 1; i < second.index; i++) if (bottom ? known[i].high > known[n2].high : known[i].low < known[n2].low) n2 = i;
-  const neck = { index: n2, date: known[n2].date, price: bottom ? known[n2].high : known[n2].low };
+  let n4 = first.index + 1;
+  for (let i = first.index + 1; i < second.index; i++) if (bottom ? known[i].high > known[n4].high : known[i].low < known[n4].low) n4 = i;
+  const neck = { index: n4, date: known[n4].date, price: bottom ? known[n4].high : known[n4].low };
   const tol = Math.max(toleranceAtr * ms.atr, tolerancePct / 100 * first.price);
   const diff = Math.abs(second.price - first.price);
   const depth = bottom ? neck.price - Math.max(first.price, second.price) : Math.min(first.price, second.price) - neck.price;
@@ -40171,10 +40178,10 @@ function volumeProfile(bars, fromIdx, toIdx, opts = {}) {
   if (!(total > 0)) return void 0;
   const lo = Math.min(...w.map((b) => b.low));
   const hi = Math.max(...w.map((b) => b.high));
-  const n2 = hi > lo ? bins : 1;
-  const step = hi > lo ? (hi - lo) / n2 : 1;
-  const vol = new Array(n2).fill(0);
-  const binOf = (p) => Math.min(n2 - 1, Math.max(0, Math.floor((p - lo) / step)));
+  const n4 = hi > lo ? bins : 1;
+  const step = hi > lo ? (hi - lo) / n4 : 1;
+  const vol = new Array(n4).fill(0);
+  const binOf = (p) => Math.min(n4 - 1, Math.max(0, Math.floor((p - lo) / step)));
   for (const b of w) {
     const v = b.volume ?? 0;
     if (v <= 0) continue;
@@ -40188,19 +40195,19 @@ function volumeProfile(bars, fromIdx, toIdx, opts = {}) {
     }
   }
   let poc = 0;
-  for (let k = 1; k < n2; k++) if (vol[k] > vol[poc]) poc = k;
+  for (let k = 1; k < n4; k++) if (vol[k] > vol[poc]) poc = k;
   let vaLo = poc;
   let vaHi = poc;
   let acc = vol[poc];
-  while (acc < valueArea * total && (vaLo > 0 || vaHi < n2 - 1)) {
-    const up = vaHi < n2 - 1 ? vol[vaHi + 1] : -1;
+  while (acc < valueArea * total && (vaLo > 0 || vaHi < n4 - 1)) {
+    const up = vaHi < n4 - 1 ? vol[vaHi + 1] : -1;
     const down = vaLo > 0 ? vol[vaLo - 1] : -1;
     if (up >= down) acc += vol[++vaHi];
     else acc += vol[--vaLo];
   }
-  const threshold = lvnRatio * (total / n2);
+  const threshold = lvnRatio * (total / n4);
   let firstThick = vol.findIndex((v) => v >= threshold);
-  let lastThick = n2 - 1 - [...vol].reverse().findIndex((v) => v >= threshold);
+  let lastThick = n4 - 1 - [...vol].reverse().findIndex((v) => v >= threshold);
   if (firstThick < 0) {
     firstThick = 0;
     lastThick = -1;
@@ -40889,10 +40896,10 @@ function structurePoints(read3, opts) {
     add2("demandBelow.high", { label: `${sym3} ${tf} nearest demand (buy) zone below the close, high edge`, value: z.high, unit: currency, formula: f3 });
   }
   read3.targets.forEach((t, k) => {
-    const n2 = k + 1;
-    add2(`target.${n2}`, { label: `${sym3} ${tf} target ${n2} (${t.kind})`, value: t.price, unit: currency });
-    add2(`target.${n2}.r`, {
-      label: `${sym3} ${tf} target ${n2} reward-to-risk against the structural stop`,
+    const n4 = k + 1;
+    add2(`target.${n4}`, { label: `${sym3} ${tf} target ${n4} (${t.kind})`, value: t.price, unit: currency });
+    add2(`target.${n4}.r`, {
+      label: `${sym3} ${tf} target ${n4} reward-to-risk against the structural stop`,
       value: t.r,
       unit: "R",
       formula: "(target \u2212 close) / (close \u2212 stop)"
@@ -42035,13 +42042,13 @@ function periodsFromCrible(periods, register) {
   });
 }
 function fillGaps(filings, crible) {
-  const near = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) <= 10 * 864e5;
+  const near2 = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) <= 10 * 864e5;
   const whole2 = (c) => ({ ...c, filled: Object.keys(c.ids) });
   if (!filings.length) return crible.map(whole2);
   const newest = filings[0].period.end;
   const newer = crible.filter((c) => Date.parse(c.period.end) > Date.parse(newest) + 10 * 864e5).map(whole2);
   for (const f3 of filings) {
-    const c = crible.find((x) => near(x.period.end, f3.period.end));
+    const c = crible.find((x) => near2(x.period.end, f3.period.end));
     if (!c) continue;
     for (const [field2, id] of Object.entries(c.ids)) {
       if (f3.period[field2] !== void 0) continue;
@@ -42054,12 +42061,12 @@ function fillGaps(filings, crible) {
 }
 function growthOf(periods, field2, years = 3) {
   const vals = periods.map((p) => p.period[field2]);
-  const n2 = Math.min(years, vals.length - 1);
-  if (n2 < 1) return void 0;
+  const n4 = Math.min(years, vals.length - 1);
+  if (n4 < 1) return void 0;
   const a = vals[0];
-  const b = vals[n2];
+  const b = vals[n4];
   if (a === void 0 || b === void 0 || a <= 0 || b <= 0) return void 0;
-  return (a / b) ** (1 / n2) - 1;
+  return (a / b) ** (1 / n4) - 1;
 }
 
 // src/providers/macro/frankfurter.ts
@@ -42583,7 +42590,7 @@ async function valuationRun(raw, dir2, opts = {}) {
   }
   store.save();
   if (!periods[0]) {
-    const why2 = notes.filter((n2) => /unavailable|no official filing source/.test(n2));
+    const why2 = notes.filter((n4) => /unavailable|no official filing source/.test(n4));
     throw new Error(`${sym3} is not valued: no financial statements could be read${why2.length ? ` \u2014 ${why2.join("; ")}` : ""}`);
   }
   const latest2 = periods[0];
@@ -42684,7 +42691,7 @@ async function valuationRun(raw, dir2, opts = {}) {
   section("Multiples", /\.mult\./);
   section("Discount rate", /\.(coe|beta\.|vol2y)|\.(ust|aaa)\.10Y$/);
   section("DCF", /\.dcf\./);
-  if (notes.length) lines.push("## Notes", "", ...notes.map((n2) => `- ${n2}`), "");
+  if (notes.length) lines.push("## Notes", "", ...notes.map((n4) => `- ${n4}`), "");
   const artifact = join35(dir2, opts.artifact ?? "VALUATION.md");
   mkdirSync20(dirname5(artifact), { recursive: true });
   writeArtifact(artifact, `${lines.join("\n")}
@@ -42897,7 +42904,7 @@ function extendedValuation(dir2, sym3) {
   const lines = [];
   if (!store) return { lines, notes: ["no evidence in the run: no valuation to extend"], count: 0 };
   const get6 = (key2) => store.byKey(key2);
-  const n2 = (i) => i && typeof i.value === "number" && Number.isFinite(i.value) ? i.value : void 0;
+  const n4 = (i) => i && typeof i.value === "number" && Number.isFinite(i.value) ? i.value : void 0;
   const price = get6(`${sym3}.quote.price`);
   const coe = get6(`${sym3}.coe`);
   const roe = get6(`${sym3}.quality.roe`);
@@ -42907,8 +42914,8 @@ function extendedValuation(dir2, sym3) {
   const mcap = get6(`${sym3}.mult.marketCap`);
   const netDebt = get6(`${sym3}.quality.netDebt`);
   const rf = store.items.find((i) => /\.(ust|aaa)\.10Y$/.test(i.key) && typeof i.value === "number");
-  const P = n2(price);
-  const r3 = n2(coe) !== void 0 ? n2(coe) / 100 : void 0;
+  const P = n4(price);
+  const r3 = n4(coe) !== void 0 ? n4(coe) / 100 : void 0;
   const ccy = price?.unit;
   const added = [];
   const derive = (key2, label2, value2, unit, inputs, formula) => added.push(
@@ -42924,9 +42931,9 @@ function extendedValuation(dir2, sym3) {
   if (P === void 0 || r3 === void 0) {
     return { lines, notes: ["the valuation slice registered no price or cost of equity: residual income, DDM and WACC skipped"], count: 0 };
   }
-  const payoutRatio = n2(payout) !== void 0 ? Math.min(Math.max(n2(payout), 0), 1) : void 0;
-  const ROE = n2(roe);
-  const PB = n2(pb);
+  const payoutRatio = n4(payout) !== void 0 ? Math.min(Math.max(n4(payout), 0), 1) : void 0;
+  const ROE = n4(roe);
+  const PB = n4(pb);
   if (ROE !== void 0 && PB !== void 0 && PB > 0) {
     const book2 = P / PB;
     const v = residualIncome(book2, Array(RI_YEARS).fill(ROE), r3, payoutRatio ?? 0, RI_PERSISTENCE);
@@ -42950,7 +42957,7 @@ function extendedValuation(dir2, sym3) {
     } else notes.push("residual income: no positive value (ROE below the cost of equity erodes book value)");
     if (payoutRatio === void 0) notes.push("residual income: no payout ratio registered \u2014 all earnings assumed retained");
   } else notes.push("residual income skipped: no ROE or P/B registered");
-  const DY = n2(dy);
+  const DY = n4(dy);
   if (DY !== void 0 && DY > 0) {
     const sustainable = ROE !== void 0 && payoutRatio !== void 0 ? ROE * (1 - payoutRatio) : DDM_G_CAP;
     const g = Math.min(sustainable, DDM_G_CAP, r3 - 0.01);
@@ -42973,10 +42980,10 @@ function extendedValuation(dir2, sym3) {
       "(value / price \u2212 1) \xD7 100"
     );
   } else notes.push("dividend discount model skipped: no dividend yield registered (not a dividend payer, or no dividend in the statements)");
-  const E = n2(mcap);
-  const RF = n2(rf) !== void 0 ? n2(rf) / 100 : void 0;
+  const E = n4(mcap);
+  const RF = n4(rf) !== void 0 ? n4(rf) / 100 : void 0;
   if (E !== void 0 && E > 0 && RF !== void 0) {
-    const D = Math.max(0, n2(netDebt) ?? 0);
+    const D = Math.max(0, n4(netDebt) ?? 0);
     const kd = RF + KD_SPREAD;
     derive(
       `${sym3}.val.wacc`,
@@ -43350,7 +43357,7 @@ function fullBrief(priceBrief, slices, sections, notes, depth) {
     ...rest.map((x) => `## ${x}`.trimEnd()),
     "",
     ...sections,
-    ...notes.length ? ["## Notes", "", ...[...new Set(notes)].map((n2) => `- ${n2}`), ""] : []
+    ...notes.length ? ["## Notes", "", ...[...new Set(notes)].map((n4) => `- ${n4}`), ""] : []
   ].join("\n");
 }
 function debateRunbook(dir2, sym3, depth, ctx, slices, crypto, us, etf = false) {
@@ -43519,7 +43526,7 @@ var FUNCTIONS = {
   /** a as a percentage of b: a / b × 100. */
   share: { arity: [2, 2], fn: (a, b) => a / b * 100 },
   /** Compound annual growth from b to a over n years, in %. */
-  cagr: { arity: [3, 3], fn: (a, b, n2) => ((a / b) ** (1 / n2) - 1) * 100 }
+  cagr: { arity: [3, 3], fn: (a, b, n4) => ((a / b) ** (1 / n4) - 1) * 100 }
 };
 function tokenize2(src2) {
   const out = [];
@@ -43673,10 +43680,10 @@ function compileExpr(src2) {
           p++;
           neg = -1;
         }
-        const n2 = peek();
-        if (n2?.k !== "num" || !Number.isInteger(n2.v)) throw new ExprError(`${name}[\u2026] takes a whole number of bars back, like ${name}[-1]`);
+        const n4 = peek();
+        if (n4?.k !== "num" || !Number.isInteger(n4.v)) throw new ExprError(`${name}[\u2026] takes a whole number of bars back, like ${name}[-1]`);
         p++;
-        offset = neg * n2.v;
+        offset = neg * n4.v;
         if (offset > 0) throw new ExprError(`${name}[${offset}] looks into the future \u2014 a lookback is ${name}[-${offset}]`);
         expect("]");
       }
@@ -43690,45 +43697,45 @@ function compileExpr(src2) {
 }
 var num11 = (v) => v === void 0 ? void 0 : typeof v === "boolean" ? v ? 1 : 0 : v;
 function evaluateExpr(node, envr) {
-  const go = (n2) => {
-    switch (n2.t) {
+  const go = (n4) => {
+    switch (n4.t) {
       case "num":
-        return n2.v;
+        return n4.v;
       case "var": {
-        const v = envr.get(n2.name, n2.offset);
+        const v = envr.get(n4.name, n4.offset);
         return typeof v === "number" && !Number.isFinite(v) ? void 0 : v;
       }
       case "un": {
-        const a = go(n2.a);
+        const a = go(n4.a);
         if (a === void 0) return void 0;
-        return n2.op === "not" ? !truthy2(a) : -num11(a);
+        return n4.op === "not" ? !truthy2(a) : -num11(a);
       }
       case "call": {
-        const args = n2.args.map((x) => num11(go(x)));
+        const args = n4.args.map((x) => num11(go(x)));
         if (args.some((x) => x === void 0)) return void 0;
-        const r3 = FUNCTIONS[n2.fn].fn(...args);
+        const r3 = FUNCTIONS[n4.fn].fn(...args);
         return Number.isFinite(r3) ? r3 : void 0;
       }
       case "bin": {
-        if (n2.op === "and") {
-          const a2 = go(n2.a);
+        if (n4.op === "and") {
+          const a2 = go(n4.a);
           if (a2 === void 0) return void 0;
           if (!truthy2(a2)) return false;
-          const b2 = go(n2.b);
+          const b2 = go(n4.b);
           return b2 === void 0 ? void 0 : truthy2(b2);
         }
-        if (n2.op === "or") {
-          const a2 = go(n2.a);
+        if (n4.op === "or") {
+          const a2 = go(n4.a);
           if (a2 !== void 0 && truthy2(a2)) return true;
-          const b2 = go(n2.b);
+          const b2 = go(n4.b);
           if (b2 === void 0) return a2 === void 0 ? void 0 : false;
           return truthy2(b2);
         }
-        const a = num11(go(n2.a));
-        const b = num11(go(n2.b));
+        const a = num11(go(n4.a));
+        const b = num11(go(n4.b));
         if (a === void 0 || b === void 0) return void 0;
         let r3;
-        switch (n2.op) {
+        switch (n4.op) {
           case "+":
             r3 = a + b;
             break;
@@ -43766,7 +43773,7 @@ function evaluateExpr(node, envr) {
             r3 = Math.abs(a - b) > 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
             break;
           default:
-            throw new ExprError(`unknown operator ${n2.op}`);
+            throw new ExprError(`unknown operator ${n4.op}`);
         }
         return typeof r3 === "number" && !Number.isFinite(r3) ? void 0 : r3;
       }
@@ -43779,13 +43786,13 @@ function truthy2(v) {
 }
 function exprVariables(node) {
   const seen = /* @__PURE__ */ new Set();
-  const walk = (n2) => {
-    if (n2.t === "var") seen.add(n2.name);
-    else if (n2.t === "un") walk(n2.a);
-    else if (n2.t === "bin") {
-      walk(n2.a);
-      walk(n2.b);
-    } else if (n2.t === "call") n2.args.forEach(walk);
+  const walk = (n4) => {
+    if (n4.t === "var") seen.add(n4.name);
+    else if (n4.t === "un") walk(n4.a);
+    else if (n4.t === "bin") {
+      walk(n4.a);
+      walk(n4.b);
+    } else if (n4.t === "call") n4.args.forEach(walk);
   };
   walk(node);
   return [...seen];
@@ -44271,11 +44278,11 @@ function chartSvg(data, opts = {}) {
   const priceB = hasVolume ? plotB - volH - 6 : plotB;
   const y = (p) => priceB - (p - lo) / (hi - lo) * (priceB - priceT);
   const inY = (yy) => yy >= priceT && yy <= priceB;
-  const n2 = bars.length;
-  const step = (plotR - plotL) / (n2 + RIGHT_OFFSET_BARS);
+  const n4 = bars.length;
+  const step = (plotR - plotL) / (n4 + RIGHT_OFFSET_BARS);
   const xi = (i) => plotL + (i + 0.5) * step;
   const dates = bars.map((b) => b.date);
-  const lastDate = dates[n2 - 1];
+  const lastDate = dates[n4 - 1];
   const box = { l: plotL, r: axisX, t: priceT, b: priceB };
   const priceStep = niceStep(hi - lo, 7);
   const dec = stepDecimals(priceStep);
@@ -44649,14 +44656,14 @@ function tooltip(label2, reasons, evidence, prices) {
   return [`${label2}: ${prices}`, ...(reasons ?? []).map((r3) => `- ${r3}`), ...evidence ? [`[${evidence}]`] : []].join("\n");
 }
 function timeTicks(dates, max) {
-  const n2 = dates.length;
-  if (!n2) return [];
+  const n4 = dates.length;
+  if (!n4) return [];
   const intraday = dates[0].length > 10;
-  const days = (Date.parse(dates[n2 - 1].slice(0, 10)) - Date.parse(dates[0].slice(0, 10))) / 864e5;
+  const days = (Date.parse(dates[n4 - 1].slice(0, 10)) - Date.parse(dates[0].slice(0, 10))) / 864e5;
   let ticks;
   if (!intraday && days > 75) {
     ticks = [];
-    for (let i = 1; i < n2; i++) {
+    for (let i = 1; i < n4; i++) {
       if (dates[i].slice(0, 7) === dates[i - 1].slice(0, 7)) continue;
       const month = Number(dates[i].slice(5, 7));
       ticks.push({ i, label: month === 1 ? dates[i].slice(0, 4) : MONTHS6[month - 1] });
@@ -44664,9 +44671,9 @@ function timeTicks(dates, max) {
     const k = Math.ceil(ticks.length / max);
     ticks = ticks.filter((t, j) => j % k === 0 || /^\d{4}$/.test(t.label));
   } else {
-    const k = Math.max(1, Math.ceil(n2 / max));
+    const k = Math.max(1, Math.ceil(n4 / max));
     ticks = [];
-    for (let i = 0; i < n2; i += k) ticks.push({ i, label: intraday ? dates[i].slice(5, 16).replace("T", " ") : dates[i].slice(5, 10) });
+    for (let i = 0; i < n4; i += k) ticks.push({ i, label: intraday ? dates[i].slice(5, 16).replace("T", " ") : dates[i].slice(5, 10) });
   }
   return ticks;
 }
@@ -44896,15 +44903,15 @@ function countryIso(name) {
     for (let a = 65; a <= 90; a++)
       for (let b = 65; b <= 90; b++) {
         const code = String.fromCharCode(a, b);
-        let n2;
+        let n4;
         try {
-          n2 = dn.of(code);
+          n4 = dn.of(code);
         } catch {
-          n2 = void 0;
+          n4 = void 0;
         }
-        if (n2 && n2 !== code)
+        if (n4 && n4 !== code)
           names.set(
-            n2.toLowerCase().normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(/&/g, "and").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(),
+            n4.toLowerCase().normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(/&/g, "and").replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim(),
             code
           );
       }
@@ -45141,7 +45148,7 @@ function formatFindings(title, f3, emitted, store) {
   }
   if (f3.notes.length) {
     lines.push("## notes");
-    for (const n2 of f3.notes) lines.push(`- ${n2}`);
+    for (const n4 of f3.notes) lines.push(`- ${n4}`);
     lines.push("");
   }
   lines.push("## inputs", "");
@@ -45269,9 +45276,9 @@ function holdingCountry(h) {
   if (h.assetClass === "crypto" || h.market === "crypto") return { how: "a crypto-asset: no country" };
   const fund = h.assetClass === "etf" || h.assetClass === "fund";
   if (fund) {
-    const n2 = h.name ?? "";
-    const one = FUND_COUNTRY.find(([re]) => re.test(n2));
-    if (one && !MULTI_FUND.test(n2)) return { iso: one[1], how: "fund name" };
+    const n4 = h.name ?? "";
+    const one = FUND_COUNTRY.find(([re]) => re.test(n4));
+    if (one && !MULTI_FUND.test(n4)) return { iso: one[1], how: "fund name" };
     return { how: "a multi-country fund \u2014 `portfolio lookthrough` breaks it down", multi: true };
   }
   const isin = h.isin?.toUpperCase();
@@ -45537,7 +45544,7 @@ async function eventsRun(dir2, opts = {}) {
       f3.note(`headlines for ${m.name} unavailable: ${err.message.split("\n")[0]}`);
     }
   }
-  for (const n2 of notes) f3.note(n2);
+  for (const n4 of notes) f3.note(n4);
   const { store, result } = registerFindings(dir2, f3, "events", now);
   const md = eventsMarkdown({ ahead, past, studied, days, since, byCountry, byCurrency, base: base3 }, f3, result, store);
   const file = join39(dir2, "EVENTS.md");
@@ -45969,7 +45976,7 @@ async function eventsCommand(args, asJson) {
       `events: ${r3.ahead.length} ahead, ${r3.past.length} just past, touching the book \u2014 ${r3.file}`,
       ...r3.past.length ? ["just happened:", ...r3.past.map(show)] : [],
       ...r3.ahead.length ? ["ahead:", ...r3.ahead.map(show)] : [],
-      ...r3.notes.slice(0, 8).map((n2) => `note: ${n2}`),
+      ...r3.notes.slice(0, 8).map((n4) => `note: ${n4}`),
       ""
     ].join("\n")
   );
@@ -46000,7 +46007,7 @@ function printTodo(todo, dir2, notes) {
     "Save every result list to a JSON file, one entry per query:",
     '  [{ "angle": "<angle id>", "query": "<the query>", "results": [{ "url": "\u2026", "title": "\u2026", "snippet": "\u2026" }] }]',
     `then: ultrastock research --out ${dir2}${todo.tag ? ` --for ${todo.tag}` : ""} --web-results <file> [--engine-search]`,
-    ...notes.map((n2) => `note: ${n2}`)
+    ...notes.map((n4) => `note: ${n4}`)
   );
   return `${lines.join("\n")}
 `;
@@ -46095,7 +46102,7 @@ function formatRound(r3, todoFile) {
       (d) => `  [${d.id}] ${d.host}${d.pdf ? " (PDF)" : ""} \u2014 ${d.chars} characters${d.tier ? `, ${d.tier}` : ""}${d.official ? d.tier ? ", scholarly" : ", official" : ""}${d.via ? ` \u2014 ${d.via}` : ""}`
     ),
     r3.underCovered.length ? `under-covered angles: ${r3.underCovered.join(", ")} \u2014 the next round's rephrased queries are in ${join40(r3.dir, todoFile)}` : "no angle under-covered",
-    ...r3.notes.map((n2) => `note: ${n2}`),
+    ...r3.notes.map((n4) => `note: ${n4}`),
     ""
   ].join("\n");
 }
@@ -46150,9 +46157,9 @@ import { readFileSync as readFileSync33 } from "fs";
 import { join as join42 } from "path";
 var pct6 = (v, flag) => {
   if (v === void 0) return void 0;
-  const n2 = Number(v);
-  if (!Number.isFinite(n2) || n2 < 0 || n2 > 20) throw new UsageError(`--${flag} is a percentage between 0 and 20, like 5 or 4.5`);
-  return n2 / 100;
+  const n4 = Number(v);
+  if (!Number.isFinite(n4) || n4 < 0 || n4 > 20) throw new UsageError(`--${flag} is a percentage between 0 and 20, like 5 or 4.5`);
+  return n4 / 100;
 };
 async function valuationCommand(args, asJson) {
   const sym3 = args.positional[0];
@@ -46373,9 +46380,9 @@ function spokenNumbers(text2) {
   return out;
 }
 function saysNumber(text2, value2) {
-  for (const n2 of spokenNumbers(text2)) {
-    const tol = 0.5 * 10 ** -n2.decimals + 1e-9 * Math.abs(value2);
-    if (n2.values.some((v) => Math.abs(v - value2) <= tol)) return true;
+  for (const n4 of spokenNumbers(text2)) {
+    const tol = 0.5 * 10 ** -n4.decimals + 1e-9 * Math.abs(value2);
+    if (n4.values.some((v) => Math.abs(v - value2) <= tol)) return true;
   }
   return false;
 }
@@ -46415,8 +46422,8 @@ function analystFromVideoRun(dirIn, videoDirIn, opts) {
     }
     const keywords2 = matchedKeywords(seg.text);
     const numbers = spokenNumbers(seg.text).filter(
-      (n2) => n2.percent || n2.values.some((v) => v >= 10 && !(Number.isInteger(v) && v >= 1990 && v <= 2100 && n2.values.length === 1 && /^\d{4}$/.test(n2.raw)))
-    ).map((n2) => n2.raw);
+      (n4) => n4.percent || n4.values.some((v) => v >= 10 && !(Number.isInteger(v) && v >= 1990 && v <= 2100 && n4.values.length === 1 && /^\d{4}$/.test(n4.raw)))
+    ).map((n4) => n4.raw);
     if (!keywords2.length && !numbers.length) continue;
     cands.push({ seg, chapter: ch?.title, keywords: keywords2, numbers });
   }
@@ -46477,7 +46484,7 @@ function analystFromVideoRun(dirIn, videoDirIn, opts) {
           ].join("\n")
         );
         const onScreen = frames.filter((f3) => f3.time <= start + 1).pop();
-        const near = frames.filter((f3) => f3 === onScreen || f3.time > start + 1 && f3.time <= end + 5).map((f3) => relative3(dir2, join43(videoDir, f3.file)).split("\\").join("/"));
+        const near2 = frames.filter((f3) => f3 === onScreen || f3.time > start + 1 && f3.time <= end + 5).map((f3) => relative3(dir2, join43(videoDir, f3.file)).split("\\").join("/"));
         passages.push({
           id,
           start,
@@ -46488,7 +46495,7 @@ function analystFromVideoRun(dirIn, videoDirIn, opts) {
           url,
           keywords: [...new Set(g.flatMap((c) => c.keywords))],
           numbers: [...new Set(g.flatMap((c) => c.numbers))],
-          frames: near
+          frames: near2
         });
       }
     },
@@ -46545,7 +46552,7 @@ function analystInstructions(dir2, t) {
     `4. Then \`ultrastock chart ${t.symbol} --analyst ${dir2}\` draws the levels and compares them with the engine's.`,
     ""
   ];
-  if (t.notes.length) L.push("## Notes", "", ...t.notes.map((n2) => `- ${n2}`), "");
+  if (t.notes.length) L.push("## Notes", "", ...t.notes.map((n4) => `- ${n4}`), "");
   if (t.skipped.sponsorChapters.length || t.skipped.sponsorSegments || t.skipped.otherChapters.length) {
     L.push("## Skipped", "");
     for (const c of t.skipped.sponsorChapters) L.push(`- sponsor chapter: ${c}`);
@@ -46630,7 +46637,7 @@ function checkLevel(raw, todo, passageText) {
   if (level.seenOn === "speech") {
     for (const v of [level.low, ...level.high !== void 0 && level.high !== level.low ? [level.high] : []]) {
       if (!saysNumber(text2, v)) {
-        const said = spokenNumbers(text2).map((n2) => n2.raw);
+        const said = spokenNumbers(text2).map((n4) => n4.raw);
         return bad(`${v} is not said in ${level.evidence} (numbers said there: ${said.join(", ") || "none"})`);
       }
     }
@@ -46724,7 +46731,7 @@ function analystLevelsRun(dir2, levelsFile) {
     "",
     ...ko.length ? ko.map((c) => `- ${c.level.kind ?? "?"} ${Number.isFinite(c.level.low) ? span2(c.level) : "?"} \u2014 ${c.level.label || "\u2014"}: ${c.reasons.join("; ")}`) : ["- none"],
     "",
-    ...todo.notes.length ? ["## Notes", "", ...todo.notes.map((n2) => `- ${n2}`), ""] : [],
+    ...todo.notes.length ? ["## Notes", "", ...todo.notes.map((n4) => `- ${n4}`), ""] : [],
     `Next: \`ultrastock chart ${todo.symbol} --analyst ${dir2}\`.`,
     ""
   ];
@@ -47481,7 +47488,7 @@ function styleTable() {
   };
 }
 function chartHtml(data, opts = {}) {
-  const n2 = opts.nonce ? ` nonce="${esc3(opts.nonce)}"` : "";
+  const n4 = opts.nonce ? ` nonce="${esc3(opts.nonce)}"` : "";
   const last2 = data.bars[data.bars.length - 1];
   const title = opts.title ?? `${data.symbol}${data.name ? ` \xB7 ${data.name}` : ""} \xB7 ${timeframeLabel(data.timeframe)}`;
   const meta2 = [
@@ -47498,9 +47505,9 @@ function chartHtml(data, opts = {}) {
 <noscript>${chartSvg(data)}</noscript>
 <footer>Charting by <a href="https://www.tradingview.com/lightweight-charts/" rel="noreferrer">TradingView Lightweight Charts\u2122</a> v${LIGHTWEIGHT_CHARTS_VERSION}, Apache-2.0, \xA9 TradingView, Inc. Overlays are drawing aids computed by ultrastock or transcribed from an analyst; a level is evidence only where it shows its [E#]. Decision support, not personalised advice.</footer>
 </div>
-<script type="application/json" id="uc-data"${n2}>${scriptJson({ data, style: styleTable(), view: layerViews(data.layers, last2?.close ?? Number.NaN), opts: VIEW_OPTS })}</script>
-<script${n2}>${scriptText(lightweight_charts_standalone_production_js_default)}</script>
-<script${n2}>${scriptText(CHART_APP_JS)}</script>
+<script type="application/json" id="uc-data"${n4}>${scriptJson({ data, style: styleTable(), view: layerViews(data.layers, last2?.close ?? Number.NaN), opts: VIEW_OPTS })}</script>
+<script${n4}>${scriptText(lightweight_charts_standalone_production_js_default)}</script>
+<script${n4}>${scriptText(CHART_APP_JS)}</script>
 </body></html>
 `;
 }
@@ -47646,10 +47653,10 @@ function ladderRows(input) {
     let extra = [];
     if (l.kind === "stop") what = `Structural stop${r3.structuralStop ? ` (${r3.structuralStop.side})` : ""}`;
     else if (l.kind === "target") {
-      const n2 = Number(/^target-([123])$/.exec(l.id)?.[1] ?? 0);
-      const t = r3.targets[n2 - 1];
-      what = t ? `T${n2} (${[t.kind, ...t.merged ?? []].join(" + ")}) at ${two(t.r)} R` : `T${n2}`;
-      if (t && !ctx) extra = id(`target.${n2}.r`);
+      const n4 = Number(/^target-([123])$/.exec(l.id)?.[1] ?? 0);
+      const t = r3.targets[n4 - 1];
+      what = t ? `T${n4} (${[t.kind, ...t.merged ?? []].join(" + ")}) at ${two(t.r)} R` : `T${n4}`;
+      if (t && !ctx) extra = id(`target.${n4}.r`);
     } else if (/(^|-)invalidation$/.test(l.id)) {
       what = `Invalidation (a close ${r3.trend === "down" ? "above" : "below"})`;
       item = "invalidation";
@@ -47877,9 +47884,9 @@ var DEFAULT_LOOKBACK_DAYS = { "1d": 365, "1w": 3 * 365, "4h": 90, "1h": 30, "15m
 function parseLookback(s) {
   const m = /^(\d{1,4})\s*(d|w|m|y)?$/i.exec(s.trim());
   if (!m) return void 0;
-  const n2 = Number(m[1]);
+  const n4 = Number(m[1]);
   const per = { d: 1, w: 7, m: 30, y: 365 }[(m[2] ?? "d").toLowerCase()];
-  const days = n2 * per;
+  const days = n4 * per;
   return days >= 5 && days <= 20 * 365 ? days : void 0;
 }
 var DAY7 = 864e5;
@@ -47926,7 +47933,7 @@ async function buildChart(raw, opts = {}, resolvedIn) {
     mainBars = s.bars;
     provenance = s.provenance;
     session = s.bars[s.bars.length - 1]?.date ?? session;
-    for (const n2 of s.notes) if (!notes.includes(n2)) notes.push(n2);
+    for (const n4 of s.notes) if (!notes.includes(n4)) notes.push(n4);
   }
   if (mainBars.length < 30) throw new Error(`only ${mainBars.length} ${interval} bars for ${sym3}: a chart read needs at least 30`);
   const since = new Date(now.getTime() - lookback2 * DAY7).toISOString().slice(0, 10);
@@ -47988,7 +47995,7 @@ function readAnalystLayer(run3) {
     channel: overlays.source.slice("analyst:".length),
     overlays,
     symbol: todo.symbol ?? overlays.symbol,
-    notes: (todo.notes ?? []).filter((n2) => /basis|futures|instrument/i.test(n2)),
+    notes: (todo.notes ?? []).filter((n4) => /basis|futures|instrument/i.test(n4)),
     uploadDate: todo.uploadDate
   };
 }
@@ -48205,7 +48212,7 @@ function comparisonMarkdown(cmp, layer, atrCite, symbol) {
     `What the analyst says is an opinion, cited as "${sanitizeExternalText(layer.channel, 80)} says\u2026 [E#]" \u2014 the [E#] is the transcript passage, never evidence of a price. A level read from a frame is unverified.`,
     ""
   );
-  for (const n2 of layer.notes) L.push(`- note: ${sanitizeExternalText(n2, 300)}`);
+  for (const n4 of layer.notes) L.push(`- note: ${sanitizeExternalText(n4, 300)}`);
   if (canonicalSymbol(layer.symbol) !== canonicalSymbol(symbol))
     L.push(`- note: the analyst run was about ${sanitizeExternalText(layer.symbol, 20)}, this chart is ${symbol}: its levels are another instrument's.`);
   if (L[L.length - 1] !== "") L.push("");
@@ -48297,7 +48304,7 @@ async function chartRun(raw, dir2, opts = {}) {
     if (drawn.note) notes.push(drawn.note);
   }
   const tfTitle = (tf) => `${timeframeWords(tf)[0].toUpperCase()}${timeframeWords(tf).slice(1)}`;
-  const pngNote = notes.find((n2) => n2.includes("chart.png"));
+  const pngNote = notes.find((n4) => n4.includes("chart.png"));
   const md = [
     `# ${sym3} \u2014 chart structure (${timeframeWords(b.main.timeframe)}, as of ${b.main.read.asOf})`,
     "",
@@ -48336,7 +48343,7 @@ async function chartRun(raw, dir2, opts = {}) {
     "",
     formatDatasets(regs)
   );
-  if (notes.length) md.push("## Notes", "", ...notes.map((n2) => `- ${n2}`), "");
+  if (notes.length) md.push("## Notes", "", ...notes.map((n4) => `- ${n4}`), "");
   writeArtifact(files.md, `${md.join("\n").trimEnd()}
 `);
   const store = EvidenceStore.load(dir2);
@@ -48776,11 +48783,11 @@ var EUROSTAT_INDICATORS = {
     unit: "%"
   }
 };
-async function eurostatIndicator(name, geo = "FR", n2 = 13) {
+async function eurostatIndicator(name, geo = "FR", n4 = 13) {
   const ind = EUROSTAT_INDICATORS[name];
   if (!ind) throw new ProviderError(SOURCE28, `unknown indicator ${name}`);
   const g = geo.toUpperCase();
-  const { series, updated, url, fetchedAt } = await eurostatQuery(ind.dataset, { ...ind.filters, geo: g }, n2);
+  const { series, updated, url, fetchedAt } = await eurostatQuery(ind.dataset, { ...ind.filters, geo: g }, n4);
   const obs = series.find((s) => s.dims.geo === g)?.obs ?? [];
   if (!obs.length) throw new ProviderError(SOURCE28, `${ind.dataset}: no observation for ${g}`);
   return {
@@ -48819,8 +48826,8 @@ function parseInseeSdmx(xml2) {
   }
   return out;
 }
-async function fetchInsee(idbanks, n2 = 13) {
-  const url = `${BASE27}/${idbanks.map(encodeURIComponent).join("+")}?lastNObservations=${n2}`;
+async function fetchInsee(idbanks, n4 = 13) {
+  const url = `${BASE27}/${idbanks.map(encodeURIComponent).join("+")}?lastNObservations=${n4}`;
   const res = await fetchText(url, { accept: "application/xml" });
   if (res.status === 404) throw new ProviderError(SOURCE29, `no BDM series ${idbanks.join(", ")}`, 404);
   requireOk(SOURCE29, res, `BDM series ${idbanks.join(", ")}`);
@@ -48833,12 +48840,12 @@ var INSEE_PRESETS = {
   cpiIndex: { idbank: "011814630", key: "FR.macro.cpi.index", label: "France CPI index (all items, base 2025)", unit: "index" },
   unemployment: { idbank: "001688527", key: "FR.macro.unemployment.ilo", label: "France ILO unemployment rate (excl. Mayotte, SA)", unit: "%" }
 };
-async function inseeSeries(idbankOrPreset, n2 = 13) {
+async function inseeSeries(idbankOrPreset, n4 = 13) {
   const preset = INSEE_PRESETS[idbankOrPreset];
   const idbank = preset?.idbank ?? idbankOrPreset;
   if (!/^\d{9}$/.test(idbank))
     throw new ProviderError(SOURCE29, `"${idbankOrPreset}" is neither a preset (${Object.keys(INSEE_PRESETS).join(", ")}) nor a 9-digit idbank`);
-  const { series, url, fetchedAt } = await fetchInsee([idbank], n2);
+  const { series, url, fetchedAt } = await fetchInsee([idbank], n4);
   const s = series.find((x) => x.idbank === idbank) ?? series[0];
   const key2 = preset?.key ?? `FR.insee.${idbank}`;
   const label2 = preset?.label ?? `INSEE BDM series ${idbank}`;
@@ -48915,8 +48922,8 @@ var INDEX_ALIASES2 = {
   FTSE: "UKX"
 };
 function indexId(name) {
-  const n2 = name.trim().toUpperCase();
-  return INDICES[n2] ? n2 : INDEX_ALIASES2[n2];
+  const n4 = name.trim().toUpperCase();
+  return INDICES[n4] ? n4 : INDEX_ALIASES2[n4];
 }
 function splitTop(s, sep4) {
   const out = [];
@@ -49108,10 +49115,10 @@ function parseWorldBank(answer) {
   for (const list of out.values()) list.sort((a, b) => a.date.localeCompare(b.date));
   return out;
 }
-async function worldBankIndicators(iso5, which = ["gdpGrowth", "inflation", "debt"], n2 = 3) {
+async function worldBankIndicators(iso5, which = ["gdpGrowth", "inflation", "debt"], n4 = 3) {
   const c = iso5.toUpperCase();
   const defs2 = which.map((w) => WB_INDICATORS[w]);
-  const url = `${BASE28}/${encodeURIComponent(c)}/indicator/${defs2.map((d) => d.code).join(";")}?format=json&mrnev=${n2}&source=2&per_page=500`;
+  const url = `${BASE28}/${encodeURIComponent(c)}/indicator/${defs2.map((d) => d.code).join(";")}?format=json&mrnev=${n4}&source=2&per_page=500`;
   const res = await fetchJson(url);
   requireOk(SOURCE31, res, `indicators for ${c}`);
   const msg = res.data?.[0]?.message?.[0]?.value;
@@ -49300,7 +49307,7 @@ async function calendarCommand(args, asJson) {
   if (sub === "sessions") {
     const sessions = nextSessions(market, today2, argInt(args, "days", { min: 1, max: 260 }) ?? 10);
     const hol = holidays(market, year).filter((h) => h.date >= today2);
-    const notes = [hoursNote(market, hours, year), sessionCountCaveat(market, today2, sessions.at(-1)?.date ?? today2)].filter((n2) => !!n2);
+    const notes = [hoursNote(market, hours, year), sessionCountCaveat(market, today2, sessions.at(-1)?.date ?? today2)].filter((n4) => !!n4);
     if (asJson)
       return void process.stdout.write(
         jsonLine({ market: { ...spec, open: hours.open, close: hours.close }, hours, today: today2, sessions, upcomingHolidays: hol, notes })
@@ -49310,7 +49317,7 @@ async function calendarCommand(args, asJson) {
         `${spec.name} \u2014 ${hours.open}\u2013${hours.close} ${spec.timeZone}`,
         `next sessions: ${sessions.map((s) => `${s.date}${s.early ? ` (closes ${s.closeAt})` : ""}`).join(", ")}`,
         `upcoming holidays ${year}: ${hol.map((h) => `${h.date} ${h.name}${h.kind === "early-close" ? ` (early close ${h.closeAt})` : ""}`).join("; ") || "none left"}`,
-        ...notes.map((n2) => `note: ${n2}`),
+        ...notes.map((n4) => `note: ${n4}`),
         ""
       ].join("\n")
     );
@@ -49326,7 +49333,7 @@ async function calendarCommand(args, asJson) {
     process.stdout.write(
       `${spec.name} ${year}
 ${list.map((h) => `  ${h.date}  ${h.kind === "closed" ? "closed     " : `closes ${h.closeAt}`}  ${h.name}`).join("\n")}
-${notes.map((n2) => `note: ${n2}
+${notes.map((n4) => `note: ${n4}
 `).join("")}`
     );
     return;
@@ -49458,11 +49465,11 @@ function tokenUnits(a) {
   if (typeof a.uiAmount === "number" && Number.isFinite(a.uiAmount)) return a.uiAmount;
   return Number(a.amount) / 10 ** a.decimals;
 }
-function holderConcentration(largest, supply, n2 = 10) {
+function holderConcentration(largest, supply, n4 = 10) {
   const total = tokenUnits(supply);
   if (!(total > 0)) return void 0;
   const sorted = largest.map(tokenUnits).sort((a, b) => b - a);
-  const top = sorted.slice(0, n2);
+  const top = sorted.slice(0, n4);
   return {
     supply: total,
     accounts: sorted.length,
@@ -49520,11 +49527,11 @@ function concentrationPoints(mint, c, asOf) {
     { key: `${k}.supply`, label: `${t} total supply`, value: c.supply, unit: "tokens", asOf }
   ];
 }
-async function solanaTokenConcentration(mint, n2 = 10) {
+async function solanaTokenConcentration(mint, n4 = 10) {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) throw new ProviderError(SOURCE33, "not a base58 Solana mint address", 400);
   const supply = await rpc2("getTokenSupply", [mint]);
   const largest = await rpc2("getTokenLargestAccounts", [mint]);
-  const c = holderConcentration(largest.result.value, supply.result.value, n2);
+  const c = holderConcentration(largest.result.value, supply.result.value, n4);
   if (!c) throw new ProviderError(SOURCE33, `mint ${mint} reports no supply`, 404);
   const asOf = largest.fetchedAt.slice(0, 10);
   const notes = [
@@ -49581,8 +49588,8 @@ function parseGammaMarket(r3) {
   };
 }
 function outcomeKey(name, i) {
-  const n2 = name.trim().toLowerCase();
-  return n2 === "yes" || n2 === "no" ? n2 : `outcome.${i}`;
+  const n4 = name.trim().toLowerCase();
+  return n4 === "yes" || n4 === "no" ? n4 : `outcome.${i}`;
 }
 function polymarketMarketPoints(m) {
   const p = `POLYMARKET.${m.id}`;
@@ -49697,10 +49704,10 @@ function concentration(weights) {
   return { hhi, effectiveN: 1 / hhi, top5 };
 }
 function portfolioReturns(weights, returns) {
-  const n2 = Math.min(...returns.map((r3) => r3.length));
-  if (!Number.isFinite(n2)) return [];
+  const n4 = Math.min(...returns.map((r3) => r3.length));
+  if (!Number.isFinite(n4)) return [];
   const out = [];
-  for (let t = 0; t < n2; t++) out.push(returns.reduce((s, r3, i) => s + weights[i] * r3[t], 0));
+  for (let t = 0; t < n4; t++) out.push(returns.reduce((s, r3, i) => s + weights[i] * r3[t], 0));
   return out;
 }
 function diversificationRatio(weights, returns) {
@@ -49808,11 +49815,11 @@ async function dailyHistory(r3, from, to, now) {
 }
 var iso4 = (d) => d.toISOString().slice(0, 10);
 var closesOf2 = (s) => s.bars.map((b) => ({ date: b.date.slice(0, 10), close: b.close })).filter((c) => c.close > 0);
-async function ecbDailyRates(currencies, n2) {
+async function ecbDailyRates(currencies, n4) {
   const want = [...new Set(currencies.map((c) => c === "USDT" || c === "USDC" || c === "FDUSD" ? "USD" : c).filter((c) => c !== "EUR"))];
   const rates = /* @__PURE__ */ new Map();
   if (!want.length) return { rates };
-  const { series, url, fetchedAt } = await fetchEcb("EXR", `D.${want.join("+")}.EUR.SP00.A`, n2);
+  const { series, url, fetchedAt } = await fetchEcb("EXR", `D.${want.join("+")}.EUR.SP00.A`, n4);
   const points = [];
   for (const s of series) {
     const ccy = s.key.split(".")[2] ?? "";
@@ -50506,9 +50513,9 @@ function transfersAcross(txs) {
       const o = sorted[j];
       if (j > i && o.date.slice(0, 10) !== day4) break;
       if (o.type !== "transfer-out" || o.symbol !== t.symbol || o.account === t.account || left[j] <= 1e-12) continue;
-      const n2 = Math.min(left[i], left[j]);
-      left[i] = left[i] - n2;
-      left[j] = left[j] - n2;
+      const n4 = Math.min(left[i], left[j]);
+      left[i] = left[i] - n4;
+      left[j] = left[j] - n4;
     }
     if (left[i] > 1e-12) ins.push({ t, units: left[i] });
   });
@@ -50627,10 +50634,10 @@ function closedTradeResults(txs) {
     for (const m of moving.get(symbol) ?? []) {
       if (left <= 1e-12) break;
       if (m.account === account || m.q <= 0) continue;
-      const n2 = Math.min(left, m.q);
-      got.push({ n: n2, cost: m.cost });
-      m.q -= n2;
-      left -= n2;
+      const n4 = Math.min(left, m.q);
+      got.push({ n: n4, cost: m.cost });
+      m.q -= n4;
+      left -= n4;
     }
     return got;
   };
@@ -50654,11 +50661,11 @@ function closedTradeResults(txs) {
         if (left <= 1e-12) break;
         const o = sorted[j];
         if (o.type !== "transfer-out" || o.symbol !== t.symbol || o.account === t.account) continue;
-        const n2 = Math.min(left, (o.quantity ?? 0) - (handed.get(j) ?? 0));
-        if (n2 <= 1e-12) continue;
-        send2(o.account, o.symbol, n2);
-        handed.set(j, (handed.get(j) ?? 0) + n2);
-        got.push(...receive(t.account, t.symbol, n2));
+        const n4 = Math.min(left, (o.quantity ?? 0) - (handed.get(j) ?? 0));
+        if (n4 <= 1e-12) continue;
+        send2(o.account, o.symbol, n4);
+        handed.set(j, (handed.get(j) ?? 0) + n4);
+        got.push(...receive(t.account, t.symbol, n4));
       }
       if (t.price !== void 0) add2(p, q, t.price);
       else {
@@ -51033,7 +51040,7 @@ async function predictOrder(args, asJson) {
     asJson ? jsonLine({ ticket: after, checks: gate.checks, notes: built.notes }) : `${[
       `${t.id}: ${after.status} \u2014 ${side2} ${contracts} ${order.symbol} at ${price} (max ${side2 === "buy" ? (contracts * price).toFixed(2) : (contracts * (1 - price)).toFixed(2)} USD at risk)`,
       ...gate.checks.filter((c) => c.status !== "pass").map((c) => `  ${c.status.toUpperCase()} ${c.code}: ${c.reason}`),
-      ...built.notes.map((n2) => `  note: ${n2}`),
+      ...built.notes.map((n4) => `  note: ${n4}`),
       after.status === "checked" ? `next: \`ultrastock paper submit ${t.id}\` (paper only)` : ""
     ].filter(Boolean).join("\n")}
 `
@@ -51045,13 +51052,13 @@ import { existsSync as existsSync34, mkdirSync as mkdirSync26, readFileSync as r
 import { join as join49, resolve as resolve16 } from "path";
 
 // src/backtest/decisions.ts
-function wilsonInterval(successes, n2, confidence = 0.95) {
-  if (n2 <= 0) return { low: Number.NaN, high: Number.NaN };
+function wilsonInterval(successes, n4, confidence = 0.95) {
+  if (n4 <= 0) return { low: Number.NaN, high: Number.NaN };
   const z = normInv(1 - (1 - confidence) / 2);
-  const p = successes / n2;
-  const den = 1 + z * z / n2;
-  const centre = (p + z * z / (2 * n2)) / den;
-  const half = z * Math.sqrt(p * (1 - p) / n2 + z * z / (4 * n2 * n2)) / den;
+  const p = successes / n4;
+  const den = 1 + z * z / n4;
+  const centre = (p + z * z / (2 * n4)) / den;
+  const half = z * Math.sqrt(p * (1 - p) / n4 + z * z / (4 * n4 * n4)) / den;
   return { low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
 }
 function tQuantile(p, df) {
@@ -51741,7 +51748,7 @@ function parseGrid(spec) {
   });
 }
 function expandGrid(dims) {
-  const total = dims.reduce((n2, d) => n2 * d.values.length, 1);
+  const total = dims.reduce((n4, d) => n4 * d.values.length, 1);
   if (total > MAX_RUNS) throw new Error(`the grid has ${total} combinations \u2014 at most ${MAX_RUNS} runs; narrow a dimension`);
   let out = [{}];
   for (const d of dims) out = out.flatMap((c) => d.values.map((v) => ({ ...c, [d.path]: v })));
@@ -51768,18 +51775,18 @@ function sweep(bt, def2, combos, objective) {
 }
 function walkForward(bt, def2, combos, opts) {
   const objective = opts.objective ?? "sharpe";
-  const n2 = bt.bars.length;
+  const n4 = bt.bars.length;
   if (opts.train < 20 || opts.test < 5) throw new Error("walk-forward needs a training window \u2265 20 bars and a test window \u2265 5");
-  if (opts.train + opts.test > n2)
-    throw new Error(`walk-forward needs ${opts.train + opts.test} bars (train ${opts.train} + test ${opts.test}); the series has ${n2}`);
+  if (opts.train + opts.test > n4)
+    throw new Error(`walk-forward needs ${opts.train + opts.test} bars (train ${opts.train} + test ${opts.test}); the series has ${n4}`);
   const variants = (combos.length ? combos : [{}]).map((c) => prepareVariant(bt, def2, c));
   const windows = [];
   const oosReturns = [];
   const oosDates = [];
   const oosTrades = [];
-  for (let trainEnd = opts.train; trainEnd + Math.min(opts.test, 5) <= n2; trainEnd += opts.test) {
+  for (let trainEnd = opts.train; trainEnd + Math.min(opts.test, 5) <= n4; trainEnd += opts.test) {
     const trainStart = opts.anchored ? 0 : trainEnd - opts.train;
-    const testEnd = Math.min(n2, trainEnd + opts.test);
+    const testEnd = Math.min(n4, trainEnd + opts.test);
     let best = 0;
     let bestScore = Number.NEGATIVE_INFINITY;
     let bestSim;
@@ -51824,7 +51831,7 @@ function walkForward(bt, def2, combos, opts) {
     anchored: !!opts.anchored
   };
 }
-function combinations(n2, k) {
+function combinations(n4, k) {
   const out = [];
   const cur = [];
   const rec = (from) => {
@@ -51832,7 +51839,7 @@ function combinations(n2, k) {
       out.push([...cur]);
       return;
     }
-    for (let i = from; i <= n2 - (k - cur.length); i++) {
+    for (let i = from; i <= n4 - (k - cur.length); i++) {
       cur.push(i);
       rec(i + 1);
       cur.pop();
@@ -51929,15 +51936,15 @@ function pbo(returnsByVariant, opts = {}) {
   const sr = (v, blocks) => {
     let s = 0;
     let q = 0;
-    let n2 = 0;
+    let n4 = 0;
     for (const b of blocks) {
       const x = sums[v][b];
       s += x.s;
       q += x.q;
-      n2 += x.n;
+      n4 += x.n;
     }
-    const m = s / n2;
-    const vr = (q - n2 * m * m) / (n2 - 1);
+    const m = s / n4;
+    const vr = (q - n4 * m * m) / (n4 - 1);
     return vr > 0 ? m / Math.sqrt(vr) : 0;
   };
   const logits = [];
@@ -51963,8 +51970,8 @@ function pbo(returnsByVariant, opts = {}) {
   return { pbo: overfit / logits.length, blocks: S, splits: logits.length, variants: N, medianLogit: quantile(logits, 0.5) };
 }
 function monteCarlo(tradeReturnsPct, paths = 5e3, seed = 42) {
-  const n2 = tradeReturnsPct.length;
-  if (!n2) return void 0;
+  const n4 = tradeReturnsPct.length;
+  if (!n4) return void 0;
   const rnd = seededRandom(seed);
   const finals = [];
   const dds = [];
@@ -51972,8 +51979,8 @@ function monteCarlo(tradeReturnsPct, paths = 5e3, seed = 42) {
     let eq = 1;
     let peak = 1;
     let dd = 0;
-    for (let i = 0; i < n2; i++) {
-      eq *= Math.max(0, 1 + tradeReturnsPct[Math.floor(rnd() * n2)] / 100);
+    for (let i = 0; i < n4; i++) {
+      eq *= Math.max(0, 1 + tradeReturnsPct[Math.floor(rnd() * n4)] / 100);
       peak = Math.max(peak, eq);
       dd = Math.min(dd, peak > 0 ? eq / peak - 1 : -1);
     }
@@ -51984,7 +51991,7 @@ function monteCarlo(tradeReturnsPct, paths = 5e3, seed = 42) {
   return {
     paths,
     seed,
-    trades: n2,
+    trades: n4,
     finalReturnPct: pct14(finals),
     maxDrawdownPct: pct14(dds),
     lossProbabilityPct: finals.filter((f3) => f3 < 0).length / paths * 100,
@@ -52533,7 +52540,7 @@ async function portfolioRun(kind, symbols, opts) {
   const stressed = allocationBacktest(kind, bars, dates, { ...common, costs: stressCosts(costs, 2) });
   const summary = performanceSummary(result.returns, ppy);
   const stressedSummary = performanceSummary(stressed.returns, ppy);
-  for (const s2 of ok) notes.push(...s2.notes.map((n2) => `${s2.instrument.symbol}: ${n2}`));
+  for (const s2 of ok) notes.push(...s2.notes.map((n4) => `${s2.instrument.symbol}: ${n4}`));
   if (opts.universe)
     notes.push(
       `SURVIVORSHIP: the symbols are today's members of ${opts.universe} \u2014 every company that left the index is missing, so results are biased upward`
@@ -52891,9 +52898,9 @@ var day2 = (v, flag) => {
 var num14 = (args, flag, lo, hi) => {
   const v = argValue(args, flag);
   if (v === void 0) return void 0;
-  const n2 = Number(v);
-  if (!Number.isFinite(n2) || n2 < lo || n2 > hi) throw new UsageError(`--${flag} is a number between ${lo} and ${hi}`);
-  return n2;
+  const n4 = Number(v);
+  if (!Number.isFinite(n4) || n4 < lo || n4 > hi) throw new UsageError(`--${flag} is a number between ${lo} and ${hi}`);
+  return n4;
 };
 function marketOptions(args) {
   const now = clockNow();
@@ -53117,7 +53124,7 @@ async function backtestCommand(args, asJson) {
       if (!first || !second) throw new UsageError(BACKTEST_USAGE);
       const names2 = first.split(",").map((s) => s.trim()).filter(Boolean);
       if (names2.length < 2 || names2.length > 30) throw new UsageError("compare takes 2 to 30 comma-separated strategies");
-      const defs2 = names2.map((n2) => loadDef(n2, BACKTEST_USAGE).def);
+      const defs2 = names2.map((n4) => loadDef(n4, BACKTEST_USAGE).def);
       const o = overrides(args);
       const m = await loadMarket(second, marketOptions(args), defs2[0]);
       const reps = defs2.map((d) => strategyBacktest(m, d, o));
@@ -53489,9 +53496,9 @@ var fetchHttp = async (req) => {
     clearTimeout(timer);
   }
 };
-function plainDecimal(n2) {
-  if (!Number.isFinite(n2)) throw new Error(`not a finite number: ${n2}`);
-  const s = String(n2);
+function plainDecimal(n4) {
+  if (!Number.isFinite(n4)) throw new Error(`not a finite number: ${n4}`);
+  const s = String(n4);
   const m = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/i.exec(s);
   if (!m) return s;
   const digits = m[2] + (m[3] ?? "");
@@ -53521,8 +53528,8 @@ function parseBody(body) {
 }
 function toNumber(v) {
   if (v === null || v === void 0 || v === "") return void 0;
-  const n2 = typeof v === "number" ? v : Number(String(v).replace(/,/g, ""));
-  return Number.isFinite(n2) ? n2 : void 0;
+  const n4 = typeof v === "number" ? v : Number(String(v).replace(/,/g, ""));
+  return Number.isFinite(n4) ? n4 : void 0;
 }
 function notSent(clientOrderId, message) {
   return { state: "rejected", clientOrderId, message };
@@ -53536,14 +53543,14 @@ function decimalsOf(x) {
 }
 function snap(x, step, dir2) {
   if (!(step > 0)) throw new RangeError(`a grid step is > 0 (got ${step})`);
-  const n2 = x / step;
-  const tol = 1e-9 * Math.max(1, Math.abs(n2));
-  const k = dir2 === "down" ? Math.floor(n2 + tol) : dir2 === "up" ? Math.ceil(n2 - tol) : Math.round(n2);
+  const n4 = x / step;
+  const tol = 1e-9 * Math.max(1, Math.abs(n4));
+  const k = dir2 === "down" ? Math.floor(n4 + tol) : dir2 === "up" ? Math.ceil(n4 - tol) : Math.round(n4);
   return Number((k * step).toFixed(Math.min(20, decimalsOf(step))));
 }
 function onGrid(x, step) {
-  const n2 = x / step;
-  return Math.abs(n2 - Math.round(n2)) <= 1e-9 * Math.max(1, Math.abs(n2));
+  const n4 = x / step;
+  return Math.abs(n4 - Math.round(n4)) <= 1e-9 * Math.max(1, Math.abs(n4));
 }
 function tickAt(r3, price) {
   let t;
@@ -53581,12 +53588,12 @@ function gridRefusals(r3, o) {
 }
 var num15 = (v) => {
   if (v === null || v === void 0 || v === "") return void 0;
-  const n2 = typeof v === "number" ? v : Number(String(v));
-  return Number.isFinite(n2) ? n2 : void 0;
+  const n4 = typeof v === "number" ? v : Number(String(v));
+  return Number.isFinite(n4) ? n4 : void 0;
 };
 var positive = (v) => {
-  const n2 = num15(v);
-  return n2 !== void 0 && n2 > 0 ? n2 : void 0;
+  const n4 = num15(v);
+  return n4 !== void 0 && n4 > 0 ? n4 : void 0;
 };
 var json2 = (body) => {
   try {
@@ -55507,8 +55514,8 @@ function yearsBetween(from, to) {
   if (tm < fm || tm === fm && td < fd) y--;
   return y;
 }
-function addDays2(d, n2) {
-  return new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) + n2 * 864e5).toISOString().slice(0, 10);
+function addDays2(d, n4) {
+  return new Date(Date.parse(`${d.slice(0, 10)}T00:00:00Z`) + n4 * 864e5).toISOString().slice(0, 10);
 }
 var gross2 = (t) => (t.quantity ?? 0) * (t.price ?? 0);
 var pct9 = (r3) => `${Number((r3 * 100).toFixed(4))} %`;
@@ -56680,9 +56687,9 @@ function limitChange(args) {
   const num19 = (f3) => {
     const v = argValue(args, f3);
     if (v === void 0) return void 0;
-    const n2 = Number(v);
-    if (!Number.isFinite(n2) || n2 < 0) throw new UsageError(`--${f3} is an amount \u2265 0`);
-    return n2;
+    const n4 = Number(v);
+    if (!Number.isFinite(n4) || n4 < 0) throw new UsageError(`--${f3} is an amount \u2265 0`);
+    return n4;
   };
   const venues = (f3) => {
     const l = argList(args, f3);
@@ -58620,8 +58627,8 @@ function ogeAmount(raw) {
   }
   const sides = raw.replace(/[•·~–—=]/g, "-").split("-").map((side2) => {
     const t = side2.replace(/[\s,.'"`]/g, "").replace(/^[$Ss]/, "");
-    const n2 = Number(fixDigits(t.replace(/[Ss]/g, "5")).replace(/[^0-9]/g, ""));
-    return Number.isFinite(n2) && n2 > 0 ? n2 : void 0;
+    const n4 = Number(fixDigits(t.replace(/[Ss]/g, "5")).replace(/[^0-9]/g, ""));
+    return Number.isFinite(n4) && n4 > 0 ? n4 : void 0;
   });
   const [low, high] = [sides[0], sides[sides.length - 1]];
   const band = OGE_BANDS.find(([l]) => l === low) ?? OGE_BANDS.find(([, h]) => h !== void 0 && h === high);
@@ -58681,8 +58688,8 @@ async function oge278t(filing) {
 
 // src/providers/fundamentals/sec-13dg.ts
 var cikNum = (s) => {
-  const n2 = Number((s ?? "").trim());
-  return Number.isInteger(n2) && n2 > 0 ? n2 : void 0;
+  const n4 = Number((s ?? "").trim());
+  return Number.isInteger(n4) && n4 > 0 ? n4 : void 0;
 };
 function parseSchedule13(xml2) {
   const type = xmlValue(xml2, "headerData", "submissionType") ?? "";
@@ -59225,9 +59232,9 @@ async function positionsDataset(a, opts = {}) {
     const stakes = /* @__PURE__ */ new Map();
     for (const f3 of a.filings.filter((x) => x.form.startsWith("Schedule 13")))
       for (const t of f3.trades) if (!stakes.has(t.asset)) stakes.set(t.asset, { t, f: f3 });
-    let n2 = 0;
+    let n4 = 0;
     for (const { t, f: f3 } of stakes.values()) {
-      const k = `${subject}.stake.${++n2}`;
+      const k = `${subject}.stake.${++n4}`;
       const what = `${subject} stake reported in the ${f3.form} filed ${f3.filed}`;
       points.push({ key: `${k}.issuer`, label: `${what}, issuer`, value: t.asset, untrusted: true, asOf: t.date ?? f3.filed, url: f3.url });
       if (t.percent !== void 0)
@@ -59407,7 +59414,7 @@ function evaluateRule(rule, bars, at) {
   if (now === void 0) return { rule, value: void 0 };
   const fire = now && rule.last !== true;
   const values = Object.fromEntries(
-    exprVariables(compileExpr(rule.expr)).map((n2) => [n2, s[n2]?.[i]]).filter(([, x]) => typeof x === "number")
+    exprVariables(compileExpr(rule.expr)).map((n4) => [n4, s[n4]?.[i]]).filter(([, x]) => typeof x === "number")
   );
   const next2 = { ...rule, last: now, firedAt: fire ? at : rule.firedAt };
   return {
@@ -59603,8 +59610,203 @@ async function notify(events) {
   return report2;
 }
 
+// src/portfolio/pence.ts
+import { existsSync as existsSync41, mkdirSync as mkdirSync32, writeFileSync as writeFileSync14 } from "fs";
+import { join as join56 } from "path";
+var SUB_OF = Object.fromEntries(Object.values(SUBUNITS).map((s) => [s.currency, s]));
+var DAY13 = 864e5;
+var NEAR = 1.25;
+var near = (ratio, target) => ratio >= target / NEAR && ratio <= target * NEAR;
+function correct(t, sub, fees) {
+  const { id: _, ...rest } = t;
+  const c = { ...rest, currency: sub.currency };
+  if (t.currency !== sub.currency) delete c.fxToBase;
+  if (t.price !== void 0) c.price = toMainUnit(t.price, sub);
+  if (t.amount !== void 0 && (t.price === void 0 || !t.quantity || Math.abs(t.amount) > t.quantity * t.price / 10))
+    c.amount = toMainUnit(t.amount, sub);
+  if (t.fee && fees === "sub-unit") c.fee = toMainUnit(t.fee, sub);
+  return { ...c, id: transactionId(c) };
+}
+async function printedCloses(symbol, currency, txs, now) {
+  const days = txs.map((t) => t.date.slice(0, 10)).sort();
+  const r3 = await resolveSymbol(symbol);
+  if (r3.instrument.currency !== currency) throw new Error(`${symbol} is quoted in ${r3.instrument.currency}, not ${currency}`);
+  const to = new Date(Math.min(now.getTime(), Date.parse(days.at(-1)) + 2 * DAY13));
+  const { bars } = await getHistory(r3, { from: new Date(Date.parse(days[0]) - 10 * DAY13), to });
+  const splits = await getSplits(r3.instrument, days[0], now);
+  return (day4) => {
+    const bar = bars.filter((b) => b.date <= day4).at(-1);
+    if (!bar || Date.parse(day4) - Date.parse(bar.date) > 7 * DAY13) return void 0;
+    const factor = splits.filter((s) => s.date > day4).reduce((f3, s) => f3 * s.numerator / s.denominator, 1);
+    return { date: bar.date, price: Number((bar.close * factor).toPrecision(8)) };
+  };
+}
+async function scanPence(book2, opts) {
+  const txs = readLedger(book2);
+  const ids = new Set(txs.map((t) => t.id));
+  const scan3 = { book: book2, rows: [], odd: [], unchecked: [], cash: [], feesAsked: false, code: "" };
+  const add2 = (booked, sub, close) => {
+    const corrected = correct(booked, sub, opts.fees);
+    scan3.rows.push({ booked, corrected, ...close ? { close } : {}, duplicate: ids.has(corrected.id) });
+  };
+  const bySymbol = /* @__PURE__ */ new Map();
+  for (const t of txs) {
+    const named = readCurrency(t.currency).sub;
+    if (named) add2(t, named);
+    else if (SUB_OF[t.currency]) {
+      if (t.symbol && t.price) bySymbol.set(`${t.symbol}|${t.currency}`, [...bySymbol.get(`${t.symbol}|${t.currency}`) ?? [], t]);
+      else if (t.amount !== void 0) scan3.cash.push(t);
+    }
+  }
+  await mapLimit([...bySymbol], 4, async ([key2, rows]) => {
+    const [symbol, currency] = key2.split("|");
+    let closeOf;
+    try {
+      closeOf = await printedCloses(symbol, currency, rows, opts.now);
+    } catch (e) {
+      for (const booked of rows) scan3.unchecked.push({ booked, reason: e.message.split("\n")[0] });
+      return;
+    }
+    for (const booked of rows) {
+      const day4 = booked.date.slice(0, 10);
+      const close = closeOf(day4);
+      if (!close) {
+        scan3.unchecked.push({ booked, reason: `no close of ${symbol} in the week to ${day4}` });
+        continue;
+      }
+      const ratio = booked.price / close.price;
+      if (near(ratio, SUB_OF[currency].per)) add2(booked, SUB_OF[currency], { ...close, ratio });
+      else if (!near(ratio, 1)) scan3.odd.push({ booked, close: close.price, ratio });
+    }
+  });
+  const order = new Map(txs.map((t, i) => [t.id, i]));
+  const at = (t) => order.get(t.id);
+  scan3.rows.sort((a, b) => at(a.booked) - at(b.booked));
+  scan3.feesAsked = opts.fees === void 0 && scan3.rows.some((r3) => r3.booked.fee);
+  scan3.code = contentHash(JSON.stringify([book2, scan3.rows.map((r3) => [r3.booked.id, r3.duplicate ? null : r3.corrected])])).slice(0, 8);
+  return scan3;
+}
+function rewritten(txs, fix) {
+  const kept = new Set(txs.map((t) => t.id));
+  return txs.flatMap((t) => {
+    const c = fix.get(t.id);
+    if (!c) return [t];
+    return kept.has(c.id) ? [] : [c];
+  });
+}
+function rewriteStore(db, book2, txs, fix) {
+  const kept = new Set(txs.map((t) => t.id));
+  rewritingLedger(db, () => {
+    const set = db.prepare("UPDATE transactions SET id = ?, price = ?, amount = ?, fee = ?, currency = ?, fx_to_base = ?, doc = ? WHERE book = ? AND id = ?");
+    const drop = db.prepare("DELETE FROM transactions WHERE book = ? AND id = ?");
+    for (const t of txs) {
+      const c = fix.get(t.id);
+      if (!c) continue;
+      if (kept.has(c.id)) drop.run(book2, t.id);
+      else set.run(c.id, c.price ?? null, c.amount ?? null, c.fee ?? null, c.currency, c.fxToBase ?? null, JSON.stringify(c), book2, t.id);
+    }
+  });
+}
+async function correctPence(scan3, now) {
+  const { book: book2 } = scan3;
+  const path2 = ledgerPath(book2);
+  const fix = new Map(scan3.rows.map((r3) => [r3.booked.id, r3.corrected]));
+  return withFileLock(`${path2}.lock`, () => {
+    const file = existsSync41(path2) ? readJsonlLedger(book2) : [];
+    const store = existsSync41(storePath()) ? withStore((db) => readSqliteLedger(db, book2)) : [];
+    const active2 = ledgerBackend() === "sqlite" ? store : file;
+    const have2 = new Set(active2.map((t) => t.id));
+    if (![...fix.keys()].every((id) => have2.has(id))) throw new Error("the ledger changed while it was read: run `ultrastock portfolio fix-pence` again");
+    buildBook(rewritten(active2, fix));
+    const dir2 = join56(homeDir(), "ledger", "backups");
+    mkdirSync32(dir2, { recursive: true });
+    const backups = [];
+    const touched = (txs) => txs.some((t) => fix.has(t.id));
+    const save3 = (name, txs) => {
+      const to = join56(dir2, `${book2}-${now.toISOString().replace(/[:.]/g, "-")}-${name}.jsonl`);
+      writeFileSync14(to, txs.map((t) => `${JSON.stringify(t)}
+`).join(""), { mode: 384, flag: "wx" });
+      backups.push(to);
+    };
+    if (touched(file)) save3("jsonl", file);
+    if (touched(store)) save3("sqlite", store);
+    const writes = [
+      () => touched(file) && writeFileAtomic(
+        path2,
+        rewritten(file, fix).map((t) => `${JSON.stringify(t)}
+`).join(""),
+        384
+      ),
+      () => touched(store) && withStore((db) => inTransaction(db, () => rewriteStore(db, book2, store, fix)))
+    ];
+    for (const write2 of ledgerBackend() === "sqlite" ? writes : writes.reverse()) write2();
+    return backups;
+  });
+}
+
+// src/commands/fix-pence.ts
+var describe2 = (t) => `${t.date.slice(0, 10)} ${t.type} ${t.quantity !== void 0 ? `${t.quantity} ` : ""}${t.symbol ?? ""}`.trim();
+var n2 = (x, digits = 6) => Number(x.toPrecision(digits));
+function listing(s, command2) {
+  const lines = [];
+  if (!s.rows.length) lines.push(`${s.book} book: no trade is booked about 100 times its price of the day`);
+  else {
+    lines.push(`${s.book} book: ${s.rows.length} trade(s) or amount(s) booked in a hundredth of their currency, 100 times too high`);
+    for (const { booked: b, corrected: c, close, duplicate } of s.rows) {
+      const was = b.price ?? b.amount;
+      const why2 = close ? `the close of ${close.date} was ${close.price} ${c.currency}, ${n2(close.ratio, 3)} times less` : `${b.currency} is itself a hundredth of ${c.currency}`;
+      lines.push(`  ${describe2(b)} in ${b.account}: booked ${was} ${b.currency}; ${why2}`);
+      const fee = b.fee ? `, fee ${b.fee} \u2192 ${s.feesAsked ? "?" : c.fee}` : "";
+      lines.push(duplicate ? "    \u2192 already booked right on another row: this copy is removed" : `    \u2192 ${c.price ?? c.amount} ${c.currency}${fee}`);
+    }
+  }
+  for (const { booked, close, ratio } of s.odd)
+    lines.push(
+      `  left alone: ${describe2(booked)} in ${booked.account} is ${n2(ratio, 3)} times the close (${close} ${booked.currency}), neither its price nor 100 times it`
+    );
+  for (const { booked, reason } of s.unchecked) lines.push(`  not checked: ${describe2(booked)} in ${booked.account} \u2014 ${reason}`);
+  if (s.cash.length)
+    lines.push(
+      `  ${s.cash.length} cash row(s) have no price of the day to be held to; check them by eye:`,
+      ...s.cash.map((t) => `    ${t.date.slice(0, 10)} ${t.type} ${t.amount} ${t.currency}${t.symbol ? ` ${t.symbol}` : ""} in ${t.account}`)
+    );
+  if (!s.rows.length) return lines;
+  lines.push("nothing was written.");
+  if (s.feesAsked)
+    lines.push(
+      "a row above carries a fee, and only you know in which unit it was typed: run this again with",
+      "  --fees sub-unit   the fee was in pence (or cents, agorot) like the price: divided by 100 too",
+      "  --fees main-unit  the fee was already in pounds (or rand, shekels): kept"
+    );
+  else lines.push(`to correct exactly these rows, after a backup: ${command2} --apply ${s.code}`);
+  return lines;
+}
+async function fixPenceCommand(args, asJson, book2) {
+  const fees = argValue(args, "fees");
+  if (fees !== void 0 && fees !== "sub-unit" && fees !== "main-unit") throw new UsageError("--fees is sub-unit or main-unit");
+  const apply = argValue(args, "apply");
+  const now = clockNow();
+  const scan3 = await scanPence(book2, { fees, now });
+  const command2 = `ultrastock portfolio fix-pence --book ${book2}${fees ? ` --fees ${fees}` : ""}`;
+  if (apply === void 0) return printResult(asJson, scan3.feesAsked || !scan3.rows.length ? { ...scan3, code: void 0 } : scan3, listing(scan3, command2).join("\n"));
+  if (scan3.feesAsked)
+    throw new UsageError("a row to correct carries a fee: say in which unit with --fees sub-unit or --fees main-unit, and use the code that list prints");
+  if (!scan3.rows.length || apply !== scan3.code)
+    throw new UsageError(`nothing was written: the list has changed since that code, or was shown with other options \u2014 run \`${command2}\` and read it again`);
+  const backups = await correctPence(scan3, now);
+  return printResult(
+    asJson,
+    { book: book2, corrected: scan3.rows, backups },
+    [
+      `${book2} book: ${scan3.rows.length} trade(s) corrected`,
+      ...backups.map((b) => `  the book as it was: ${b}`),
+      "  the equity curve and the daily snapshots recorded before keep the old totals: a drawdown or a history read across today is off"
+    ].join("\n")
+  );
+}
+
 // src/commands/import.ts
-import { existsSync as existsSync41, readFileSync as readFileSync46 } from "fs";
+import { existsSync as existsSync42, readFileSync as readFileSync46 } from "fs";
 import { resolve as resolve18 } from "path";
 
 // src/portfolio/import/shared.ts
@@ -59658,8 +59860,8 @@ function sniffSeparator(text2) {
   let best = [",", 0];
   for (const line2 of text2.split(/\r?\n/, 30)) {
     for (const d of [";", "	", ","]) {
-      const n2 = line2.split(d).length - 1;
-      if (n2 > best[1]) best = [d, n2];
+      const n4 = line2.split(d).length - 1;
+      if (n4 > best[1]) best = [d, n4];
     }
   }
   return best[0];
@@ -59722,14 +59924,14 @@ function statementNumber(raw, decimal) {
   if (paren) s = paren[1].trim();
   const sign2 = paren ? -1 : 1;
   if (!decimal) {
-    const n4 = parseLooseNumber(s);
-    return n4 === void 0 ? void 0 : sign2 * n4;
+    const n5 = parseLooseNumber(s);
+    return n5 === void 0 ? void 0 : sign2 * n5;
   }
   s = s.replace(/[\s  $€£%]/g, "").replace(/^[−‒–]/, "-");
   if (!s || s === "-" || s === "\u2014") return void 0;
   s = decimal === "," ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  const n2 = Number(s);
-  return Number.isFinite(n2) ? sign2 * n2 : void 0;
+  const n4 = Number(s);
+  return Number.isFinite(n4) ? sign2 * n4 : void 0;
 }
 var CASH_ASSETS = /* @__PURE__ */ new Set([
   "EUR",
@@ -59823,7 +60025,7 @@ function keepDistinctFills(res) {
   }
   return res;
 }
-var round3 = (n2, dp = 10) => Number(n2.toFixed(dp));
+var round3 = (n4, dp = 10) => Number(n4.toFixed(dp));
 
 // src/portfolio/import/binance.ts
 var ORIGIN = "import:binance";
@@ -60271,7 +60473,7 @@ function parseGeneric(text2, opts) {
       const i = col[k];
       return i === void 0 ? void 0 : (r3.cells[i] ?? "").trim() || void 0;
     };
-    const n2 = (k) => statementNumber(cell4(k), decimal);
+    const n4 = (k) => statementNumber(cell4(k), decimal);
     const date = statementDate(cell4("date"), map.dateOrder ?? "DMY");
     const legacyDate = legacyStatementDate(cell4("date"), map.dateOrder ?? "DMY");
     if (!date) {
@@ -60290,11 +60492,12 @@ function parseGeneric(text2, opts) {
       symbol = isin;
       isinAsSymbol++;
     }
-    const quantity = n2("quantity");
-    let price = n2("price");
-    let fee = n2("fee");
-    let amount2 = n2("amount");
+    const quantity = n4("quantity");
+    let price = n4("price");
+    let fee = n4("fee");
+    let amount2 = n4("amount");
     const { currency, sub } = readCurrency(cell4("currency") ?? defaultCurrency);
+    const printed = { price, amount: amount2, fee, currency: (cell4("currency") ?? defaultCurrency).toUpperCase() };
     if (sub) {
       const asPrinted = amount2 === void 0 || price === void 0 || !quantity || Math.abs(amount2) > Math.abs(quantity) * price / 10;
       if (price !== void 0) price = toMainUnit(price, sub);
@@ -60302,15 +60505,20 @@ function parseGeneric(text2, opts) {
       if (asPrinted && fee !== void 0) fee = toMainUnit(fee, sub);
       inSubUnits.set(sub.name, (inSubUnits.get(sub.name) ?? 0) + 1);
     }
-    if ((type === "buy" || type === "sell") && price === void 0 && amount2 !== void 0 && quantity) {
-      const f3 = Math.abs(fee ?? 0);
-      price = round3((type === "buy" ? Math.abs(amount2) - f3 : Math.abs(amount2) + f3) / Math.abs(quantity));
-      pricedFromAmount++;
-    }
     const cashType = type === "deposit" || type === "withdrawal" || type === "dividend" || type === "interest" || type === "fee" || type === "tax";
-    if (cashType && amount2 === void 0 && quantity !== void 0 && price !== void 0) amount2 = round3(quantity * price);
-    if (cashType && amount2 !== void 0)
-      amount2 = type === "deposit" || type === "dividend" || type === "interest" ? Math.abs(amount2) : type === "fee" || type === "tax" ? charge(amount2, type) : -Math.abs(amount2);
+    const stored = (m) => {
+      let { price: price2, amount: amount3 } = m;
+      if ((type === "buy" || type === "sell") && price2 === void 0 && amount3 !== void 0 && quantity) {
+        const f3 = Math.abs(m.fee ?? 0);
+        price2 = round3((type === "buy" ? Math.abs(amount3) - f3 : Math.abs(amount3) + f3) / Math.abs(quantity));
+      }
+      if (cashType && amount3 === void 0 && quantity !== void 0 && price2 !== void 0) amount3 = round3(quantity * price2);
+      if (cashType && amount3 !== void 0)
+        amount3 = type === "deposit" || type === "dividend" || type === "interest" ? Math.abs(amount3) : type === "fee" || type === "tax" ? charge(amount3, type) : -Math.abs(amount3);
+      return { price: cashType ? void 0 : price2, amount: cashType ? amount3 : void 0, fee: !cashType && m.fee ? Math.abs(m.fee) : void 0 };
+    };
+    if ((type === "buy" || type === "sell") && price === void 0 && amount2 !== void 0 && quantity) pricedFromAmount++;
+    const asPence = sub ? { ...stored(printed), currency: printed.currency } : void 0;
     accept(
       res,
       r3.line,
@@ -60321,14 +60529,12 @@ function parseGeneric(text2, opts) {
         symbol,
         isin: isin && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) ? isin : void 0,
         quantity: quantity !== void 0 && !cashType ? Math.abs(quantity) : void 0,
-        price: cashType ? void 0 : price,
-        amount: cashType ? amount2 : void 0,
-        fee: !cashType && fee ? Math.abs(fee) : void 0,
+        ...stored({ price, amount: amount2, fee }),
         currency,
         note: cell4("note"),
         origin: ORIGIN3
       },
-      [legacyDate ? { date: legacyDate } : void 0]
+      [legacyDate ? { date: legacyDate } : void 0, asPence, legacyDate && asPence ? { ...asPence, date: legacyDate } : void 0]
     );
   }
   for (const [name, k] of inSubUnits) res.warnings.push(`${k} row(s) in ${name}: divided by 100 and booked in the main unit`);
@@ -61021,7 +61227,7 @@ async function importCommand(args, asJson) {
   const feeSign = argOneOf(args, "fee-sign", FEE_SIGNS);
   if (feeSign && format !== "generic") throw new UsageError("--fee-sign applies to --format generic (the other formats know their own signs)");
   let mapRaw = argValue(args, "map");
-  if (mapRaw !== void 0 && !mapRaw.trim().startsWith("{") && /\.json$/i.test(mapRaw) && existsSync41(resolve18(mapRaw)))
+  if (mapRaw !== void 0 && !mapRaw.trim().startsWith("{") && /\.json$/i.test(mapRaw) && existsSync42(resolve18(mapRaw)))
     mapRaw = readFileSync46(resolve18(mapRaw), "utf8");
   let mapOpt;
   try {
@@ -61032,7 +61238,7 @@ async function importCommand(args, asJson) {
   if (format === "generic" && !mapOpt.map)
     throw new UsageError("--format generic needs --map (a JSON column map, a .json file holding one, or boursorama|fortuneo|trade-republic|nautilus)");
   const path2 = resolve18(file);
-  if (!existsSync41(path2)) throw new Error(`no such file: ${path2}`);
+  if (!existsSync42(path2)) throw new Error(`no such file: ${path2}`);
   const { text: text2, warning } = readStatement(path2);
   const res = parseStatement(format, text2, { account, quote: mapOpt.quote, map: mapOpt.map, presetName: mapOpt.presetName, feeSign });
   const warnings = [...warning ? [warning] : [], ...res.warnings];
@@ -61224,9 +61430,9 @@ function capWeights(w, cap2) {
   }
   return out;
 }
-function effectiveCap(maxPositionPct, n2) {
+function effectiveCap(maxPositionPct, n4) {
   const cap2 = maxPositionPct / 100;
-  return cap2 * n2 < 1 ? { cap: 1 / n2, raised: true } : { cap: Math.min(1, cap2), raised: false };
+  return cap2 * n4 < 1 ? { cap: 1 / n4, raised: true } : { cap: Math.min(1, cap2), raised: false };
 }
 function optimizeAll(returns, opts) {
   const ppy = opts.periodsPerYear ?? 252;
@@ -61467,9 +61673,9 @@ var TITLES = {
 var number = (args, flag, check, what = "a number") => {
   const v = argValue(args, flag);
   if (v === void 0) return void 0;
-  const n2 = Number(v);
-  if (!Number.isFinite(n2) || check && !check(n2)) throw new UsageError(`--${flag} takes ${what}, not "${v}"`);
-  return n2;
+  const n4 = Number(v);
+  if (!Number.isFinite(n4) || check && !check(n4)) throw new UsageError(`--${flag} takes ${what}, not "${v}"`);
+  return n4;
 };
 async function portfolioAnalyticsCommand(args, asJson) {
   const action = args.positional[0];
@@ -61477,10 +61683,10 @@ async function portfolioAnalyticsCommand(args, asJson) {
   const bookName = argValue(args, "book") ?? "real";
   if (bookName !== "real" && bookName !== "paper") throw new UsageError("--book is real or paper");
   let targets2;
-  const band = number(args, "band", (n2) => n2 > 0 && n2 <= 50, "a band in points between 0 and 50, like 5");
-  const relBandPct = number(args, "rel-band", (n2) => n2 > 0 && n2 <= 100, "a relative band in % between 0 and 100, like 25");
-  const contribution = number(args, "contribution", (n2) => n2 > 0, "a positive amount");
-  const maxWeightPct = number(args, "max-weight", (n2) => n2 > 0 && n2 <= 100, "a weight cap in % between 0 and 100, like 40");
+  const band = number(args, "band", (n4) => n4 > 0 && n4 <= 50, "a band in points between 0 and 50, like 5");
+  const relBandPct = number(args, "rel-band", (n4) => n4 > 0 && n4 <= 100, "a relative band in % between 0 and 100, like 25");
+  const contribution = number(args, "contribution", (n4) => n4 > 0, "a positive amount");
+  const maxWeightPct = number(args, "max-weight", (n4) => n4 > 0 && n4 <= 100, "a weight cap in % between 0 and 100, like 40");
   let goal;
   if (action === "rebalance") {
     const raw = argValue(args, "targets");
@@ -61491,9 +61697,9 @@ async function portfolioAnalyticsCommand(args, asJson) {
     targets2 = parseTargets(raw);
   }
   if (action === "goals") {
-    const target = number(args, "target", (n2) => n2 > 0, "a positive amount");
+    const target = number(args, "target", (n4) => n4 > 0, "a positive amount");
     const years = argInt(args, "years", { min: 1, max: 60 });
-    const monthly = number(args, "monthly", (n2) => n2 >= 0, "an amount \u2265 0") ?? 0;
+    const monthly = number(args, "monthly", (n4) => n4 >= 0, "an amount \u2265 0") ?? 0;
     if (target === void 0 || years === void 0)
       throw new UsageError("usage: ultrastock portfolio goals --target <amount> --years <n> [--monthly <amount>]");
     goal = { target, years, monthly };
@@ -61544,11 +61750,11 @@ async function portfolioAnalyticsCommand(args, asJson) {
 import { resolve as resolve19 } from "path";
 
 // src/portfolio/store.ts
-import { existsSync as existsSync42, mkdirSync as mkdirSync32, readdirSync as readdirSync16, statSync as statSync14 } from "fs";
-import { join as join56 } from "path";
+import { existsSync as existsSync43, mkdirSync as mkdirSync33, readdirSync as readdirSync16, statSync as statSync14 } from "fs";
+import { join as join57 } from "path";
 function jsonlBooks() {
-  const dir2 = join56(homeDir(), "ledger");
-  if (!existsSync42(dir2)) return [];
+  const dir2 = join57(homeDir(), "ledger");
+  if (!existsSync43(dir2)) return [];
   return readdirSync16(dir2).filter((f3) => /^[a-z0-9-]{1,40}\.jsonl$/.test(f3)).map((f3) => f3.replace(/\.jsonl$/, "")).sort();
 }
 function storeBooks() {
@@ -61557,7 +61763,7 @@ function storeBooks() {
   );
 }
 async function initStore(now = /* @__PURE__ */ new Date()) {
-  mkdirSync32(join56(homeDir(), "ledger"), { recursive: true });
+  mkdirSync33(join57(homeDir(), "ledger"), { recursive: true });
   const books = [];
   for (const book2 of jsonlBooks()) {
     const r3 = await withFileLock(`${ledgerPath(book2)}.lock`, () => {
@@ -61573,13 +61779,13 @@ async function initStore(now = /* @__PURE__ */ new Date()) {
 }
 async function exportBook(book2) {
   const path2 = ledgerPath(book2);
-  mkdirSync32(join56(homeDir(), "ledger"), { recursive: true });
+  mkdirSync33(join57(homeDir(), "ledger"), { recursive: true });
   return withFileLock(`${path2}.lock`, () => {
     const stored = withStore((db) => readSqliteLedger(db, book2));
     const file = readJsonlLedger(book2);
     const have2 = new Set(file.map((t) => t.id));
     const missing = stored.filter((t) => !have2.has(t.id));
-    if (missing.length || !existsSync42(path2)) writeFileAtomic(path2, [...file, ...missing].map((t) => `${JSON.stringify(t)}
+    if (missing.length || !existsSync43(path2)) writeFileAtomic(path2, [...file, ...missing].map((t) => `${JSON.stringify(t)}
 `).join(""), 384);
     return { book: book2, path: path2, inStore: stored.length, inFileBefore: file.length, appended: missing.length };
   });
@@ -61591,13 +61797,13 @@ async function exportStore(book2) {
   return out;
 }
 async function storeOff(now = /* @__PURE__ */ new Date()) {
-  const exported = existsSync42(storePath()) ? await exportStore() : [];
+  const exported = existsSync43(storePath()) ? await exportStore() : [];
   setLedgerBackend("jsonl", now);
   return { backend: "jsonl", exported };
 }
 function storeStatus() {
   const path2 = storePath();
-  const exists = existsSync42(path2);
+  const exists = existsSync43(path2);
   const base3 = { backend: ledgerBackend(), path: path2, exists, expectedSchemaVersion: SCHEMA_VERSION, jsonlBooks: jsonlBooks() };
   if (!sqliteSupported()) return { ...base3, unavailable: new StoreUnavailableError().message };
   if (!exists) return base3;
@@ -61751,7 +61957,7 @@ function listNews(db, subjects, since) {
 function markNewsSeen(db, ids, now = /* @__PURE__ */ new Date()) {
   const st = db.prepare("UPDATE news_items SET seen = 1, seen_at = ? WHERE id = ? AND seen = 0");
   const at = now.toISOString();
-  return inTransaction(db, () => ids.reduce((n2, id) => n2 + Number(st.run(at, id).changes), 0));
+  return inTransaction(db, () => ids.reduce((n4, id) => n4 + Number(st.run(at, id).changes), 0));
 }
 function splitHeadline(value2) {
   const i = value2.lastIndexOf(" | ");
@@ -61772,13 +61978,13 @@ var bookArg = (args) => {
 var daysArg = (args, dflt) => {
   const raw = argValue(args, "days");
   if (raw === void 0) return dflt;
-  const n2 = Number(raw);
-  if (!Number.isInteger(n2) || n2 < 1 || n2 > 3650) throw new UsageError(`--days takes a whole number of days (1\u20133650), not "${raw}"`);
-  return n2;
+  const n4 = Number(raw);
+  if (!Number.isInteger(n4) || n4 < 1 || n4 > 3650) throw new UsageError(`--days takes a whole number of days (1\u20133650), not "${raw}"`);
+  return n4;
 };
 var daysAgo = (now, days) => new Date(now.getTime() - days * 864e5).toISOString();
 var requireStore = () => withStore(() => void 0);
-var fmt6 = (n2, d = 2) => n2 === void 0 ? "n/a" : n2.toFixed(d);
+var fmt6 = (n4, d = 2) => n4 === void 0 ? "n/a" : n4.toFixed(d);
 var DB_USAGE = 'usage: ultrastock portfolio db init|status|export [--book]|off|query "<SELECT \u2026>"';
 async function portfolioStoreCommand(args, asJson, mark) {
   const [sub, action, arg] = args.positional;
@@ -61869,7 +62075,7 @@ async function trackCommand(args, asJson, mark) {
       ...rows.filter((r3) => !r3.symbol.startsWith("CASH:")).map(
         (r3) => `  ${r3.account.padEnd(10)} ${r3.symbol.padEnd(12)} ${String(r3.quantity).padStart(12)} @ ${r3.price ?? "missing"} ${r3.currency}  ${r3.value_base === null ? "value missing" : `${r3.value_base.toFixed(2)} ${m.profile.baseCurrency}`}  (${r3.source})`
       ),
-      ...m.notes.map((n2) => `  note: ${n2}`),
+      ...m.notes.map((n4) => `  note: ${n4}`),
       "  run it once a day (a re-run the same day updates that day's rows); `portfolio history` reads them back"
     ].join("\n")
   );
@@ -62015,7 +62221,7 @@ async function newsCommand2(args, asJson) {
     seen.length ? `already seen: ${seen.length}` : "",
     untrustedBlock("news (google-news, gdelt, yahoo)", seen.slice(0, 20).map(line2)),
     markSeen ? `marked ${marked} headline(s) as seen` : unseen.length ? "  `--mark-seen` marks these as seen, so the next check lists only what is new" : "",
-    ...notes.map((n2) => `  note: ${n2}`)
+    ...notes.map((n4) => `  note: ${n4}`)
   ].filter(Boolean).join("\n");
   return printResult(asJson, value2, text2);
 }
@@ -62216,7 +62422,7 @@ function tradeContextMarkdown(p) {
     "",
     ...p.gate.checks.map((c) => `- ${c.status.toUpperCase()} ${c.code}: ${c.reason}`),
     "",
-    ...p.notes.length ? ["## Notes", "", ...p.notes.map((n2) => `- ${n2}`), ""] : [],
+    ...p.notes.length ? ["## Notes", "", ...p.notes.map((n4) => `- ${n4}`), ""] : [],
     "Thesis, invalidation and event risk come from the analysis: state them before creating the ticket.",
     ""
   ].join("\n");
@@ -62391,9 +62597,9 @@ async function currentPrices(symbols) {
 // src/commands/trading.ts
 var num16 = (v, flag) => {
   if (v === void 0) return void 0;
-  const n2 = Number(v);
-  if (!Number.isFinite(n2)) throw new UsageError(`--${flag} takes a number, not "${v}"`);
-  return n2;
+  const n4 = Number(v);
+  if (!Number.isFinite(n4)) throw new UsageError(`--${flag} takes a number, not "${v}"`);
+  return n4;
 };
 var bookOf2 = (args) => {
   const b = argValue(args, "book") ?? "real";
@@ -62426,6 +62632,11 @@ async function markBook(book2) {
   });
   const fx = await fxToBase([...held.map((p) => p.currency), ...b.cash.map((c) => c.currency)], profile.baseCurrency);
   const v = valueBook(b, prices, fx.rates, profile.baseCurrency);
+  for (const p of v.positions)
+    if (readCurrency(p.currency).sub || Object.values(SUBUNITS).some((s) => s.currency === p.currency) && p.price && p.averageCost / p.price > 50)
+      notes.push(
+        `${p.symbol} in ${p.account}: an average cost of ${p.averageCost.toFixed(2)} ${p.currency} looks booked in a hundredth of its currency \u2014 \`ultrastock portfolio fix-pence\` checks it`
+      );
   if (v.missing.length) notes.push(INCOMPLETE_VALUATION);
   else if (v.totalBase > 0 && !recordEquity(
     book2,
@@ -62501,6 +62712,7 @@ async function portfolioCommand(args, asJson) {
   const [sub = "show", ...rest] = args.positional;
   const book2 = bookOf2(args);
   if (sub === "import") return importCommand(args, asJson);
+  if (sub === "fix-pence") return fixPenceCommand(args, asJson, book2);
   if (PORTFOLIO_STORE_ACTIONS.includes(sub)) return portfolioStoreCommand(args, asJson, markBook);
   if (PORTFOLIO_ANALYTICS_ACTIONS.includes(sub)) return portfolioAnalyticsCommand(args, asJson);
   if (sub === "deposit" || sub === "withdraw") {
@@ -62617,7 +62829,7 @@ async function portfolioCommand(args, asJson) {
         (p) => `  ${p.account.padEnd(10)} ${p.symbol.padEnd(10)} ${String(p.quantity).padStart(12)} @ avg ${p.averageCost.toFixed(4)} ${p.currency}  last ${p.price ?? "?"}  ${p.unrealizedPct !== void 0 ? `${p.unrealizedPct >= 0 ? "+" : ""}${p.unrealizedPct.toFixed(2)} %` : ""}  weight ${p.weightPct?.toFixed(2) ?? "?"} %`
       ),
       ...m.book.cash.map((c) => `  ${c.account.padEnd(10)} cash ${c.currency} ${c.amount.toFixed(2)}`),
-      ...m.notes.map((n2) => `  note: ${n2}`)
+      ...m.notes.map((n4) => `  note: ${n4}`)
     ];
     return printResult(
       asJson,
@@ -62641,13 +62853,13 @@ async function portfolioCommand(args, asJson) {
       [
         `${book2} book \u2014 total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}`,
         `  money-weighted return (XIRR) ${irr === void 0 ? `n/a (${xirrNotes.length ? "see the notes" : "needs deposits and time"})` : `${(irr * 100).toFixed(2)} % a year`}`,
-        ...xirrNotes.map((n2) => `  note: ${n2}`),
+        ...xirrNotes.map((n4) => `  note: ${n4}`),
         `  realised (average cost) ${realized.toFixed(2)}, dividends ${dividends.toFixed(2)} (in each position's currency)`,
         `  circuit breaker: ${br.tripped ? `TRIPPED \u2014 ${br.reason} (until ${br.until})` : "not tripped"}; drawdown ${br.drawdownPct?.toFixed(2) ?? "?"} %, size multiplier ${br.sizeMultiplier}`
       ].join("\n")
     );
   }
-  throw new UsageError("usage: ultrastock portfolio show|perf|deposit|withdraw|add|import|db|track|history|news [--book real|paper]");
+  throw new UsageError("usage: ultrastock portfolio show|perf|deposit|withdraw|add|import|fix-pence|db|track|history|news [--book real|paper]");
 }
 async function planCommand(args, asJson) {
   const sym3 = args.positional[0];
@@ -62725,7 +62937,7 @@ async function ticketCommand(args, asJson) {
       [
         `${id}: ${after.status}`,
         ...gate.checks.map((c) => `  ${c.status.toUpperCase()} ${c.code}: ${c.reason}`),
-        ...built.notes.map((n2) => `  note: ${n2}`)
+        ...built.notes.map((n4) => `  note: ${n4}`)
       ].join("\n")
     );
   }
@@ -62777,14 +62989,14 @@ async function paperCommand(args, asJson) {
 }
 
 // src/portfolio/watchlist.ts
-import { existsSync as existsSync43, mkdirSync as mkdirSync33, readFileSync as readFileSync47 } from "fs";
-import { join as join57 } from "path";
-var statePath2 = () => join57(homeDir(), "state", "watchlist.json");
+import { existsSync as existsSync44, mkdirSync as mkdirSync34, readFileSync as readFileSync47 } from "fs";
+import { join as join58 } from "path";
+var statePath2 = () => join58(homeDir(), "state", "watchlist.json");
 function loadWatchlist() {
-  return existsSync43(statePath2()) ? JSON.parse(readFileSync47(statePath2(), "utf8")) : [];
+  return existsSync44(statePath2()) ? JSON.parse(readFileSync47(statePath2(), "utf8")) : [];
 }
 function saveWatchlist(items) {
-  mkdirSync33(join57(homeDir(), "state"), { recursive: true });
+  mkdirSync34(join58(homeDir(), "state"), { recursive: true });
   writeFileAtomic(statePath2(), `${JSON.stringify(items, null, 2)}
 `, 384);
 }
@@ -62970,17 +63182,17 @@ nav ul{list-style:none;display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;padding:0;ma
 form.filter{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:end;margin:1rem 0}form.filter label{display:flex;flex-direction:column;font-size:.9rem;color:var(--muted)}
 select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:.25rem .5rem}`;
 var MINUS = "\u2212";
-function fmt7(n2, decimals = 2) {
-  if (n2 === void 0 || !Number.isFinite(n2)) return "n/a";
-  const s = Math.abs(n2).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-  return n2 < 0 && Number(s.replace(/,/g, "")) !== 0 ? `${MINUS}${s}` : s;
+function fmt7(n4, decimals = 2) {
+  if (n4 === void 0 || !Number.isFinite(n4)) return "n/a";
+  const s = Math.abs(n4).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  return n4 < 0 && Number(s.replace(/,/g, "")) !== 0 ? `${MINUS}${s}` : s;
 }
-function signed2(n2, decimals = 2, unit = "") {
-  if (n2 === void 0 || !Number.isFinite(n2)) return "n/a";
-  const s = fmt7(n2, decimals);
+function signed2(n4, decimals = 2, unit = "") {
+  if (n4 === void 0 || !Number.isFinite(n4)) return "n/a";
+  const s = fmt7(n4, decimals);
   const zero = !/[1-9]/.test(s);
   const text2 = `${zero || s.startsWith(MINUS) ? "" : "+"}${s}${unit}`;
-  return zero ? esc2(text2) : `<span class="${n2 < 0 ? "neg" : "pos"}">${esc2(text2)}</span>`;
+  return zero ? esc2(text2) : `<span class="${n4 < 0 ? "neg" : "pos"}">${esc2(text2)}</span>`;
 }
 var value = (v) => typeof v === "number" ? formatNumber(v) : String(v);
 var opt = (s) => esc2(s ?? "");
@@ -63007,8 +63219,8 @@ var NAV = [
 ];
 var href = (path2, book2) => esc2(`${path2}?book=${book2}`);
 function layout(o) {
-  const path2 = NAV.find((n2) => n2.id === o.page)?.path ?? "/";
-  const links = NAV.map((n2) => `<li><a href="${href(n2.path, o.book)}"${n2.id === o.page ? ' aria-current="page"' : ""}>${esc2(n2.label)}</a></li>`).join("");
+  const path2 = NAV.find((n4) => n4.id === o.page)?.path ?? "/";
+  const links = NAV.map((n4) => `<li><a href="${href(n4.path, o.book)}"${n4.id === o.page ? ' aria-current="page"' : ""}>${esc2(n4.label)}</a></li>`).join("");
   const books = BOOKS.map((b) => b === o.book ? `<strong aria-current="true">${b}</strong>` : `<a href="${href(path2, b)}">${b}</a>`).join(" \xB7 ");
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${esc2(o.title)} \u2014 ultrastock</title><style>${CSS}
@@ -63033,7 +63245,7 @@ function sourcesHtml(sources) {
     )
   )}`;
 }
-var notesHtml2 = (notes) => notes.length ? `<h2>Notes</h2><ul>${notes.map((n2) => `<li>${esc2(n2)}</li>`).join("")}</ul>` : "";
+var notesHtml2 = (notes) => notes.length ? `<h2>Notes</h2><ul>${notes.map((n4) => `<li>${esc2(n4)}</li>`).join("")}</ul>` : "";
 function portfolioPage(v) {
   const b = esc2(v.base);
   const perf = v.performance;
@@ -63494,7 +63706,7 @@ ${r3.problems.map((p) => `  - ${p}`).join("\n")}`);
     [
       `decision ${rec.id} recorded: ${r3.decision.rating} ${r3.decision.symbol} (conviction ${r3.decision.conviction}) \u2014 ${rec.journal}
 It will be settled at +5, +20 and +60 sessions by \`ultrastock journal settle\`.`,
-      ...notes.map((n2) => `  note: ${n2}`)
+      ...notes.map((n4) => `  note: ${n4}`)
     ].join("\n")
   );
 }
@@ -63521,7 +63733,7 @@ async function journalCommand(args, asJson) {
           (w) => `  waiting: ${w.symbol} +${w.horizon} (${w.decisionId}) ends ${w.endDate}, but ${w.series === w.symbol ? "its" : `the benchmark ${w.series}'s`} history ${w.lastBar ? `stops at ${w.lastBar}` : "is empty"} \u2014 pending until it holds a bar on or after ${w.endDate}; ${w.then === "unresolved" ? `${UNRESOLVED_AFTER_DAYS} days past that day with no close after the decision, it is recorded unresolved and not scored` : `${SETTLE_GRACE_SESSIONS} sessions past that day (calendar days for crypto), it settles on the last close there is, marked partial`}`
         ),
         ...r3.errors.map((e) => `  error: ${e}`),
-        ...r3.notes.map((n2) => `  note: ${n2}`)
+        ...r3.notes.map((n4) => `  note: ${n4}`)
       ].join("\n")
     );
   }
@@ -63554,7 +63766,7 @@ async function journalCommand(args, asJson) {
       [
         `${book2} book \u2014 ${d.trades} closed trade(s), ${d.withStop} with a stop`,
         `  win rate ${(d.winRate * 100).toFixed(0)} %, expectancy ${d.expectancyR.toFixed(2)}R, profit factor ${Number.isFinite(d.profitFactor) ? d.profitFactor.toFixed(2) : d.trades ? "\u221E" : "n/a"}, average win ${d.avgWinR.toFixed(2)}R, average loss ${d.avgLossR.toFixed(2)}R, result ${d.totalPnl.toFixed(2)}`,
-        ...d.findings.slice(0, 5).map(([f3, n2]) => `  ${n2}\xD7 ${f3}`),
+        ...d.findings.slice(0, 5).map(([f3, n4]) => `  ${n4}\xD7 ${f3}`),
         ...d.calls.map((x) => `  calls: ${x.rating} +${x.horizon} hit ${(x.hitRate * 100).toFixed(0)} % (n=${x.n})`),
         ...overdue.map((t) => `  OVERDUE thesis ${t.id} (${t.symbol}, ${t.state}): review by ${t.reviewBy}`)
       ].join("\n")
@@ -63690,12 +63902,12 @@ async function watchlistCommand(args, asJson) {
 }
 
 // src/analyze/morning/run.ts
-import { existsSync as existsSync45, readFileSync as readFileSync50 } from "fs";
-import { join as join59 } from "path";
+import { existsSync as existsSync46, readFileSync as readFileSync50 } from "fs";
+import { join as join60 } from "path";
 
 // src/analyze/morning/confirm.ts
-import { existsSync as existsSync44, readFileSync as readFileSync49 } from "fs";
-import { join as join58 } from "path";
+import { existsSync as existsSync45, readFileSync as readFileSync49 } from "fs";
+import { join as join59 } from "path";
 var RESULTS_LINE = /r[ée]sultats?|results?|earnings|chiffre d'affaires|revenues?|sales|ventes|trading update|publication/i;
 var NEAR_LINES2 = 3;
 var fromFeed = (host, source2) => registrableDomain(host).split(".")[0] === source2.toLowerCase();
@@ -63704,8 +63916,8 @@ function confirmDates(dir2, items, today2) {
   const out = [];
   if (!store) return items.map((i) => ({ ...i, status: "not-searched", sources: 0, stating: [] }));
   for (const it of items) {
-    const path2 = join58(dir2, researchFiles(it.tag).index);
-    const entries = existsSync44(path2) ? JSON.parse(readFileSync49(path2, "utf8")) : [];
+    const path2 = join59(dir2, researchFiles(it.tag).index);
+    const entries = existsSync45(path2) ? JSON.parse(readFileSync49(path2, "utf8")) : [];
     if (!entries.length) {
       out.push({ ...it, status: "not-searched", sources: 0, stating: [] });
       continue;
@@ -63722,8 +63934,8 @@ function confirmDates(dir2, items, today2) {
       if (!e.official) continue;
       const lines = text2.split("\n");
       for (let i = 0; i < lines.length; i++) {
-        const near = lines.slice(Math.max(0, i - 1), i + NEAR_LINES2 + 1).join(" ");
-        if (!RESULTS_LINE.test(near)) continue;
+        const near2 = lines.slice(Math.max(0, i - 1), i + NEAR_LINES2 + 1).join(" ");
+        if (!RESULTS_LINE.test(near2)) continue;
         for (const d of extractDates(lines[i])) {
           const iso5 = isoOf(d);
           if (iso5 && iso5 >= today2 && (!issuerDate || iso5 < issuerDate.date)) issuerDate = { date: iso5, id: e.id, host: e.host };
@@ -63783,7 +63995,7 @@ var OPEN_THESIS = /* @__PURE__ */ new Set(["idea", "entry-ready", "active"]);
 var OPEN_TICKET = /* @__PURE__ */ new Set(["draft", "checked", "working", "submitted"]);
 var LEVEL_RANK = { high: 0, medium: 1, info: 2 };
 var pct12 = (x) => `${x > 0 ? "+" : ""}${x.toFixed(1)} %`;
-var inSessions = (n2) => n2 <= 0 ? "today" : n2 === 1 ? "next session" : `in ${n2} sessions`;
+var inSessions = (n4) => n4 <= 0 ? "today" : n4 === 1 ? "next session" : `in ${n4} sessions`;
 var weekend = (d) => [0, 6].includes((/* @__PURE__ */ new Date(`${d}T00:00:00Z`)).getUTCDay());
 var nextWeekday = (d) => {
   let x = shiftDay(d, 1);
@@ -63810,10 +64022,10 @@ function morningFlags(x) {
       continue;
     }
     if (d.kind === "earnings") {
-      const near = d.sessionsAway <= NEAR_SESSIONS;
+      const near2 = d.sessionsAway <= NEAR_SESSIONS;
       const past = x.pastResults?.[d.symbol];
       out.push({
-        level: near ? "high" : "medium",
+        level: near2 ? "high" : "medium",
         kind: "earnings",
         symbol: d.symbol,
         date: d.date,
@@ -64189,9 +64401,9 @@ async function morningRun(dir2, opts = {}) {
       subject: a.symbol,
       points: [
         { key: key2, label: `${a.symbol} watch condition "${a.expr}" (rule ${a.rule}) on the ${a.bar} bar`, value: true, asOf: a.bar },
-        ...Object.entries(a.values).map(([n2, v]) => ({
-          key: `${key2}.${n2}`,
-          label: `${a.symbol} ${n2} on the ${a.bar} bar`,
+        ...Object.entries(a.values).map(([n4, v]) => ({
+          key: `${key2}.${n4}`,
+          label: `${a.symbol} ${n4} on the ${a.bar} bar`,
           value: Number(v.toPrecision(10)),
           asOf: a.bar
         }))
@@ -64379,9 +64591,9 @@ async function morningRun(dir2, opts = {}) {
       try {
         const ds = await resultsReactionsDataset(s, now);
         f3.input(ds);
-        const n2 = ds.points.find((p) => p.key === `${s}.results.n`);
+        const n4 = ds.points.find((p) => p.key === `${s}.results.n`);
         const abs = ds.points.find((p) => p.key === `${s}.results.absMedian`);
-        if (typeof n2?.value === "number" && typeof abs?.value === "number") pastResults[s] = { n: n2.value, absMedian: abs.value, keys: [abs.key, n2.key] };
+        if (typeof n4?.value === "number" && typeof abs?.value === "number") pastResults[s] = { n: n4.value, absMedian: abs.value, keys: [abs.key, n4.key] };
       } catch (e) {
         f3.note(`${s}: past results reactions unavailable (${e.message.split("\n")[0]})`);
       }
@@ -64419,13 +64631,13 @@ async function morningRun(dir2, opts = {}) {
       searching.push(c);
       if (opts.researchWith) {
         const r3 = await researchRound(start.dir, start.todo, start.notes, { searchWith: opts.researchWith, model: opts.model });
-        f3.note(...r3.notes.map((n2) => `${c.symbol} calendar search: ${n2}`));
+        f3.note(...r3.notes.map((n4) => `${c.symbol} calendar search: ${n4}`));
       }
     } catch (e) {
       f3.note(`${c.symbol}: the calendar search ${opts.researchWith ? "failed" : "worklist could not be written"} (${e.message.split("\n")[0]})`);
     }
   }
-  writeFileAtomic(join59(dir2, MORNING_STATE), `${JSON.stringify({ today: today2, toConfirm: searching }, null, 2)}
+  writeFileAtomic(join60(dir2, MORNING_STATE), `${JSON.stringify({ today: today2, toConfirm: searching }, null, 2)}
 `);
   const confirmations = confirmDates(dir2, searching, today2);
   const md = morningMarkdown(
@@ -64455,7 +64667,7 @@ async function morningRun(dir2, opts = {}) {
     result,
     store
   );
-  const file = join59(dir2, "MORNING.md");
+  const file = join60(dir2, "MORNING.md");
   writeArtifact(file, md);
   return { dir: dir2, file, flags, universe: universe.map((s) => ({ symbol: s, origins: originsRec[s] })), confirmations, notes: f3.notes };
 }
@@ -64487,12 +64699,12 @@ function webDatesSection(dir2, cs, store) {
   return ["## Dates on the web", "", WEB_OPEN, ...lines.length ? lines : ["No results date flagged: nothing to confirm."], WEB_CLOSE, ""].join("\n");
 }
 function confirmMorning(dir2) {
-  const statePath3 = join59(dir2, MORNING_STATE);
-  if (!existsSync45(statePath3)) throw new UsageError(`${dir2} holds no ${MORNING_STATE} \u2014 run \`ultrastock morning --out ${dir2}\` first`);
+  const statePath3 = join60(dir2, MORNING_STATE);
+  if (!existsSync46(statePath3)) throw new UsageError(`${dir2} holds no ${MORNING_STATE} \u2014 run \`ultrastock morning --out ${dir2}\` first`);
   const state = JSON.parse(readFileSync50(statePath3, "utf8"));
   const confirmations = confirmDates(dir2, state.toConfirm, state.today);
   const store = EvidenceStore.load(dir2);
-  const file = join59(dir2, "MORNING.md");
+  const file = join60(dir2, "MORNING.md");
   const md = readFileSync50(file, "utf8");
   const section = webDatesSection(dir2, confirmations, store);
   const at = md.indexOf("## Dates on the web");
@@ -64654,7 +64866,7 @@ async function morningCommand(args, asJson) {
       ...r3.flags.slice(0, 12).map((x) => `  ${x.level.toUpperCase().padEnd(6)} ${x.text}`),
       ...r3.flags.length > 12 ? [`  \u2026 ${r3.flags.length - 12} more in MORNING.md`] : [],
       ...r3.confirmations.length ? ["dates on the web:", ...r3.confirmations.map(confirmationLine)] : [],
-      ...r3.notes.slice(0, 8).map((n2) => `note: ${n2}`),
+      ...r3.notes.slice(0, 8).map((n4) => `note: ${n4}`),
       ...sent.map((s) => `  ${s}`),
       ""
     ].join("\n")
@@ -64713,7 +64925,7 @@ async function peopleCommand(args, asJson) {
       r3,
       [
         ...r3.candidates.length ? r3.candidates.map(line) : [`nobody matches "${query2}"`],
-        ...r3.notes.map((n2) => `note: ${n2}`),
+        ...r3.notes.map((n4) => `note: ${n4}`),
         ...r3.candidates.length ? [`show one: ultrastock people show "${refString(r3.candidates[0])}"`] : []
       ].join("\n")
     );
@@ -65329,8 +65541,8 @@ ${checklist.map((c) => `- ${c.rule}: ${c.current}${c.verifiedAt ? ` (researched 
 }
 
 // src/commands/tax.ts
-import { existsSync as existsSync46, mkdirSync as mkdirSync34, readFileSync as readFileSync52, writeFileSync as writeFileSync14 } from "fs";
-import { join as join60, resolve as resolve23 } from "path";
+import { existsSync as existsSync47, mkdirSync as mkdirSync35, readFileSync as readFileSync52, writeFileSync as writeFileSync15 } from "fs";
+import { join as join61, resolve as resolve23 } from "path";
 
 // src/tax/export.ts
 var EXPORT_FORMATS = ["8949", "2086", "2074", "koinly", "neutral", "neutral-json"];
@@ -66473,11 +66685,11 @@ var UsRegime = class extends TaxRegime {
             let leftSold = q - left2;
             for (const x of soldBefore) {
               if (leftSold <= 1e-12) break;
-              const n2 = Math.min(leftSold, x.qty - x.used);
-              x.used += n2;
-              leftSold -= n2;
-              const adj = lossPerShare * n2;
-              const ambiguity = `wash sale against ${round22(n2)} share(s) bought ${r3.bought} in ${r3.account} and sold on ${x.date}, before this loss sale: \xA71091 and Reg. 1.1091-1 speak only of shares "acquired" within the window and no authority settles whether shares already sold count \u2014 ultrastock applies the text (the ${round22(adj)} $ loss is disallowed here and added to those shares' basis, lowering the gain of their ${x.date} sale by as much); confirm with a tax professional (${WASH_AMBIGUITY_SOURCES})`;
+              const n4 = Math.min(leftSold, x.qty - x.used);
+              x.used += n4;
+              leftSold -= n4;
+              const adj = lossPerShare * n4;
+              const ambiguity = `wash sale against ${round22(n4)} share(s) bought ${r3.bought} in ${r3.account} and sold on ${x.date}, before this loss sale: \xA71091 and Reg. 1.1091-1 speak only of shares "acquired" within the window and no authority settles whether shares already sold count \u2014 ultrastock applies the text (the ${round22(adj)} $ loss is disallowed here and added to those shares' basis, lowering the gain of their ${x.date} sale by as much); confirm with a tax professional (${WASH_AMBIGUITY_SOURCES})`;
               notes.push(ambiguity);
               warnings.push(`${sym3} ${day3(t.date)}: ${ambiguity}`);
               const ev = x.event;
@@ -66490,7 +66702,7 @@ var UsRegime = class extends TaxRegime {
                   ev.lines.h = ev.gain;
                 }
                 ev.notes.push(
-                  `${round22(n2)} of these shares were replacement shares for the loss sale of ${day3(t.date)}: ${round22(adj)} $ added to their basis (holding period not moved back \u2014 confirm with a tax professional)`
+                  `${round22(n4)} of these shares were replacement shares for the loss sale of ${day3(t.date)}: ${round22(adj)} $ added to their basis (holding period not moved back \u2014 confirm with a tax professional)`
                 );
               } else
                 warnings.push(
@@ -66499,18 +66711,18 @@ var UsRegime = class extends TaxRegime {
             }
             for (const [h, has] of [[r3, here], ...carried.map((c) => [c, c.remaining])]) {
               if (left2 <= 1e-12) break;
-              const n2 = Math.min(left2, has);
-              if (n2 > 1e-12) holders.push([h, n2]);
-              left2 -= n2;
+              const n4 = Math.min(left2, has);
+              if (n4 > 1e-12) holders.push([h, n4]);
+              left2 -= n4;
             }
-            for (const [h, n2] of holders) {
-              const w = take(h, n2);
+            for (const [h, n4] of holders) {
+              const w = take(h, n4);
               (w.washedBy ??= /* @__PURE__ */ new Set()).add(t);
-              if (h !== r3) r3.quantity -= n2;
+              if (h !== r3) r3.quantity -= n4;
               w.basis += lossPerShare;
               w.acquired = new Date(Date.parse(`${w.bought}T00:00:00Z`) - held).toISOString().slice(0, 10);
               notes.push(
-                `wash sale: ${round22(lossPerShare * n2)} $ added to the basis of ${round22(n2)} share(s) bought ${r3.bought} in ${r3.account}${h.account !== r3.account ? `, now in ${h.account}` : ""}`
+                `wash sale: ${round22(lossPerShare * n4)} $ added to the basis of ${round22(n4)} share(s) bought ${r3.bought} in ${r3.account}${h.account !== r3.account ? `, now in ${h.account}` : ""}`
               );
             }
           }
@@ -66966,9 +67178,9 @@ function neutralReport(input) {
     const d = day3(t.date);
     const { slices, average, short } = take(asset, d, quantity);
     if (!inYear(t)) return;
-    const n2 = [...notes];
+    const n4 = [...notes];
     if (short) {
-      n2.push(`${round22(short * 1e6) / 1e6} ${asset} sold beyond the recorded acquisitions: no cost for them \u2014 import the history`);
+      n4.push(`${round22(short * 1e6) / 1e6} ${asset} sold beyond the recorded acquisitions: no cost for them \u2014 import the history`);
       warnings.push(`${asset} disposed on ${d}: ${round22(short * 1e6) / 1e6} more than the ledger's acquisitions (cost 0 for them)`);
     }
     const costFifo = slices.reduce((a, s) => a + s.cost, 0);
@@ -66992,7 +67204,7 @@ function neutralReport(input) {
       acquiredLast: slices.at(-1)?.acquired,
       heldDaysMin: days.length ? Math.min(...days) : void 0,
       heldDaysMax: days.length ? Math.max(...days) : void 0,
-      notes: n2
+      notes: n4
     });
   };
   for (const t of history) {
@@ -67230,10 +67442,10 @@ async function buildInput(args, regime, year, opts = {}) {
     input.carryforward = {};
     for (const kv of cf) {
       const [k, v] = kv.split("=");
-      const n2 = Number(v);
-      if (!k || !Number.isFinite(n2)) throw new UsageError(`--carryforward takes year=amount (FR) or short=/long= (US), not "${kv}"`);
-      if (k === "short" || k === "long") input.carryforward[k] = n2;
-      else if (/^\d{4}$/.test(k)) input.carryforward.byYear = { ...input.carryforward.byYear, [k]: n2 };
+      const n4 = Number(v);
+      if (!k || !Number.isFinite(n4)) throw new UsageError(`--carryforward takes year=amount (FR) or short=/long= (US), not "${kv}"`);
+      if (k === "short" || k === "long") input.carryforward[k] = n4;
+      else if (/^\d{4}$/.test(k)) input.carryforward.byYear = { ...input.carryforward.byYear, [k]: n4 };
       else throw new UsageError(`--carryforward key "${k}" is a year or short/long`);
     }
   }
@@ -67403,7 +67615,7 @@ async function rulesCommand(args, asJson, sub, country2, year) {
     const f3 = argValue(args, "file");
     if (!f3) throw new UsageError("tax rules set needs --file <rules.json> (fill the skeleton of `tax rules template`)");
     const path2 = resolve23(f3);
-    if (!existsSync46(path2)) throw new UsageError(`no such file: ${path2}`);
+    if (!existsSync47(path2)) throw new UsageError(`no such file: ${path2}`);
     let raw;
     try {
       raw = JSON.parse(readFileSync52(path2, "utf8"));
@@ -67552,9 +67764,9 @@ async function taxCommand(args, asJson) {
     }
     const out = argValue(args, "out");
     if (!out) return void process.stdout.write(body);
-    mkdirSync34(resolve23(out), { recursive: true });
-    const file = join60(resolve23(out), `tax-${country2.toLowerCase()}-${y}-${format}.${ext}`);
-    writeFileSync14(file, body, { mode: 384 });
+    mkdirSync35(resolve23(out), { recursive: true });
+    const file = join61(resolve23(out), `tax-${country2.toLowerCase()}-${y}-${format}.${ext}`);
+    writeFileSync15(file, body, { mode: 384 });
     return printResult(asJson, { file, rows: ext === "csv" ? body.split("\r\n").length - 2 : void 0 }, `written ${file}`);
   }
   if (!isEngineCountry(country2)) {
@@ -67610,7 +67822,7 @@ async function taxCommand(args, asJson) {
           (x) => `- ${x.symbol} (${x.account}): unrealized ${x.unrealized} ${regime.currency}${x.term ? ` ${x.term}-term` : ""}, saves about ${x.saving ?? "?"} this year \u2014 ${x.formula}
     ${x.notes.join("\n    ")}`
         ),
-        ...pn.map((n2) => `note: ${n2}`),
+        ...pn.map((n4) => `note: ${n4}`),
         "Selling is the user's decision: a ticket goes through `plan` and the risk gate like any order."
       ].join("\n") : `no open position under water (${open2.length} priced)${pn.length ? `
 ${pn.join("\n")}` : ""}`
@@ -67620,7 +67832,7 @@ ${pn.join("\n")}` : ""}`
 }
 
 // src/commands/facts.ts
-import { existsSync as existsSync47, readFileSync as readFileSync53 } from "fs";
+import { existsSync as existsSync48, readFileSync as readFileSync53 } from "fs";
 import { resolve as resolve24 } from "path";
 
 // src/core/domains.ts
@@ -67681,8 +67893,8 @@ function factsPeriod(fd, year, now = clockNow()) {
 }
 
 // src/research/facts.ts
-import { mkdirSync as mkdirSync35 } from "fs";
-import { join as join61 } from "path";
+import { mkdirSync as mkdirSync36 } from "fs";
+import { join as join62 } from "path";
 function preferredHosts(prefer) {
   const out = [];
   for (const m of prefer.toLowerCase().matchAll(/\b((?:[a-z0-9-]+\.)+[a-z]{2,})\b/g)) {
@@ -67712,7 +67924,7 @@ async function researchFacts(o) {
   const perKey = o.perKey ?? 2;
   const notes = [];
   const dropped = [];
-  mkdirSync35(o.dir, { recursive: true });
+  mkdirSync36(o.dir, { recursive: true });
   const queries = specs.flatMap((s) => keyQueries(s, c, o.period).map((query2) => ({ query: query2, angle: s.key })));
   const lists = [];
   const keys = new Set(specs.map((s) => s.key));
@@ -67791,11 +68003,11 @@ async function researchFacts(o) {
     };
   });
   const files = filesOf(d, c);
-  const file = join61(o.dir, files.json);
+  const file = join62(o.dir, files.json);
   writeFileAtomic(file, `${JSON.stringify(template, null, 2)}
 `);
   const setCommand = (o.setCommand ?? d.setCommand).replace("<file.json>", file);
-  const markdown = join61(o.dir, files.md);
+  const markdown = join62(o.dir, files.md);
   writeArtifact(markdown, worklistMarkdown({ d, c, period: o.period, items, dropped, notes, file, setCommand }));
   return { domain: d.name, country: c, period: o.period, dir: o.dir, file, markdown, items, dropped, notes: [...new Set(notes)], setCommand };
 }
@@ -67845,7 +68057,7 @@ function worklistMarkdown(w) {
     for (const x of w.dropped.slice(0, 40)) lines.push(`- <${sanitizeExternalText(x.url, 300)}> \u2014 ${sanitizeExternalText(x.reason, 300)}`);
     lines.push("");
   }
-  if (w.notes.length) lines.push("## Notes", "", ...[...new Set(w.notes)].map((n2) => `- ${n2}`), "");
+  if (w.notes.length) lines.push("## Notes", "", ...[...new Set(w.notes)].map((n4) => `- ${n4}`), "");
   return lines.join("\n");
 }
 
@@ -67877,7 +68089,7 @@ function factsInvocation(args) {
 }
 function readJson3(file) {
   const path2 = resolve24(file);
-  if (!existsSync47(path2)) throw new UsageError(`no such file: ${path2}`);
+  if (!existsSync48(path2)) throw new UsageError(`no such file: ${path2}`);
   try {
     return JSON.parse(readFileSync53(path2, "utf8"));
   } catch (e) {
@@ -68067,16 +68279,16 @@ var f23 = (x) => x.toFixed(2);
 var pctTxt = (x) => `${(x * 100).toFixed(2)} %`;
 function percentileRanks(values) {
   const defined = values.filter((v) => v !== void 0 && Number.isFinite(v));
-  const n2 = defined.length;
+  const n4 = defined.length;
   return values.map((v) => {
     if (v === void 0 || !Number.isFinite(v)) return void 0;
-    if (n2 <= 1) return 100;
-    return 100 * defined.filter((w) => w < v).length / (n2 - 1);
+    if (n4 <= 1) return 100;
+    return 100 * defined.filter((w) => w < v).length / (n4 - 1);
   });
 }
-function trailingReturn(closes, n2) {
+function trailingReturn(closes, n4) {
   const t = closes.length - 1;
-  return t >= n2 ? closes[t] / closes[t - n2] - 1 : void 0;
+  return t >= n4 ? closes[t] / closes[t - n4] - 1 : void 0;
 }
 function benchmarkUpTo(benchmark, asOf) {
   return benchmark?.filter((b) => b.date <= asOf).map((b) => b.close);
@@ -68282,7 +68494,7 @@ function technicalVerdict(id, bars, opts = {}) {
 }
 function applyUniverseRanks(verdicts) {
   const pct14 = percentileRanks(verdicts.map((v) => v.rank?.value));
-  const n2 = pct14.filter((p) => p !== void 0).length;
+  const n4 = pct14.filter((p) => p !== void 0).length;
   return verdicts.map((v, i) => {
     if (!v.rank) return v;
     const p = pct14[i];
@@ -68291,7 +68503,7 @@ function applyUniverseRanks(verdicts) {
     return {
       ...v,
       pass: v.pass === true ? ok : v.pass,
-      reasons: [...v.reasons, `${ok ? "pass" : "fail"}: ${v.rank.label} ${p.toFixed(1)} (needs \u2265 ${v.rank.minPercentile}; ${n2} symbols ranked)`],
+      reasons: [...v.reasons, `${ok ? "pass" : "fail"}: ${v.rank.label} ${p.toFixed(1)} (needs \u2265 ${v.rank.minPercentile}; ${n4} symbols ranked)`],
       metrics: [
         ...v.metrics,
         {
@@ -68299,7 +68511,7 @@ function applyUniverseRanks(verdicts) {
           label: v.rank.label,
           value: p,
           unit: "percentile",
-          formula: `100 \xD7 (symbols with a lower value) / (${n2} ranked \u2212 1)`
+          formula: `100 \xD7 (symbols with a lower value) / (${n4} ranked \u2212 1)`
         }
       ]
     };
@@ -68651,10 +68863,10 @@ async function screenCommand(args, asJson) {
 
 // src/commands/etf.ts
 import { readFileSync as readFileSync54 } from "fs";
-import { join as join63, resolve as resolve25 } from "path";
+import { join as join64, resolve as resolve25 } from "path";
 
 // src/analyze/etf-propose.ts
-import { join as join62 } from "path";
+import { join as join63 } from "path";
 var ETF_GOALS = ["core", "growth", "income", "defensive"];
 var ETF_ENVELOPES = ["pea", "cto", "av"];
 var ESG = /\b(?:esg|sri|screened|ctb|pab|climate|transition|green|paris)\b/;
@@ -69140,7 +69352,7 @@ async function etfPropose(dir2, o) {
     const k = `ETF.propose.${b.id}`;
     const scan3 = w.scan;
     const sc = w.screen;
-    const dropped = Object.entries(sc.dropped).map(([r3, n2]) => `${n2} ${ETF_DROP_REASONS[r3]}`).join(", ");
+    const dropped = Object.entries(sc.dropped).map(([r3, n4]) => `${n4} ${ETF_DROP_REASONS[r3]}`).join(", ");
     const points = [
       {
         key: `${k}.funds`,
@@ -69340,7 +69552,7 @@ async function etfPropose(dir2, o) {
     const sym3 = w.scored[0] ? symbols.get(w.scored[0].m.ticker) : "CASH";
     targets2[sym3] = (targets2[sym3] ?? 0) + w.line.weightPct;
   }
-  writeArtifact(join62(dir2, "TARGETS.json"), `${JSON.stringify(targets2, null, 2)}
+  writeArtifact(join63(dir2, "TARGETS.json"), `${JSON.stringify(targets2, null, 2)}
 `);
   const result = {
     dir: dir2,
@@ -69374,7 +69586,7 @@ async function etfPropose(dir2, o) {
     evidence: store.items.length
   };
   writeArtifact(
-    join62(dir2, "PROPOSAL.md"),
+    join63(dir2, "PROPOSAL.md"),
     etfProposalMarkdown(result, store, {
       currency,
       distribution,
@@ -69425,7 +69637,7 @@ function etfProposalMarkdown(r3, store, c) {
   }
   L.push(
     "",
-    `Weights sum to ${r3.lines.reduce((s, x) => s + x.weightPct, 0)} %. \`TARGETS.json\` holds them for \`ultrastock portfolio rebalance --targets ${join62(r3.dir, "TARGETS.json")}\`.`,
+    `Weights sum to ${r3.lines.reduce((s, x) => s + x.weightPct, 0)} %. \`TARGETS.json\` holds them for \`ultrastock portfolio rebalance --targets ${join63(r3.dir, "TARGETS.json")}\`.`,
     ""
   );
   L.push("## The funds, line by line", "");
@@ -69443,10 +69655,10 @@ function etfProposalMarkdown(r3, store, c) {
       L.push(
         `- ${i === 0 ? "**Pick**" : `Alternative ${i}`}: ${sym3 ?? T} (${T}, ISIN ${show(by(`${T}.tv.isin`))}) \u2014 score ${show(by(`${T}.etf.propose.score`))}: TER ${show(by(`${T}.tv.expense_ratio`))}, AUM ${show(by(`${T}.tv.aum`))}, launched ${show(by(`${T}.tv.launch_date`))}, 1-year NAV total return ${show(by(`${T}.tv.nav_total_return.1Y`))}${by(`${T}.etf.propose.trackingGap`) ? ` (${show(by(`${T}.etf.propose.trackingGap`))} against its peers)` : " (no peer on the same index and fund currency: tracking neutral)"}, ${show(by(`${T}.tv.dividend_treatment`))}, fund currency ${show(by(`${T}.tv.etf_fund_currency`))}, domicile ${show(by(`${T}.etf.domicile`))}, replication ${show(by(`${T}.etf.replication`))}${r3.envelope === "pea" && w.inside ? `, PEA ${show(by(`${T}.etf.pea`))}${by(`${s.amundi?.isin}.amundi.pea`) ? ` (issuer flag ${show(by(`${s.amundi?.isin}.amundi.pea`))})` : ""}` : ""}.`
       );
-      const n2 = by(`${T}.tv.description`);
+      const n4 = by(`${T}.tv.description`);
       const idx = by(`${T}.tv.index_tracked`);
       names2.push(
-        `- ${T}: ${n2 ? `${sanitizeExternalText(String(n2.value), 120)} [${n2.id}]` : "\u2013"} \u2014 index ${idx ? `${sanitizeExternalText(String(idx.value), 120)} [${idx.id}]` : "\u2013"}`
+        `- ${T}: ${n4 ? `${sanitizeExternalText(String(n4.value), 120)} [${n4.id}]` : "\u2013"} \u2014 index ${idx ? `${sanitizeExternalText(String(idx.value), 120)} [${idx.id}]` : "\u2013"}`
       );
     });
     if (w.scored[0]) {
@@ -69458,9 +69670,9 @@ function etfProposalMarkdown(r3, store, c) {
         ["its tracking against its peers", W.tracking * p.tracking],
         ["its record", W.age * p.age]
       ].reduce((a, b2) => b2[1] > a[1] ? b2 : a)[0];
-      const n2 = Math.min(2, w.scored.length - 1);
+      const n4 = Math.min(2, w.scored.length - 1);
       L.push(
-        `- Why: the highest score among the funds that passed (${best} contributes most)${n2 ? `; the alternative${n2 > 1 ? "s are the next two" : " is the next one"}, for a broker that does not list the pick` : "; no other fund passed every filter, so there is no alternative"}.`
+        `- Why: the highest score among the funds that passed (${best} contributes most)${n4 ? `; the alternative${n4 > 1 ? "s are the next two" : " is the next one"}, for a broker that does not list the pick` : "; no other fund passed every filter, so there is no alternative"}.`
       );
     }
     L.push("");
@@ -69487,16 +69699,16 @@ function etfProposalMarkdown(r3, store, c) {
     ""
   );
   if (r3.notes.length || r3.lines.some((x) => x.notes.length))
-    L.push("## Notes", "", ...[.../* @__PURE__ */ new Set([...r3.notes, ...r3.lines.flatMap((x) => x.notes)])].map((n2) => `- ${n2}`), "");
+    L.push("## Notes", "", ...[.../* @__PURE__ */ new Set([...r3.notes, ...r3.lines.flatMap((x) => x.notes)])].map((n4) => `- ${n4}`), "");
   const syms = r3.lines.map((x) => x.pick?.symbol).filter((x) => !!x);
   L.push(
     "## Runbook",
     "",
-    `1. Analyse each pick: ${syms.map((s) => `\`ultrastock analyze ${s} --out ${join62(r3.dir, s)}\``).join(", ") || "(no pick)"} \u2014 ETF.md settles replication, PEA, domicile, tracking and holdings.`,
-    `2. Read each pick's factsheet and KID: ${syms.map((s) => `\`ultrastock research ${s} --kind etf --out ${join62(r3.dir, s)}\``).join(", ") || "(no pick)"} \u2014 the KID is the document that settles PEA eligibility and costs.`,
+    `1. Analyse each pick: ${syms.map((s) => `\`ultrastock analyze ${s} --out ${join63(r3.dir, s)}\``).join(", ") || "(no pick)"} \u2014 ETF.md settles replication, PEA, domicile, tracking and holdings.`,
+    `2. Read each pick's factsheet and KID: ${syms.map((s) => `\`ultrastock research ${s} --kind etf --out ${join63(r3.dir, s)}\``).join(", ") || "(no pick)"} \u2014 the KID is the document that settles PEA eligibility and costs.`,
     "3. Answer citing the [E#] of this run (weights, TER, AUM, scores), say it is a convention, name what the envelope could not hold.",
     `4. \`ultrastock check ${r3.dir} <answer.md>\` before sending it.`,
-    `5. To put it in place: \`ultrastock portfolio rebalance --targets ${join62(r3.dir, "TARGETS.json")}\` (add --contribution <amount> for new money) \u2014 nothing is ordered.`,
+    `5. To put it in place: \`ultrastock portfolio rebalance --targets ${join63(r3.dir, "TARGETS.json")}\` (add --contribution <amount> for new money) \u2014 nothing is ordered.`,
     ""
   );
   return `${L.join("\n")}
@@ -69568,7 +69780,7 @@ ${USAGE7}`);
         ...rows.map((x) => `| ${x.label} | ${x.cells.map((c) => esc4(c.text)).join(" | ")} |`),
         "",
         formatDatasets(registered),
-        ...r3.notes.map((n2) => `note: ${n2}`),
+        ...r3.notes.map((n4) => `note: ${n4}`),
         ...out ? [] : ["note: no --out, so nothing was registered as evidence \u2014 pass --out <dir> to cite these figures"],
         ""
       ].join("\n")
@@ -69642,7 +69854,7 @@ ${USAGE7}`);
       throw e;
     }
     if (asJson) process.stdout.write(jsonLine(r3));
-    else process.stdout.write(`${readFileSync54(join63(dir2, "PROPOSAL.md"), "utf8")}
+    else process.stdout.write(`${readFileSync54(join64(dir2, "PROPOSAL.md"), "utf8")}
 run: ${dir2}
 `);
     return;
@@ -69652,10 +69864,10 @@ run: ${dir2}
 
 // src/commands/value.ts
 import { readFileSync as readFileSync55 } from "fs";
-import { join as join65 } from "path";
+import { join as join66 } from "path";
 
 // src/analyze/value/run.ts
-import { join as join64 } from "path";
+import { join as join65 } from "path";
 
 // src/analyze/value/gates.ts
 var num18 = (row, f3) => {
@@ -69706,9 +69918,9 @@ var VALUE_GATES = [
     fields: ["shares_outstanding_growth", "net_share_issuance"],
     check: (row) => {
       const g = num18(row, "shares_outstanding_growth");
-      const n2 = num18(row, "net_share_issuance");
-      if (g === void 0 && n2 === void 0) return unknown("dilution", ["shares_outstanding_growth", "net_share_issuance"]);
-      const worst = Math.max(g ?? Number.NEGATIVE_INFINITY, n2 ?? Number.NEGATIVE_INFINITY);
+      const n4 = num18(row, "net_share_issuance");
+      if (g === void 0 && n4 === void 0) return unknown("dilution", ["shares_outstanding_growth", "net_share_issuance"]);
+      const worst = Math.max(g ?? Number.NEGATIVE_INFINITY, n4 ?? Number.NEGATIVE_INFINITY);
       const which = worst === g ? "share count growth" : "net share issuance";
       return worst > DILUTION_MAX ? { status: "fail", reason: `${which} ${pct13(worst)} > ${DILUTION_MAX * 100} %` } : { status: "pass", reason: `${which} ${pct13(worst)} \u2264 ${DILUTION_MAX * 100} %` };
     }
@@ -69938,17 +70150,17 @@ var MISSING_PERCENTILE = 50;
 var sectorOf = (row) => typeof row.sector === "string" && row.sector.trim() ? row.sector : "Unclassified";
 function midrankPercentiles(values, better) {
   const present = values.filter((v) => v !== void 0);
-  const n2 = present.length;
+  const n4 = present.length;
   return values.map((v) => {
-    if (v === void 0 || n2 === 0) return void 0;
-    if (n2 === 1) return 50;
+    if (v === void 0 || n4 === 0) return void 0;
+    if (n4 === 1) return 50;
     let worse = 0;
     let ties = 0;
     for (const o of present) {
       if (o === v) ties++;
       else if (better === "high" ? o < v : o > v) worse++;
     }
-    return (worse + (ties - 1) / 2) / (n2 - 1) * 100;
+    return (worse + (ties - 1) / 2) / (n4 - 1) * 100;
   });
 }
 function scoreValueUniverse(rows, style) {
@@ -69999,12 +70211,12 @@ function rankValueRows(scored) {
   const cap2 = (r3) => typeof r3.row.cap_eur === "number" ? r3.row.cap_eur : 0;
   return scored.filter((r3) => r3.score !== void 0).sort((a, b) => b.score - a.score || cap2(b) - cap2(a) || a.symbol.localeCompare(b.symbol));
 }
-var sectorCap = (n2) => Math.max(2, Math.ceil(n2 * 0.3));
-function selectValueRows(ranked, n2, cap2 = sectorCap(n2)) {
+var sectorCap = (n4) => Math.max(2, Math.ceil(n4 * 0.3));
+function selectValueRows(ranked, n4, cap2 = sectorCap(n4)) {
   const out = [];
   const count = /* @__PURE__ */ new Map();
   for (const r3 of ranked) {
-    if (out.length >= n2) break;
+    if (out.length >= n4) break;
     const c = count.get(r3.sector) ?? 0;
     if (c >= cap2) continue;
     count.set(r3.sector, c + 1);
@@ -70191,10 +70403,10 @@ async function runStyle(store, deps, style, opts, progress) {
     excluded.push({ reason: `hygiene: ${reason}`, count: syms.length });
   });
   for (const g of VALUE_GATES) {
-    const n2 = gateFail.get(g.id) ?? 0;
-    if (!n2) continue;
-    ours(`gate.${g.id}`, `value ${style.id}: candidates failing gate ${g.id} \u2014 ${g.label}`, n2);
-    excluded.push({ reason: `gate ${g.id}: ${g.label}`, count: n2 });
+    const n4 = gateFail.get(g.id) ?? 0;
+    if (!n4) continue;
+    ours(`gate.${g.id}`, `value ${style.id}: candidates failing gate ${g.id} \u2014 ${g.label}`, n4);
+    excluded.push({ reason: `gate ${g.id}: ${g.label}`, count: n4 });
   }
   if (tooUnknown) {
     ours("gate.unknown", `value ${style.id}: candidates set aside, more than ${MAX_UNKNOWN_GATES} gates unknown`, tooUnknown);
@@ -70369,7 +70581,7 @@ async function valueRun(dir2, opts, deps = defaultValueDeps()) {
   }
   store.save();
   const ctx = { region: opts.region, minCapEur, shortlist, top, now, notes, dir: dir2 };
-  writeArtifact(join64(dir2, "VALUE.md"), valueMarkdown(store, runs, valuations, alerts, [], ctx));
+  writeArtifact(join65(dir2, "VALUE.md"), valueMarkdown(store, runs, valuations, alerts, [], ctx));
   const research = [];
   if (opts.research) {
     const names2 = [...topNames(store, runs)].slice(0, opts.research.top);
@@ -70385,7 +70597,7 @@ async function valueRun(dir2, opts, deps = defaultValueDeps()) {
         research.push({ symbol: sym3, tag, ok: false, notes: [], error: e.message.split("\n")[0].slice(0, 300) });
       }
     }
-    writeArtifact(join64(dir2, "VALUE.md"), valueMarkdown(store, runs, valuations, alerts, research, { ...ctx, researchWith: opts.research.with }));
+    writeArtifact(join65(dir2, "VALUE.md"), valueMarkdown(store, runs, valuations, alerts, research, { ...ctx, researchWith: opts.research.with }));
   }
   const evidence = research.length ? EvidenceStore.load(dir2)?.items.length ?? store.items.length : store.items.length;
   return { dir: dir2, region: opts.region.id, styles: runs.map((r3) => r3.result), valuations, alerts, research, evidence, notes };
@@ -70519,7 +70731,7 @@ function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
     }
   }
   if (alerts.length) L.push("## Alerts (--watch)", "", ...alerts.map((a) => `- ${a}`), "", "Run `ultrastock watch run` on a schedule to evaluate them.", "");
-  if (ctx.notes.length) L.push("## Notes", "", ...ctx.notes.map((n2) => `- ${n2}`), "");
+  if (ctx.notes.length) L.push("## Notes", "", ...ctx.notes.map((n4) => `- ${n4}`), "");
   if (research.length) {
     L.push(`## Research (--research-with ${ctx.researchWith})`, "");
     L.push(
@@ -70534,7 +70746,7 @@ function valueMarkdown(store, runs, valuations, alerts, research, ctx) {
       L.push(
         `- ${r3.symbol}: ${r3.dossier} \u2014 ${r3.kept ?? 0} source(s) kept${r3.underCovered?.length ? `; under-covered angles ${r3.underCovered.join(", ")} (a second round: \`ultrastock research --out ${ctx.dir} --for ${r3.tag} --search-with ${ctx.researchWith}\`)` : ""}`
       );
-      for (const n2 of r3.notes) L.push(`  - ${n2}`);
+      for (const n4 of r3.notes) L.push(`  - ${n4}`);
     }
     L.push("");
   }
@@ -70624,7 +70836,7 @@ async function valueCommand(args, asJson) {
 `)
   });
   if (asJson) process.stdout.write(jsonLine(r3));
-  else process.stdout.write(`${readFileSync55(join65(dir2, "VALUE.md"), "utf8")}
+  else process.stdout.write(`${readFileSync55(join66(dir2, "VALUE.md"), "utf8")}
 run: ${dir2}
 `);
 }
@@ -70893,6 +71105,7 @@ USAGE
   ultrastock portfolio rebalance --targets <file.json|{"CW8.PA":60,"CASH":5}> [--band <pts>] [--rel-band <%>] [--contribution <amount>] [--book] [--out <dir>] [--json]
   ultrastock portfolio goals --target <amount> --years <n> [--monthly <amount>] [--book] [--out <dir>] [--json]
   ultrastock portfolio import <file> --format ibkr-flex|binance|kraken|coinbase|generic --account <id> [--book real|paper] [--map <json|name|file.json>] [--fee-sign charge-positive|charge-negative] [--dry-run] [--json]
+  ultrastock portfolio fix-pence [--fees sub-unit|main-unit] [--apply <code>] [--book real|paper] [--json]
   ultrastock portfolio deposit|withdraw <account> <amount> [--currency EUR] [--date <date>] [--book real|paper]
   ultrastock portfolio add buy|sell|dividend|fee|interest|tax|split --account <id> [--symbol] [--quantity] [--price] [--amount] [--fee] [--currency] [--date] [--book]
   ultrastock portfolio db init|status|export [--book]|off [--json]
@@ -71222,6 +71435,9 @@ COMMANDS
             refuses the whole file; skipped rows are listed with their reason;
             --dry-run writes nothing. For crypto, --map '{"quote":"EUR"}' names
             the pair coin deposits and rewards are booked against.
+            fix-pence finds trades an earlier release booked in pence as pounds
+            (about 100 times the day's price), names each one and prints a code;
+            --apply <code> corrects exactly that list, after a backup.
             Analyses of a book marked to market, every figure an [E#]: risk
             (exposures by class, currency, sector, country; HHI, volatility,
             VaR/CVaR historical, Cornish-Fisher and 10-day bootstrap, beta,
@@ -71577,6 +71793,8 @@ var VALUE_FLAGS = [
   "min-cap-eur",
   "file",
   "fee-sign",
+  "fees",
+  "apply",
   "frames",
   "levels",
   "analyst"
@@ -71785,6 +72003,8 @@ var SPEC = {
       "format",
       "map",
       "fee-sign",
+      "fees",
+      "apply",
       "dry-run",
       "benchmark",
       "universe",
@@ -71898,7 +72118,7 @@ function fail2(msg, code = EXIT_FAILURE) {
 function usage(msg) {
   return fail2(msg, EXIT_USAGE);
 }
-var plural2 = (n2, w) => `${n2} ${w}${n2 === 1 ? "" : "s"}`;
+var plural2 = (n4, w) => `${n4} ${w}${n4 === 1 ? "" : "s"}`;
 function arity(args) {
   if (args.command === "doctor" || args.command === "serve" || args.command === "version" || args.command === "value" || args.command === "events" || args.command === "morning")
     return 0;
@@ -71980,7 +72200,7 @@ run: ${dir2}
       const ch = q.changePct !== void 0 ? ` (${q.changePct >= 0 ? "+" : ""}${q.changePct.toFixed(2)} %)` : "";
       process.stdout.write(
         `${id ? `[${id}] ` : ""}${q.instrument.symbol}${q.instrument.name ? ` \u2014 ${q.instrument.name}` : ""}: ${q.price} ${q.instrument.currency}${ch}, as of ${q.at} (${q.provenance.source}, ${q.provenance.delay}${q.provenance.official ? "" : ", unofficial"})
-` + q.notes.map((n2) => `  note: ${n2}
+` + q.notes.map((n4) => `  note: ${n4}
 `).join("")
       );
     }
@@ -72006,7 +72226,7 @@ ${bars.map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume ?? ""].join(
       );
       process.stderr.write(
         `  ${plural2(bars.length, "bar")} ${series.instrument.symbol} ${series.interval} from ${series.provenance.source} (${series.provenance.delay}${series.adjusted ? ", adjusted" : ""})
-` + series.notes.map((n2) => `  note: ${n2}
+` + series.notes.map((n4) => `  note: ${n4}
 `).join("")
       );
     }

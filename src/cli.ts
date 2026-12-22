@@ -136,6 +136,7 @@ USAGE
   ultrastock portfolio rebalance --targets <file.json|{"CW8.PA":60,"CASH":5}> [--band <pts>] [--rel-band <%>] [--contribution <amount>] [--book] [--out <dir>] [--json]
   ultrastock portfolio goals --target <amount> --years <n> [--monthly <amount>] [--book] [--out <dir>] [--json]
   ultrastock portfolio import <file> --format ibkr-flex|binance|kraken|coinbase|generic --account <id> [--book real|paper] [--map <json|name|file.json>] [--fee-sign charge-positive|charge-negative] [--dry-run] [--json]
+  ultrastock portfolio fix-pence [--fees sub-unit|main-unit] [--apply <code>] [--book real|paper] [--json]
   ultrastock portfolio deposit|withdraw <account> <amount> [--currency EUR] [--date <date>] [--book real|paper]
   ultrastock portfolio add buy|sell|dividend|fee|interest|tax|split --account <id> [--symbol] [--quantity] [--price] [--amount] [--fee] [--currency] [--date] [--book]
   ultrastock portfolio db init|status|export [--book]|off [--json]
@@ -465,6 +466,9 @@ COMMANDS
             refuses the whole file; skipped rows are listed with their reason;
             --dry-run writes nothing. For crypto, --map '{"quote":"EUR"}' names
             the pair coin deposits and rewards are booked against.
+            fix-pence finds trades an earlier release booked in pence as pounds
+            (about 100 times the day's price), names each one and prints a code;
+            --apply <code> corrects exactly that list, after a backup.
             Analyses of a book marked to market, every figure an [E#]: risk
             (exposures by class, currency, sector, country; HHI, volatility,
             VaR/CVaR historical, Cornish-Fisher and 10-day bootstrap, beta,
@@ -821,6 +825,8 @@ export const VALUE_FLAGS = [
   "min-cap-eur",
   "file",
   "fee-sign",
+  "fees",
+  "apply",
   "frames",
   "levels",
   "analyst",
@@ -1030,6 +1036,8 @@ const SPEC: CliSpec = {
       "format",
       "map",
       "fee-sign",
+      "fees",
+      "apply",
       "dry-run",
       "benchmark",
       "universe",
