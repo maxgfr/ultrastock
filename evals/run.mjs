@@ -21,12 +21,16 @@
 //          expected number of problems. Deterministic, no network — CI runs it.
 // network  runs `analyze` live and asserts the same evidence keys exist and
 //          that every source still answers in the shape the parsers expect.
-//          Report-only: upstreams change and throttle; never gates a PR.
+//          Weekly, never gating a PR. A case that fails is tried again, then judged
+//          (evals/canary.mjs): red at once when a source answers in another shape,
+//          red for a silent one only after several runs in a row (--state <file>
+//          keeps the count between runs).
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fold, judge } from "./canary.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -36,6 +40,7 @@ if (suite !== "offline" && suite !== "network") {
   console.error(`evals: --suite must be offline or network, not "${suite}"`);
   process.exit(2);
 }
+const stateFile = process.argv.includes("--state") ? process.argv[process.argv.indexOf("--state") + 1] : undefined;
 
 // Never read or write the user's own state while evaluating.
 const scratch = mkdtempSync(join(tmpdir(), "ultrastock-evals-"));
@@ -67,6 +72,21 @@ function cli(args, home) {
     return { status: e.status ?? 1, json, stderr: String(e.stderr ?? "") };
   }
 }
+
+/** The network suite's results, one per case: `{ id, verdict, detail }`. */
+const results = [];
+/** Run a live case, once more when it fails, and judge what is left. */
+const live = (id, args, wanted) => {
+  let judged;
+  for (let attempt = 0; attempt < 2 && judged?.verdict !== "ok"; attempt++) {
+    const run = mkdtempSync(join(scratch, "live-"));
+    const r = cli([...args, "--out", run, ...(attempt ? ["--refresh"] : [])]);
+    const keys = (cli(["evidence", run]).json?.items ?? []).map((i) => i.key);
+    judged = judge({ ...r, missing: wanted.filter((k) => !keys.some((x) => (k.endsWith(".") ? x.startsWith(k) : x === k))) });
+  }
+  results.push({ id, ...judged });
+  console.log(`  ${judged.verdict.padEnd(11)} ${id}${judged.detail ? ` (${judged.detail})` : ""}`);
+};
 
 const NOTES = new Set(["inert", "unsourced"]);
 let failed = 0;
@@ -179,6 +199,10 @@ for (const name of readdirSync(join(here, "cases")).sort()) {
       ok(r.status === 0 && r.json?.id === c.expectId, `calc --from ${c.from} "${c.figure}" → ${c.expectId} (got ${r.json?.id ?? r.stderr.trim()})`);
     }
   } else {
+    if (suite === "network") {
+      live(`analyze ${spec.symbol}`, ["analyze", spec.symbol, "--depth", spec.depth ?? "quick"], spec.expect.keys);
+      continue;
+    }
     const a = cli(["analyze", spec.symbol, "--depth", spec.depth ?? "quick", "--out", run, ...source]);
     ok(a.status === 0, `analyze ${spec.symbol} (${a.status === 0 ? `${a.json.evidence} evidence, as of ${a.json.asOf}` : a.stderr.trim()})`);
     if (a.status !== 0) continue;
@@ -187,7 +211,6 @@ for (const name of readdirSync(join(here, "cases")).sort()) {
     const keys = new Set((ev.json?.items ?? []).map((i) => i.key));
     const missing = spec.expect.keys.filter((k) => !keys.has(k));
     ok(missing.length === 0, `evidence keys present (${missing.length ? `missing ${missing.join(", ")}` : spec.expect.keys.join(", ")})`);
-    if (suite !== "offline") continue;
 
     for (const c of spec.calcs) {
       const r = cli(["calc", run, c.formula, "--label", c.label, ...(c.unit ? ["--unit", c.unit] : [])]);
@@ -264,16 +287,19 @@ if (suite === "offline") {
 if (suite === "network") {
   console.log("sources — one live call per family");
   const { checks } = JSON.parse(readFileSync(join(here, "sources.json"), "utf8"));
-  for (const c of checks) {
-    const run = mkdtempSync(join(scratch, "src-"));
-    const r = cli([...c.args, "--out", run]);
-    const keys = (cli(["evidence", run]).json?.items ?? []).map((i) => i.key);
-    const missing = c.keys.filter((k) => !keys.some((x) => x.startsWith(k)));
-    ok(
-      r.status === 0 && missing.length === 0,
-      `${c.args.join(" ")} (${r.status === 0 ? (missing.length ? `missing ${missing.join(", ")}` : `${keys.length} evidence`) : r.stderr.trim().slice(0, 160)})`,
-    );
+  for (const c of checks) live(c.args.join(" "), c.args, c.keys);
+
+  let previous;
+  try {
+    previous = JSON.parse(readFileSync(stateFile, "utf8"));
+  } catch {
+    // no state yet: the count starts here
   }
+  const verdict = fold(previous, results);
+  if (stateFile) writeFileSync(stateFile, `${JSON.stringify({ missed: verdict.missed }, null, 2)}\n`);
+  console.log(`\nevals (network): ${results.filter((r) => r.verdict === "ok").length} of ${results.length} answered as expected`);
+  for (const f of verdict.findings) console.log(`RED ${f}`);
+  process.exit(verdict.red ? 1 : 0);
 }
 
 console.log(`\nevals (${suite}): ${passed} passed, ${failed} failed`);

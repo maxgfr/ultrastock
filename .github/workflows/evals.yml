@@ -1,19 +1,23 @@
 name: Evals (network)
 
-# The network suite runs `analyze` live on each eval instrument and asserts the
-# same evidence keys come back — proof that Euronext, Nasdaq and Binance still
-# answer in the shape the parsers expect. Upstreams change, throttle and refuse
-# some datacenter addresses (Binance answers 451 to several jurisdictions), so
-# this is report-only: weekly and on dispatch, never gating a PR.
+# The network suite runs `analyze` live on each eval instrument, and one command
+# per source family, and asserts the same evidence keys come back: proof that the
+# sources still answer in the shape the parsers expect. Weekly and on dispatch,
+# never gating a PR. The run is red when a source answered in another shape, or
+# stayed silent for several runs in a row (evals/canary.mjs); a one-off outage is
+# named in the summary and stays green.
 on:
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
   workflow_dispatch:
 
+permissions:
+  actions: read # the previous run's canary-state artifact
+  contents: read
+
 jobs:
   network-evals:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -25,12 +29,26 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build the bundle
         run: pnpm run build
-      - name: Doctor
-        run: node scripts/ultrastock.mjs doctor --probe || true
-      - name: Network evals (report-only)
+      - name: Fetch what the previous run left
+        # How many runs in a row each source has been silent. Best effort: with none, the count starts again.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for run in $(gh run list --workflow evals.yml --branch "${{ github.event.repository.default_branch }}" --status completed --limit 5 --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$run" --name canary-state --dir "$RUNNER_TEMP/canary" 2>/dev/null; then echo "state from run $run"; exit 0; fi
+          done
+          echo "no previous state"
+      - name: Network evals
+        # pipefail, or tee's exit code hides a failed case.
         run: |
           set -o pipefail
-          pnpm run eval:network 2>&1 | tee eval-network-report.txt
+          mkdir -p "$RUNNER_TEMP/canary"
+          node evals/run.mjs --suite network --state "$RUNNER_TEMP/canary/state.json" 2>&1 | tee eval-network-report.txt
+      - name: Doctor
+        # Which sources answer this runner, for the reader: `doctor` exits 0 whatever they say.
+        if: always()
+        run: node scripts/ultrastock.mjs doctor --probe
       - name: Publish the report to the run summary
         if: always()
         run: |
@@ -42,3 +60,11 @@ jobs:
           name: eval-network-report
           path: eval-network-report.txt
           if-no-files-found: ignore
+      - name: Keep the state for the next run
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: canary-state
+          path: ${{ runner.temp }}/canary/state.json
+          if-no-files-found: ignore
+          retention-days: 90

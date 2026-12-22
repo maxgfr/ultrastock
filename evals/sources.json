@@ -1,5 +1,5 @@
 {
-  "_comment": "Network suite only: one live call per source family; each must answer and produce evidence keys with these prefixes. Report-only (upstreams change and throttle).",
+  "_comment": "Network suite only: one live call per source family; each must answer and produce evidence keys with these prefixes. A failure is judged by evals/canary.mjs: a changed shape is red at once, a silent source after several runs.",
   "checks": [
     { "args": ["quote", "SAP.DE"], "keys": ["SAP.DE.quote.price"] },
     { "args": ["options", "NVDA", "--expiries", "2"], "keys": ["NVDA.opt."] },
