@@ -131,13 +131,24 @@ async function trackCommand(args: CommandArgs, asJson: boolean, mark: typeof mar
   const date = m.now.toISOString().slice(0, 10);
   const rows = snapshotRows(date, book, m.book, m.valued, m.fxRates, m.profile.baseCurrency, m.sources);
   const w = withStore((db) => writeSnapshots(db, rows, m.now));
-  const value = { book, date, rows, written: w.written, missing: w.missing, totalBase: m.valued.totalBase, base: m.profile.baseCurrency, notes: m.notes };
+  const value = {
+    book,
+    date,
+    rows,
+    written: w.written,
+    missing: w.missing,
+    ...(m.valued.missing.length ? {} : { totalBase: m.valued.totalBase }),
+    base: m.profile.baseCurrency,
+    notes: m.notes,
+  };
   return say(
     asJson,
     value,
     [
-      `${book} book snapshot for ${date}: ${w.written} row(s) (positions and cash), ${w.missing} without a price or a rate (stored as missing, never guessed)`,
-      `  total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}${w.missing ? " (incomplete)" : ""}`,
+      `${book} book snapshot for ${date}: ${w.written} row(s) (positions and cash), ${w.missing} without a price, a rate or a split the ledger should hold (stored as missing, never guessed)`,
+      m.valued.missing.length
+        ? `  total not known (missing ${m.valued.missing.join(", ")})`
+        : `  total ${m.valued.totalBase.toFixed(2)} ${m.profile.baseCurrency}`,
       ...rows
         .filter((r) => !r.symbol.startsWith("CASH:"))
         .map(
@@ -217,7 +228,9 @@ async function historyCommand(args: CommandArgs, asJson: boolean): Promise<void>
         ),
         `  last ${fmt(h.last?.valueBase)} ${base}${cite("last")}, gain vs cost ${fmt(h.last?.pnlBase)}${cite("pnl")}, change ${fmt(h.changePct)} %${cite("changePct")} (deposits included), max drawdown ${fmt(h.maxDrawdownPct)} %${cite("maxDrawdownPct")}`,
       ]
-    : [`no snapshot for the ${book} book since ${from}${symbol ? ` (${symbol})` : ""}: run \`ultrastock portfolio track\` (once a day)`];
+    : [
+        `no snapshot for the ${book} book since ${from}${symbol ? ` (${symbol})` : ""}: run \`ultrastock portfolio track${book === "real" ? "" : ` --book ${book}`}\` (once a day)`,
+      ];
   return say(asJson, { ...h, base, evidence: ids }, lines.join("\n"));
 }
 

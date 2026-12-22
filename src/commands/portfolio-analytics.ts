@@ -75,7 +75,7 @@ export async function portfolioAnalyticsCommand(args: CommandArgs, asJson: boole
   const now = clockNow();
   const dir = runDirFor(argValue(args, "out"), `portfolio-${action}-${bookName}-${runId()}`);
   const f = new Findings();
-  const m = await loadMarkedBook(bookName, f, now);
+  const m = await loadMarkedBook(bookName, f, now, { everyLine: action === "rebalance" || action === "goals" });
   let result: unknown;
   switch (action) {
     case "risk":

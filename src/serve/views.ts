@@ -6,7 +6,7 @@
 // SQLite store is opened read-only (no migration). Alerts are listed, never
 // evaluated (an evaluation records what fired); decisions are read, never
 // settled.
-import { loadMarkedBook, type MarkedBook } from "../analyze/portfolio/book.js";
+import { costComparable, leftOut, loadMarkedBook, type MarkedBook } from "../analyze/portfolio/book.js";
 import { Findings } from "../analyze/portfolio/findings.js";
 import { incomeAnalysis, locationAnalysis, lookthroughAnalysis } from "../analyze/portfolio/run-book.js";
 import { riskAnalysis, stressAnalysis } from "../analyze/portfolio/run-risk.js";
@@ -108,8 +108,9 @@ export interface PortfolioView {
   book: BookName;
   base: string;
   asOf: string;
-  total: number;
-  cash: number;
+  /** Absent when a line or a cash balance could not be valued (`unpriced`): the rest is not the book's total. */
+  total?: number;
+  cash?: number;
   positions: PositionRow[];
   cashByAccount: Array<{ account: string; currency: string; amount: number; amountBase?: number }>;
   unpriced: string[];
@@ -123,8 +124,7 @@ function positionRows(m: MarkedBook, f: Findings): PositionRow[] {
   return m.holdings.map((h) => {
     const quote = f.inputs.find((d) => d.kind === "quote" && d.subject === h.symbol);
     // loadMarkedBook switches a line to its quote currency: the average cost is then in another currency, and no P&L is computed from it.
-    const sameCurrency = m.book.positions.every((p) => p.symbol !== h.symbol || p.currency === h.currency);
-    const pnl = h.price !== undefined && h.fx !== undefined && sameCurrency && h.averageCost > 0;
+    const pnl = h.price !== undefined && h.fx !== undefined && costComparable(m, h) && h.averageCost > 0;
     return {
       symbol: h.symbol,
       assetClass: h.assetClass,
@@ -177,7 +177,8 @@ export async function portfolioView(book: BookName, now: Date): Promise<Portfoli
   // deposits, withdrawals and transfers across, and a point without it would read a deposit as a gain and a withdrawal as a loss.
   // A valuation that left a position out (no price, no rate) is not what the book is worth: no point for today then,
   // as `portfolio show` records none — the breaker reads the last complete one.
-  const unpriced = m.holdings.filter((h) => h.valueBase === undefined).map((h) => h.symbol);
+  const unpriced = leftOut(m);
+  const total = unpriced.length ? undefined : m.totalBase;
   const contributed = contributions(m.txs, m.rates, m.base);
   const curve =
     m.totalBase > 0 && !unpriced.length ? [...readEquity(book), { at: now.toISOString(), equity: m.totalBase, ...(contributed ?? {}) }] : readEquity(book);
@@ -187,12 +188,12 @@ export async function portfolioView(book: BookName, now: Date): Promise<Portfoli
     book,
     base: m.base,
     asOf: now.toISOString(),
-    total: m.totalBase,
-    cash: m.cashBase,
+    total,
+    cash: m.cash.some((c) => c.amountBase === undefined) ? undefined : m.cashBase,
     positions: positionRows(m, f),
     cashByAccount: m.cash,
     unpriced,
-    performance: bookPerformance(m.txs, m.book, m.totalBase, curve, m.profile.limits, now, rates),
+    performance: bookPerformance(m.txs, m.book, total, curve, m.profile.limits, now, rates),
     history: historyOf(book, now),
     sources: sourcesOf(f),
     notes: f.notes,

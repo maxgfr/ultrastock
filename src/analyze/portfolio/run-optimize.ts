@@ -5,7 +5,7 @@
 import { stdev } from "../../analytics/stats.js";
 import { mapLimit } from "../../engine.js";
 import { type Resolved, resolveSymbol } from "../../providers/router.js";
-import type { MarkedBook } from "./book.js";
+import { type MarkedBook, requireWholeBook } from "./book.js";
 import type { Findings } from "./findings.js";
 import { GOAL_PATHS, GOAL_SEED, goalMonteCarlo, PROFILE_ASSUMPTIONS } from "./goals.js";
 import { alignReturns } from "./history.js";
@@ -177,6 +177,7 @@ export interface GoalsResult {
 
 /** Everything `portfolio goals` registers. */
 export async function goalsAnalysis(m: MarkedBook, f: Findings, opts: { target: number; years: number; monthly: number }): Promise<GoalsResult> {
+  requireWholeBook(m, "a savings goal");
   const P = `PORTFOLIO.${m.bookName}.goals`;
   const hs = m.holdings.filter((h) => h.resolved && h.valueBase !== undefined).slice(0, OPTIMIZE_MAX_ASSETS);
   const series = await baseHistories(

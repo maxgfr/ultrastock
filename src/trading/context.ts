@@ -6,7 +6,7 @@ import { mapLimit } from "../engine.js";
 import { clockNow, netMode } from "../core/net.js";
 import { loadProfile, type Profile } from "../core/profile.js";
 import { buildBook, readLedger, valueBook } from "../portfolio/ledger.js";
-import { checkSplits, UNBOOKED_SPLIT_VALUATION } from "../portfolio/splits.js";
+import { checkSplits, UNBOOKED_SPLIT_VALUATION, wrongCounts } from "../portfolio/splits.js";
 import { ecbFx } from "../providers/macro/ecb.js";
 import { frankfurterLatest } from "../providers/macro/frankfurter.js";
 import { knownSector } from "../analyze/portfolio/risk.js";
@@ -162,48 +162,72 @@ export async function gateContextFor(
   const contract = parsePredictionSymbol(order.symbol);
   const resolved = contract ? undefined : await resolveSymbol(order.symbol);
   const quote = contract ? await predictionQuote(order.symbol) : await getQuote(resolved!, now);
-  const symbols = [...new Set(held.map((p) => p.symbol))].filter((s) => s !== order.symbol).slice(0, 40);
+  const symbols = [...new Set(held.map((p) => p.symbol))].filter((s) => s !== order.symbol);
   const prices: Record<string, number> = { [order.symbol]: quote.price };
   const kinds: Record<string, string> = { [order.symbol]: resolved?.instrument.market ?? "prediction" };
   const instruments: Record<string, Instrument> = resolved ? { [order.symbol]: resolved.instrument } : {};
+  const currencyOf = (q: QuoteResult, i?: Instrument) => (q.instrument ?? i)?.currency;
+  const quoteCurrency: Record<string, string> = {};
+  const quoted = (s: string, currency: string | undefined) => {
+    if (currency) quoteCurrency[s] = currency;
+  };
+  quoted(order.symbol, currencyOf(quote, resolved?.instrument));
   await mapLimit(symbols, 4, async (s) => {
     try {
       if (parsePredictionSymbol(s)) {
-        prices[s] = (await predictionQuote(s)).price;
+        const q = await predictionQuote(s);
+        prices[s] = q.price;
+        quoted(s, currencyOf(q));
         kinds[s] = "prediction";
         return;
       }
       const r = await resolveSymbol(s);
-      prices[s] = (await getQuote(r, now)).price;
+      const q = await getQuote(r, now);
+      prices[s] = q.price;
+      quoted(s, currencyOf(q, r.instrument));
       kinds[s] = r.instrument.market;
       instruments[s] = r.instrument;
     } catch (e) {
       notes.push(`could not price ${s}: ${(e as Error).message}`);
     }
   });
-  const fx = await fxToBase([...held.map((p) => p.currency), ...book.cash.map((c) => c.currency), order.currency], profile.baseCurrency);
+  const pending = pendingBuys(listTickets(), bookName, opts.ticketId);
+  const fx = await fxToBase(
+    [
+      ...held.map((p) => p.currency),
+      ...Object.values(quoteCurrency),
+      ...book.cash.map((c) => c.currency),
+      ...pending.map((t) => t.order.currency),
+      order.currency,
+    ],
+    profile.baseCurrency,
+  );
   notes.push(...fx.notes);
-  const valued = valueBook(book, prices, fx.rates, profile.baseCurrency);
-  notes.push(...valued.missing.map((m) => `missing ${m}: the portfolio total is understated`));
-  if (!(valued.totalBase > 0))
+  // A quantity from before a split is not multiplied by a price from after it: that line is left out, and named.
+  const heldInstruments = new Map(held.flatMap((p) => (instruments[p.symbol] ? [[p.symbol, instruments[p.symbol]!] as const] : [])));
+  const splits = await checkSplits(txs, heldInstruments, bookName, now);
+  notes.push(...splits.notes);
+  const valued = valueBook(book, prices, fx.rates, profile.baseCurrency, { quoteCurrency, wrongCount: wrongCounts(splits.unbooked) });
+  notes.push(...valued.missing.map((m) => `missing ${m}: the portfolio total is not known`));
+  // What the limits are measured from and could not be established: the gate refuses new risk on it (riskgate.ts).
+  const unverified = [...valued.missing];
+  if (!(valued.totalBase > 0) && !valued.missing.length)
     throw new Error(`the ${bookName} book is empty — record a deposit first (\`ultrastock portfolio deposit <account> <amount> --book ${bookName}\`)`);
   // A replayed fixture is not the market, and its clock is the recording's: the equity curve the breaker reads is the
   // real book's history, and a point stamped with a replayed (or invented) time would move its reference points.
   // Nor is a valuation that left a position (or a rate) out: it is not what the book was worth.
-  // Nor is one that multiplies units from before a split by a price from after it.
-  const heldInstruments = new Map(held.flatMap((p) => (instruments[p.symbol] ? [[p.symbol, instruments[p.symbol]!] as const] : [])));
-  const splits = await checkSplits(txs, heldInstruments, now);
-  notes.push(...splits.notes);
-  if (valued.missing.length) notes.push(INCOMPLETE_VALUATION);
-  else if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
+  if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
+  else if (valued.missing.length) notes.push(INCOMPLETE_VALUATION);
   else if (netMode().kind === "live") recordEquity(bookName, valued.totalBase, now, contributions(txs, fx.rates, profile.baseCurrency, warn));
   else notes.push("replaying a fixture: the equity curve is not written");
   const rate = fx.rates[order.currency] ?? (order.currency === profile.baseCurrency ? 1 : Number.NaN);
   if (!Number.isFinite(rate)) throw new Error(`no ${order.currency}→${profile.baseCurrency} rate: cannot size the order`);
-  const pending = pendingBuys(listTickets(), bookName, opts.ticketId);
   const pendingBuysBase: Record<string, number> = {};
-  for (const t of pending)
-    pendingBuysBase[t.order.symbol] = (pendingBuysBase[t.order.symbol] ?? 0) + t.order.quantity * t.order.price * (fx.rates[t.order.currency] ?? 1);
+  for (const t of pending) {
+    const r = fx.rates[t.order.currency];
+    if (r === undefined) unverified.push(`${t.order.currency}→${profile.baseCurrency} rate (pending ticket ${t.id})`);
+    pendingBuysBase[t.order.symbol] = (pendingBuysBase[t.order.symbol] ?? 0) + t.order.quantity * t.order.price * (r ?? 1);
+  }
   // The sector cap: what the book (and the buys still to be paid) already holds in the order's sector, shares only.
   let sector = order.sector;
   let sectorValueBase: number | undefined;
@@ -240,6 +264,8 @@ export async function gateContextFor(
       if (unknown.length) notes.push(`sector unknown for ${unknown.join(", ")}: not counted in ${sector}`);
     }
   }
+  // Units the account surely holds: a reverse split the ledger misses leaves fewer than it says.
+  const kept = splits.unbooked.filter((s) => s.symbol === order.symbol && s.account === order.account && s.ratio < 1).reduce((r, s) => r * s.ratio, 1);
   const eod = quote.provenance.delay === "eod" || /^\d{4}-\d{2}-\d{2}$/.test(quote.at);
   const ctx: GateContext = {
     profile,
@@ -247,7 +273,9 @@ export async function gateContextFor(
     cashBase: valued.cashBase,
     fxToBase: rate,
     positionValueBase: valued.positions.filter((v) => v.symbol === order.symbol).reduce((s, v) => s + (v.valueBase ?? 0), 0),
-    heldQuantity: held.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0,
+    heldQuantity: (held.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0) * kept,
+    ...(unverified.length ? { unverified } : {}),
+    ...(splits.unread.length ? { splitsUnread: splits.unread } : {}),
     ...(sector ? { sector } : {}),
     ...(sectorValueBase !== undefined ? { sectorValueBase } : {}),
     ...(sectorUnknown.length ? { sectorUnknown } : {}),

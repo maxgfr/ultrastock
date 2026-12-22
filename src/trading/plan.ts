@@ -282,12 +282,13 @@ export async function planTrade(input: PlanInput): Promise<TradePlanResult> {
 
 /** The Trade Context block, as passed between analysis, planning and the journal. */
 export function tradeContextMarkdown(p: TradePlanResult): string {
+  const whole = p.gate.checks.some((c) => c.code === "BOOK_UNVERIFIED") ? "the part of the portfolio that could be valued" : "the portfolio";
   return [
     `# Trade context — ${p.symbol}${p.name ? ` (${p.name})` : ""}`,
     "",
     `- **Verdict:** ${p.verdict}`,
-    `- **Order:** buy ${p.quantity} at a limit of ${p.entry} ${p.currency} (notional ${p.notional.toFixed(2)}, ${p.positionPct.toFixed(2)} % of the portfolio) on ${p.order.venue}, account ${p.order.account}`,
-    `- **Stop:** ${p.stop} — ${p.stopMethod}; risk ${p.riskPerUnit.toFixed(4)} per unit${p.riskAmount !== undefined ? `, ${p.riskAmount.toFixed(2)} in total (${p.riskPct!.toFixed(2)} % of the portfolio)` : ""}`,
+    `- **Order:** buy ${p.quantity} at a limit of ${p.entry} ${p.currency} (notional ${p.notional.toFixed(2)}, ${p.positionPct.toFixed(2)} % of ${whole}) on ${p.order.venue}, account ${p.order.account}`,
+    `- **Stop:** ${p.stop} — ${p.stopMethod}; risk ${p.riskPerUnit.toFixed(4)} per unit${p.riskAmount !== undefined ? `, ${p.riskAmount.toFixed(2)} in total (${p.riskPct!.toFixed(2)} % of ${whole})` : ""}`,
     `- **Targets:** ${p.targets.map((t, i) => `${t} (${p.rewardRisk[i]!.toFixed(1)}R)`).join(", ")}`,
     `- **Sizing:** bound by ${p.sizingBinding} — ${p.sizingReasons.join("; ")}`,
     "",

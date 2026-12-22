@@ -269,7 +269,7 @@ export function bookExposure(
           weight = ((h.quantity * h.averageCost * rate) / total) * 100;
           key = h.keys.quantity;
           atCost = true;
-          f.note(`${h.symbol} has no price: weighed at its average cost`);
+          f.note(`${h.symbol} has no ${h.price === undefined ? "price" : "sound market value"}: weighed at its average cost`);
         }
       }
       if (weight === undefined || !key) continue;

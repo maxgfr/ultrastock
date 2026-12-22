@@ -39,8 +39,12 @@ export interface Order {
 
 export interface GateContext {
   profile: Profile;
-  /** Total portfolio value in the base currency. */
+  /** Total portfolio value in the base currency: only what could be valued when `unverified` names something. */
   equityBase: number;
+  /** What the portfolio's value rests on and could not be established (a price, a rate, a split not booked): no new risk is measured on it. */
+  unverified?: string[];
+  /** Held symbols whose splits since the purchase could not be read. */
+  splitsUnread?: string[];
   /** Cash available in the base currency (all accounts). */
   cashBase: number;
   /** Order currency → base currency rate. */
@@ -154,6 +158,20 @@ export function riskGate(o: Order, c: GateContext): GateResult {
   if (o.orderType === "market") add("MARKET_ORDER", "warn", "a market order accepts any price: prefer a limit inside the spread");
   if (band > 10) add("PRICE_BAND", "block", `the order price is ${pct(band)} away from the last price ${c.lastPrice}: a typo?`);
   else if (band > 2) add("PRICE_BAND", "warn", `the order price is ${pct(band)} away from the last price ${c.lastPrice}`);
+
+  // The facts every limit below is a share of. Not established, the limits are not checked: they block new risk.
+  if (c.unverified?.length)
+    add(
+      "BOOK_UNVERIFIED",
+      riskReducing ? "warn" : "block",
+      `what the portfolio is worth is not known — missing: ${c.unverified.join("; ")}. ${riskReducing ? "Selling what is held passes" : "No limit measured on it holds: complete the ledger, or check again once it can be read"}`,
+    );
+  if (c.splitsUnread?.length)
+    add(
+      "SPLITS_UNREAD",
+      riskReducing || o.venue === "paper" ? "warn" : "block",
+      `the splits of ${c.splitsUnread.join(", ")} since the purchase could not be read: one the ledger misses would put the portfolio's value out by its ratio${riskReducing || o.venue === "paper" ? "" : " — check the ticket again before a live order"}`,
+    );
 
   // 3. Jurisdiction and the investor's constraints.
   // The rules are the agent's researched conclusions (core/jurisdiction.ts): unresearched, stale or unknown fails closed.

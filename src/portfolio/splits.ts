@@ -71,15 +71,25 @@ export function unbookedSplits(txs: readonly Transaction[], symbol: string, curr
 
 export interface SplitCheck {
   unbooked: UnbookedSplit[];
+  /** Listings whose splits could not be read: whether one is missing is not known. */
+  unread: string[];
   notes: string[];
+}
+
+/** The lines a missing split leaves on the old share count (`account|symbol`), and what is missing: `valueBook` leaves them out. */
+export function wrongCounts(unbooked: readonly UnbookedSplit[]): Map<string, string> {
+  return new Map(
+    unbooked.map((s) => [`${s.account}|${s.symbol}`, `split of ${s.symbol} in ${s.account} (${Number(s.ratio.toPrecision(6))} for 1 on ${s.date})`]),
+  );
 }
 
 /**
  * Check the held shares and funds of a ledger for splits it does not hold.
  * Never throws: a listing whose splits could not be read is named, because
- * its value is then only as good as the user's own bookkeeping.
+ * its value is then only as good as the user's own bookkeeping. The command
+ * that books a split names `book`, the one these transactions are from.
  */
-export async function checkSplits(txs: readonly Transaction[], held: ReadonlyMap<string, Instrument>, now = clockNow()): Promise<SplitCheck> {
+export async function checkSplits(txs: readonly Transaction[], held: ReadonlyMap<string, Instrument>, book: string, now = clockNow()): Promise<SplitCheck> {
   const opened = lineOpenedAt(txs);
   const listings = [...held].filter(([, i]) => (i.kind === "equity" || i.kind === "etf") && i.market !== "crypto" && i.market !== "fund");
   const today = now.toISOString().slice(0, 10);
@@ -102,15 +112,15 @@ export async function checkSplits(txs: readonly Transaction[], held: ReadonlyMap
   const notes = unbooked.map(
     (s) =>
       `${s.symbol} in ${s.account}: ${Number(s.ratio.toPrecision(6))} new share(s) for each old one on ${s.date}, and the ledger books no such split — its quantity, value, gain and weight are wrong if the units were entered before it. ` +
-      `Book it: \`ultrastock portfolio add split --account ${s.account} --symbol ${s.symbol} --quantity ${Number(s.ratio.toPrecision(12))} --date ${s.date}\``,
+      `Book it: \`ultrastock portfolio add split --account ${s.account} --symbol ${s.symbol} --quantity ${Number(s.ratio.toPrecision(12))} --date ${s.date} --book ${book}\``,
   );
   const failed = results.filter((r) => r.failed);
   if (failed.length)
     notes.push(
       `splits since the purchase not checked for ${failed.map((r) => r.symbol).join(", ")} (${failed[0]!.failed}): a split the ledger does not hold would put the position out by its ratio`,
     );
-  return { unbooked, notes };
+  return { unbooked, unread: failed.map((r) => r.symbol), notes };
 }
 
 /** Why no equity point is recorded for a book with a split missing. */
-export const UNBOOKED_SPLIT_VALUATION = "a split is missing from the ledger: this total is not what the book is worth, so the equity curve is not written";
+export const UNBOOKED_SPLIT_VALUATION = "a split is missing from the ledger: what the book is worth is not known, so the equity curve is not written";

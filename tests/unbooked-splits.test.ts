@@ -103,8 +103,9 @@ describe("a marked book", () => {
     stubHttp({ "/chart/SAP.DE": chart([[day(30), 10, 1]]) });
     await buy();
     const wrong = await markBook("real");
-    expect(wrong.valued.positions[0]!.value).toBe(200);
-    expect(wrong.notes.join("\n")).toContain(`portfolio add split --account cto --symbol SAP.DE --quantity 10 --date ${day(30)}`);
+    expect(wrong.valued.positions[0]!.value).toBeUndefined();
+    expect(wrong.valued.missing).toEqual([`split of SAP.DE in cto (10 for 1 on ${day(30)})`]);
+    expect(wrong.notes.join("\n")).toContain(`portfolio add split --account cto --symbol SAP.DE --quantity 10 --date ${day(30)} --book real`);
     expect(readEquity("real")).toEqual([]);
 
     await appendTransactions([{ date: day(30), type: "split", account: "cto", symbol: "SAP.DE", quantity: 10, currency: "EUR", origin: "manual" }]);
@@ -130,7 +131,7 @@ describe("a marked book", () => {
   it("says a listing whose splits could not be read was not checked", async () => {
     stubHttp({});
     const instrument = { symbol: "SAP.DE", market: "europe", kind: "equity", currency: "EUR", venueId: "SAP.DE" } as const;
-    const r = await checkSplits([tx({ symbol: "SAP.DE" })], new Map([["SAP.DE", instrument as never]]));
+    const r = await checkSplits([tx({ symbol: "SAP.DE" })], new Map([["SAP.DE", instrument as never]]), "real");
     expect(r.unbooked).toEqual([]);
     expect(r.notes.join("\n")).toMatch(/not checked for SAP\.DE/);
   });

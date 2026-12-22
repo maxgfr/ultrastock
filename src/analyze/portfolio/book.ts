@@ -9,7 +9,7 @@ import type { EnvelopeType, Profile } from "../../core/profile.js";
 import { loadProfile } from "../../core/profile.js";
 import { mapLimit } from "../../engine.js";
 import { type Book, buildBook, readLedger, type Transaction } from "../../portfolio/ledger.js";
-import { checkSplits } from "../../portfolio/splits.js";
+import { checkSplits, wrongCounts } from "../../portfolio/splits.js";
 import { ecbFx } from "../../providers/macro/ecb.js";
 import { frankfurterLatest } from "../../providers/macro/frankfurter.js";
 import { yahooFxRates } from "../../providers/markets/yahoo.js";
@@ -47,6 +47,8 @@ export interface Holding {
   changePct?: number;
   /** What the change is against, when not the previous close. */
   changeBasis?: string;
+  /** Bought before a split the ledger does not hold: the units and the cost are on another share count than the price. */
+  splitMissing?: true;
   /** Units of base per one unit of the trade currency. */
   fx?: number;
   valueBase?: number;
@@ -70,6 +72,27 @@ export interface MarkedBook {
   /** Base per unit of each currency. */
   rates: Record<string, number>;
   keys: { cash: string; total: string; fx: Record<string, string> };
+}
+
+/** What a marked book leaves out of its total, line by line (no price, no rate, a split not booked): empty when the total is whole. */
+export function leftOut(m: Pick<MarkedBook, "holdings" | "cash">): string[] {
+  return [
+    ...m.holdings.filter((h) => h.valueBase === undefined).map((h) => h.symbol),
+    ...m.cash.filter((c) => c.amountBase === undefined).map((c) => `cash in ${c.currency}`),
+  ];
+}
+
+/** Can the price be held to the average cost? Only in the same currency and on the same share count. */
+export const costComparable = (m: Pick<MarkedBook, "book">, h: Holding): boolean =>
+  !h.splitMissing && m.book.positions.every((p) => p.symbol !== h.symbol || p.currency === h.currency);
+
+/** Amounts sized on the whole book (orders, a goal's starting sum) are refused on part of it. */
+export function requireWholeBook(m: MarkedBook, what: string): void {
+  const left = leftOut(m);
+  if (left.length)
+    throw new Error(
+      `${what} needs the value of the whole ${m.bookName} book, and ${left.join(", ")} could not be valued: \`ultrastock portfolio show --book ${m.bookName}\` says what is missing`,
+    );
 }
 
 const kindToClass = (k: AssetKind | undefined): AssetClass => (k === "index" ? "index" : (k ?? "unknown"));
@@ -173,8 +196,9 @@ export async function referenceRates(
  * dataset, and the derived value and weight of every position and the total.
  * With `dayChange`, each quote dataset also carries the last session's change
  * (off by default: the other analyses' evidence ids stay as they were).
+ * `everyLine` prices them all, for the analyses that need the whole book.
  */
-export async function loadMarkedBook(bookName: string, f: Findings, now: Date, opts: { dayChange?: boolean } = {}): Promise<MarkedBook> {
+export async function loadMarkedBook(bookName: string, f: Findings, now: Date, opts: { dayChange?: boolean; everyLine?: boolean } = {}): Promise<MarkedBook> {
   const profile = loadProfile();
   if (!profile) throw new Error("no profile: run `ultrastock profile init --jurisdiction <CC>` first");
   const txs = readLedger(bookName);
@@ -213,8 +237,8 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
     notes: [`recomputed from ${txs.length} ledger transactions`],
   });
 
-  const priced = holdings.slice(0, MAX_SYMBOLS);
-  if (holdings.length > MAX_SYMBOLS)
+  const priced = opts.everyLine ? holdings : holdings.slice(0, MAX_SYMBOLS);
+  if (holdings.length > priced.length)
     f.note(
       `only the first ${MAX_SYMBOLS} of ${holdings.length} symbols are priced (polite fan-out): ${holdings
         .slice(MAX_SYMBOLS)
@@ -305,7 +329,16 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
   });
 
   // A quote is per share of today's count: say which quantities may still be on the count from before a split.
-  f.note(...(await checkSplits(txs, new Map(holdings.flatMap((h) => (h.instrument ? [[h.symbol, h.instrument] as const] : []))), now)).notes);
+  const splits = await checkSplits(txs, new Map(holdings.flatMap((h) => (h.instrument ? [[h.symbol, h.instrument] as const] : []))), bookName, now);
+  f.note(...splits.notes);
+  for (const [line, what] of wrongCounts(splits.unbooked)) {
+    const h = holdings.find((x) => line.endsWith(`|${x.symbol}`));
+    if (!h) continue;
+    h.splitMissing = true;
+    // The ledger's own figures are registered as they are: their labels say they are on the old share count.
+    for (const p of ledgerPoints)
+      if (p.key === h.keys.quantity || p.key === `${P}.${h.symbol}.averageCost`) p.label += ` — on the old share count: ${what} is not booked`;
+  }
 
   const base = profile.baseCurrency;
   const fx = await referenceRates([...holdings.map((h) => h.currency), ...book.cash.map((c) => c.currency)], base);
@@ -319,7 +352,7 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
   let invested = 0;
   for (const h of holdings) {
     const rate = fx.rates[h.currency];
-    if (h.price === undefined || rate === undefined) continue;
+    if (h.price === undefined || rate === undefined || h.splitMissing) continue;
     h.fx = rate;
     h.keys.fx = fx.keys[h.currency];
     h.valueBase = h.quantity * h.price * rate;
@@ -336,6 +369,8 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
     if (h.keys.value) totalFrom.push(h.keys.value);
   }
   const totalBase = invested + cashBase;
+  const left = leftOut({ holdings, cash });
+  if (left.length) f.bookCaveat = `on the valued part of the book only: ${left.join(", ")} left out`;
   const cashKey = f.derive(
     "positions",
     `${P}.cashTotal`,
@@ -347,8 +382,9 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
   );
   const totalKey = f.derive(
     "positions",
-    `${P}.total`,
-    `portfolio total in ${base} (${bookName} book)`,
+    // A sum with a line left out is not the total, and is not filed as one.
+    left.length ? `${P}.valuedPart` : `${P}.total`,
+    `${left.length ? "value" : "portfolio total"} in ${base} (${bookName} book)`,
     Number(totalBase.toFixed(2)),
     base,
     totalFrom.length ? totalFrom : ledgerPoints.map((p) => p.key),

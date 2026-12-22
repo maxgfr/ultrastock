@@ -13,7 +13,7 @@ import { nportHoldings } from "../../providers/funds/nport.js";
 import { resolveYahoo, yahooChart } from "../../providers/markets/yahoo.js";
 import { getQuote, resolveSymbol } from "../../providers/router.js";
 import { ProviderError } from "../../providers/types.js";
-import { envelopeOf, type Holding, type MarkedBook, referenceRates } from "./book.js";
+import { envelopeOf, type Holding, type MarkedBook, referenceRates, requireWholeBook } from "./book.js";
 import type { Findings } from "./findings.js";
 import { incomeFigures, ledgerDividends, trailingPerShare } from "./income.js";
 import { bestEnvelope, locationFacts, locationFactsNote, locationRules, peaDeposits } from "./location.js";
@@ -50,6 +50,7 @@ function sellTaxContext(m: MarkedBook): SellTaxContext {
 
 /** Everything `portfolio rebalance` registers: drifts, the band rule's amounts, and orders in units with fees. */
 export async function rebalanceAnalysis(m: MarkedBook, f: Findings, o: RebalanceOptions) {
+  requireWholeBook(m, "a rebalance");
   const P = `PORTFOLIO.${m.bookName}.rebalance`;
   const sellTax = sellTaxContext(m);
   const band = o.bandPct ?? 5;

@@ -41,7 +41,7 @@ import type { Instrument, QuoteResult } from "../../providers/types.js";
 import { parsePredictionSymbol } from "../../trading/prediction.js";
 import { filledAt, listTickets, type Ticket } from "../../trading/tickets.js";
 import { bookExposure, eventExposure, type MarketEvent, marketEvents } from "../events/run.js";
-import { loadMarkedBook, type MarkedBook } from "../portfolio/book.js";
+import { costComparable, leftOut, loadMarkedBook, type MarkedBook } from "../portfolio/book.js";
 import { Findings, formatFindings, registerFindings } from "../portfolio/findings.js";
 import { type AgendaItem, catalystsReport, currencyOf, macroAgenda, sessionOrdinal } from "../regime/catalysts.js";
 import { isoDay, type Report, shiftDay } from "../regime/common.js";
@@ -497,7 +497,7 @@ export async function morningRun(dir: string, opts: MorningOptions = {}): Promis
 
   // Unrealised result of each held line, from the price and the average cost.
   for (const h of marked?.holdings ?? []) {
-    if (h.price === undefined || !(h.averageCost > 0)) continue;
+    if (h.price === undefined || !(h.averageCost > 0) || !costComparable(marked!, h)) continue;
     f.derive(
       "positions",
       `${P}.${h.symbol}.unrealizedPct`,
@@ -1022,7 +1022,11 @@ function morningMarkdown(c: MarkdownContext, f: Findings, emitted: ReturnType<ty
         lines.push(
           `| ${h.symbol} | ${num(h.keys.price, 4)} | ${num(h.keys.change, 2, true)} | ${num(`${P}.${h.symbol}.unrealizedPct`, 1, true)} | ${num(h.keys.weight, 1)} | ${nextEvent(h.symbol.toUpperCase())} |`,
         );
-      lines.push("", `Total ${num(c.marked.keys.total, 2)}, of which cash ${num(c.marked.keys.cash, 2)}.`, "");
+      lines.push(
+        "",
+        `${leftOut(c.marked).length ? `Valued part (total not known: ${leftOut(c.marked).join(", ")} left out)` : "Total"} ${num(c.marked.keys.total, 2)}, of which cash ${num(c.marked.keys.cash, 2)}.`,
+        "",
+      );
     } else lines.push("No open position: cash only.", "");
   }
 

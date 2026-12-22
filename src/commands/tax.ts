@@ -516,7 +516,7 @@ export async function taxCommand(args: CommandArgs, asJson: boolean): Promise<vo
     const open = [...new Set(book.positions.filter((p) => p.quantity > 0).map((p) => p.symbol))];
     const { prices, instruments, notes: pn } = await currentPrices(open);
     // A split the ledger does not hold reads as a loss of 90 %: that line is no candidate until it is booked.
-    const splits = await checkSplits(input.transactions, instruments, now);
+    const splits = await checkSplits(input.transactions, instruments, argValue(args, "book") ?? "real", now);
     for (const s of splits.unbooked) delete prices[s.symbol];
     pn.push(...splits.notes);
     if (splits.unbooked.length)

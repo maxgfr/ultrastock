@@ -28,6 +28,8 @@ export class Findings {
   readonly derived: DerivedPoint[] = [];
   readonly notes: string[] = [];
   private readonly known = new Set<string>();
+  /** What every figure derived from the book after this point leaves out: written on its label, so the evidence says it is partial. */
+  bookCaveat?: string;
 
   /** Add an input dataset; its point keys become citable by derived points. */
   input(ds: Dataset): void {
@@ -52,6 +54,7 @@ export class Findings {
     }
     const inputs = [...new Set(from.filter((k) => this.known.has(k)))];
     if (!inputs.length) throw new Error(`derived ${key} has no registered input among ${from.join(", ") || "(none)"}`);
+    if (this.bookCaveat && /^(?:PORTFOLIO|EVENTS\.exposure)\./.test(key)) label += ` (${this.bookCaveat})`;
     this.derived.push({ section, key, label, value: typeof value === "number" ? Number(value.toPrecision(12)) : value, unit, from: inputs, formula });
     this.known.add(key);
     return key;

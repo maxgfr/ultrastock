@@ -132,9 +132,9 @@ export function portfolioPage(v: PortfolioView): string {
   const perf = v.performance;
   const br = perf.breaker;
   const kpi = `<dl class="kpi">
-<div><dt>Total</dt><dd>${fmt(v.total)} ${b}</dd></div>
-<div><dt>Cash</dt><dd>${fmt(v.cash)} ${b}</dd></div>
-<div><dt>Invested</dt><dd>${fmt(v.total - v.cash)} ${b}</dd></div>
+<div><dt>Total</dt><dd>${v.total === undefined ? "not known" : `${fmt(v.total)} ${b}`}</dd></div>
+<div><dt>Cash</dt><dd>${v.cash === undefined ? "not known" : `${fmt(v.cash)} ${b}`}</dd></div>
+<div><dt>Invested</dt><dd>${v.total === undefined || v.cash === undefined ? "not known" : `${fmt(v.total - v.cash)} ${b}`}</dd></div>
 <div><dt>Money-weighted return (XIRR)</dt><dd>${perf.xirr === undefined ? "n/a" : `${signed(perf.xirr * 100, 2, " %")} a year`}</dd></div>
 <div><dt>Circuit breaker</dt><dd>${br.tripped ? `<span class="flag">TRIPPED</span>` : "not tripped"}</dd></div>
 </dl>${perf.xirrNotes.length ? `<p class="meta" role="note">XIRR: ${perf.xirrNotes.map(esc).join("; ")}.</p>` : ""}`;
@@ -158,7 +158,7 @@ export function portfolioPage(v: PortfolioView): string {
       )
     : "<p>No cash recorded.</p>";
   const unpriced = v.unpriced.length
-    ? `<p class="hint" role="note"><strong>Unpriced lines, left out of the total:</strong> ${v.unpriced.map(esc).join(", ")} (see the notes).</p>`
+    ? `<p class="hint" role="note"><strong>The total is not known. Lines without a value:</strong> ${v.unpriced.map(esc).join(", ")} (see the notes).</p>`
     : "";
   const currencies = Object.entries(perf.byCurrency);
   const results = currencies.length

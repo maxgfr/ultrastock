@@ -14,6 +14,7 @@ Deterministic. **Never argue an order past a block**: explain it and say what wo
 |---|---|
 | `KILL_SWITCH`, `BREAKER` | the kill switch is on; the daily, weekly or monthly loss limit tripped, or two losing trades in a row (24 hours' pause) |
 | `STALE_QUOTE`, `PRICE_BAND` | the last price is too old; the order is more than 10 % from it |
+| `BOOK_UNVERIFIED`, `SPLITS_UNREAD` | what the portfolio is worth is not known: a price, a rate or a split is missing (named in the reason); its splits could not be read (a warning on paper) |
 | `NO_STOP`, `STOP_SIDE` | a new position has no stop, or on the wrong side |
 | `RISK_PER_TRADE`, `POSITION_PCT`, `SECTOR_PCT`, `CRYPTO_PCT`, `MAX_POSITIONS`, `CASH_BUFFER`, `FREQUENCY` | a limit of the profile would be exceeded, pending orders included |
 | `NO_CRYPTO`, `NO_OPTIONS`, `NO_PREDICTION`, `NO_SHORT`, `NO_LEVERAGE`, `EXCLUDED` | the profile forbids it |

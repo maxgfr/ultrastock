@@ -506,23 +506,42 @@ export interface Valued {
   weightPct?: number;
 }
 
-/** Mark open positions to market: `prices` by symbol (trade currency), `fx` to base by currency. */
-export function valueBook(
-  book: Book,
-  prices: Record<string, number>,
-  fx: Record<string, number>,
-  base: string,
-): { positions: Valued[]; cashBase: number; totalBase: number; missing: string[] } {
+export interface Valuation {
+  positions: Valued[];
+  cashBase: number;
+  /** What could be valued: the book's total only when `missing` is empty. */
+  totalBase: number;
+  missing: string[];
+}
+
+export interface ValueOptions {
+  /** The currency each price is quoted in, when it may not be the one the line is booked in: converted at today's rates. */
+  quoteCurrency?: Readonly<Record<string, string>>;
+  /** Lines (`account|symbol`) whose units are on another share count than the price (an unbooked split), and why: not valued. */
+  wrongCount?: ReadonlyMap<string, string>;
+}
+
+/** Mark open positions to market: `prices` by symbol, `fx` to base by currency. What cannot be valued is left out and named in `missing`. */
+export function valueBook(book: Book, prices: Record<string, number>, fx: Record<string, number>, base: string, opts: ValueOptions = {}): Valuation {
   const missing: string[] = [];
   const toBase = (ccy: string) => (ccy === base ? 1 : fx[ccy]);
   const vals: Valued[] = book.positions
     .filter((p) => p.quantity > 0)
     .map((p) => {
-      const price = prices[p.symbol];
       const rate = toBase(p.currency);
+      const quoted = opts.quoteCurrency?.[p.symbol] ?? p.currency;
+      const quoteRate = toBase(quoted);
+      let price = prices[p.symbol];
       if (price === undefined) missing.push(`price of ${p.symbol}`);
       if (rate === undefined) missing.push(`${p.currency}→${base} rate`);
-      const value = price !== undefined ? price * p.quantity : undefined;
+      if (quoted !== p.currency) {
+        // A dollar price is not that many euros: brought to the currency the line is booked in, or not used.
+        if (quoteRate === undefined) missing.push(`${quoted}→${base} rate`);
+        price = price !== undefined && rate !== undefined && quoteRate !== undefined ? (price * quoteRate) / rate : undefined;
+      }
+      const wrong = opts.wrongCount?.get(`${p.account}|${p.symbol}`);
+      if (wrong) missing.push(wrong);
+      const value = price !== undefined && !wrong ? price * p.quantity : undefined;
       return {
         account: p.account,
         symbol: p.symbol,
@@ -533,7 +552,7 @@ export function valueBook(
         valueBase: value !== undefined && rate !== undefined ? value * rate : undefined,
         averageCost: p.averageCost,
         unrealized: value !== undefined ? value - p.averageCost * p.quantity : undefined,
-        unrealizedPct: price !== undefined && p.averageCost > 0 ? (price / p.averageCost - 1) * 100 : undefined,
+        unrealizedPct: price !== undefined && !wrong && p.averageCost > 0 ? (price / p.averageCost - 1) * 100 : undefined,
       };
     });
   let cashBase = 0;
@@ -543,7 +562,8 @@ export function valueBook(
     else cashBase += c.amount * rate;
   }
   const totalBase = vals.reduce((s, v) => s + (v.valueBase ?? 0), 0) + cashBase;
-  for (const v of vals) if (v.valueBase !== undefined && totalBase > 0) v.weightPct = (v.valueBase / totalBase) * 100;
+  // A weight is a share of the whole book: none is given when part of it is not known.
+  if (!missing.length) for (const v of vals) if (v.valueBase !== undefined && totalBase > 0) v.weightPct = (v.valueBase / totalBase) * 100;
   return { positions: vals, cashBase, totalBase, missing: [...new Set(missing)] };
 }
 
