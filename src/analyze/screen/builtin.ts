@@ -70,7 +70,7 @@ interface Universe {
   notes: string[];
 }
 
-async function universeSymbols(opts: BuiltinOptions): Promise<Universe> {
+export async function universeSymbols(opts: BuiltinOptions): Promise<Universe> {
   const notes: string[] = [];
   if (opts.symbols?.length) return { symbols: [...new Set(opts.symbols.map((s) => s.trim().toUpperCase()).filter(Boolean))], notes };
   const id = indexId(opts.universe ?? "");
@@ -81,14 +81,21 @@ async function universeSymbols(opts: BuiltinOptions): Promise<Universe> {
   if (id === "SBF120") {
     // Names only on fr.wikipedia: each is looked up on Euronext (Paris listing) and quoted by its ISIN.
     const names = list.constituents.slice(0, BUILTIN_MAX_SYMBOLS).map((c) => c.name);
+    const failed: string[] = [];
     const found = await mapLimit(names, CONCURRENCY, async (name) => {
-      const hits = await searchEuronext(name).catch(() => []);
+      const hits = await searchEuronext(name).catch((e: Error) => {
+        failed.push(e.message);
+        return [];
+      });
       const l = hits.find((h) => h.kind === "equity" && h.mic === "XPAR" && h.symbol);
       // The ISIN, not the ticker: a ticker search can miss what the name search found.
       return l?.isin;
     });
-    const missing = names.filter((_, i) => !found[i]);
-    if (missing.length) notes.push(`${missing.length} of ${names.length} SBF 120 names not found on Euronext Paris, skipped`);
+    if (failed.length === names.length) throw new ProviderError("euronext", `no SBF 120 name could be looked up (${failed[0]})`);
+    const missing = names.filter((_, i) => !found[i]).length - failed.length;
+    if (missing > 0) notes.push(`${missing} of ${names.length} SBF 120 names not found on Euronext Paris, skipped`);
+    if (failed.length)
+      notes.push(`${failed.length} of ${names.length} SBF 120 names could not be looked up and are left out — the screen is partial (${failed[0]})`);
     symbols = found.filter((s): s is string => s !== undefined);
   } else {
     symbols = list.constituents.map((c) => constituentSymbol(id, c)).filter((s): s is string => s !== undefined);

@@ -174,7 +174,7 @@ export async function journalCommand(args: CommandArgs, asJson: boolean): Promis
       { ...d, overdue },
       [
         `${book} book — ${d.trades} closed trade(s), ${d.withStop} with a stop`,
-        `  win rate ${(d.winRate * 100).toFixed(0)} %, expectancy ${d.expectancyR.toFixed(2)}R, profit factor ${Number.isFinite(d.profitFactor) ? d.profitFactor.toFixed(2) : "∞"}, average win ${d.avgWinR.toFixed(2)}R, average loss ${d.avgLossR.toFixed(2)}R, result ${d.totalPnl.toFixed(2)}`,
+        `  win rate ${(d.winRate * 100).toFixed(0)} %, expectancy ${d.expectancyR.toFixed(2)}R, profit factor ${Number.isFinite(d.profitFactor) ? d.profitFactor.toFixed(2) : d.trades ? "∞" : "n/a"}, average win ${d.avgWinR.toFixed(2)}R, average loss ${d.avgLossR.toFixed(2)}R, result ${d.totalPnl.toFixed(2)}`,
         ...d.findings.slice(0, 5).map(([f, n]) => `  ${n}× ${f}`),
         ...d.calls.map((x) => `  calls: ${x.rating} +${x.horizon} hit ${(x.hitRate * 100).toFixed(0)} % (n=${x.n})`),
         ...overdue.map((t) => `  OVERDUE thesis ${t.id} (${t.symbol}, ${t.state}): review by ${t.reviewBy}`),

@@ -12,6 +12,7 @@ import { ISHARES_PRODUCTS, isharesHoldings } from "../../providers/funds/ishares
 import { nportHoldings } from "../../providers/funds/nport.js";
 import { resolveYahoo, yahooChart } from "../../providers/markets/yahoo.js";
 import { getQuote, resolveSymbol } from "../../providers/router.js";
+import { ProviderError } from "../../providers/types.js";
 import { envelopeOf, type Holding, type MarkedBook, referenceRates } from "./book.js";
 import type { Findings } from "./findings.js";
 import { incomeFigures, ledgerDividends, trailingPerShare } from "./income.js";
@@ -299,7 +300,12 @@ export async function locationAnalysis(m: MarkedBook, f: Findings) {
 
   // The issuer's PEA flag for funds (Amundi answers for its own; others: unknown).
   const funds = m.holdings.filter((h) => (h.assetClass === "etf" || h.assetClass === "fund") && h.isin && !h.isin.startsWith("US")).slice(0, 10);
-  const flags = await mapLimit(funds, 2, async (h) => amundiPeaFlag(h.isin!).catch(() => undefined));
+  const flags = await mapLimit(funds, 2, async (h) =>
+    amundiPeaFlag(h.isin!).catch((e: Error) => {
+      if (!(e instanceof ProviderError && e.status === 404)) f.note(`${h.symbol}: the issuer's PEA flag could not be read (${e.message.split("\n")[0]})`);
+      return undefined;
+    }),
+  );
   const peaFlag = new Map<string, { flag?: boolean; key: string }>();
   funds.forEach((h, i) => {
     const r = flags[i];

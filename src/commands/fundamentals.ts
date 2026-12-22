@@ -95,7 +95,12 @@ export async function fundamentalsCommand(args: CommandArgs, asJson: boolean): P
     try {
       out.push(await esefFundamentals(i.isin, { asOf, subject: i.symbol }));
     } catch (e) {
-      const ds = await cribleFundamentals(i.symbol, i.currency);
+      const ds = await cribleFundamentals(i.symbol, i.currency).catch((c: Error) => {
+        throw new ProviderError(
+          "fundamentals",
+          `no statements read for ${i.symbol}: ESEF unavailable (${(e as Error).message}); crible, the stand-in, too (${c.message})`,
+        );
+      });
       out.push({ ...ds, notes: [`ESEF unavailable (${(e as Error).message}) — crible stood in`, ...ds.notes] });
     }
   } else out.push(await cribleFundamentals(i.symbol, i.currency));
@@ -199,7 +204,18 @@ export async function resolveCommand(args: CommandArgs, asJson: boolean): Promis
   const isin = /^[A-Z]{2}[A-Z0-9]{9}\d$/i.test(q);
   const out: Dataset[] = [];
   const fetchedAt = clockNow().toISOString();
-  const listings = await searchEuronext(q).catch(() => []);
+  // A source that failed was not searched: an empty answer beside it is "unknown", never "nothing matches".
+  const failed: string[] = [];
+  const tried = async <T>(run: () => Promise<T>): Promise<T | undefined> => {
+    try {
+      return await run();
+    } catch (e) {
+      // A lookup that answered "not found" searched and found nothing.
+      if (!(e instanceof ProviderError && (e.status === 404 || e.status === 400))) failed.push((e as Error).message.split("\n")[0]!);
+      return undefined;
+    }
+  };
+  const listings = (await tried(() => searchEuronext(q))) ?? [];
   if (listings.length)
     out.push({
       kind: "resolve",
@@ -214,7 +230,7 @@ export async function resolveCommand(args: CommandArgs, asJson: boolean): Promis
       notes: ["use TICKER.PA / .AS / .BR / .LS / .MI / .OL / .IR, or the ISIN"],
     });
   if (!isin) {
-    const sec = await secCompany(q).catch(() => undefined);
+    const sec = await tried(() => secCompany(q));
     if (sec)
       out.push({
         kind: "resolve",
@@ -225,14 +241,17 @@ export async function resolveCommand(args: CommandArgs, asJson: boolean): Promis
         provenance: { source: "sec-edgar", fetchedAt, official: true },
         notes: [],
       });
-    const lei = await gleifSearch(q, { limit: 5 }).catch(() => undefined);
+    const lei = await tried(() => gleifSearch(q, { limit: 5 }));
     if (lei) out.push(lei);
   } else {
     for (const run of [() => gleifByIsin(q.toUpperCase()), () => openfigiIdentifiers([q.toUpperCase()])]) {
-      const d = await run().catch(() => undefined);
+      const d = await tried<Dataset | undefined>(run);
       if (d) out.push(d);
     }
   }
+  if (!out.length && failed.length)
+    throw new ProviderError("resolve", `no match for "${q}", but ${failed.length} source(s) did not answer, so it may exist: ${failed.join("; ")}`);
   if (!out.length) throw new ProviderError("resolve", `nothing matches "${q}"`, 404);
+  if (failed.length) out[0]!.notes.push(`not searched, the source did not answer: ${failed.join("; ")}`);
   emitDatasets(args, out, asJson);
 }

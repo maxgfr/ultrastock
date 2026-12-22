@@ -418,7 +418,10 @@ async function studyEvent(e: MarketEvent, f: Findings, c: StudyContext): Promise
   }
   const E = `EVENTS.${e.id}`;
   const sameDay = e.type === "central-bank";
-  const pastEvents = await pastLike(e, c.now, c.notes).catch(() => [] as MarketEvent[]);
+  const pastEvents = await pastLike(e, c.now, c.notes).catch((err: Error) => {
+    f.note(`${e.title}: past events unavailable (${err.message.split("\n")[0]}) — the reactions below leave them out`);
+    return [] as MarketEvent[];
+  });
   // One history per instrument, from the oldest past event to now.
   // Past events all precede this one; the stress reference wants ten years at least.
   const oldest = pastEvents[0]?.date ?? e.date;

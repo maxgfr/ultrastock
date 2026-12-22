@@ -332,7 +332,13 @@ export async function nasdaqDividends(symbol: string, opts: { limit?: number } =
   const r = await get<any>(`quote/${encodeURIComponent(T)}/dividends?assetclass=stocks`);
   const d = r.data ? parseNasdaqDividends(r.data) : undefined;
   if (!d || (!d.rows.length && d.annual === undefined))
-    throw new ProviderError(NASDAQ_ANALYST_SOURCE, `no dividend data for ${T} (${r.res.status})`, r.res.ok ? 404 : r.res.status);
+    throw new ProviderError(
+      NASDAQ_ANALYST_SOURCE,
+      r.res.ok
+        ? `no dividend history for ${T}: this source covers Nasdaq-listed shares only, so whether ${T} pays one is unknown here — see the issuer's investor-relations page`
+        : `dividend history of ${T} unavailable (${r.res.status}${r.res.error ? `, ${r.res.error}` : ""})`,
+      r.res.ok ? 404 : r.res.status,
+    );
   const day = r.res.fetchedAt.slice(0, 10);
   const points: Point[] = [
     ...pt(`${T}.div.yield`, `${T} dividend yield (indicated)`, d.yieldPct, "%", day),

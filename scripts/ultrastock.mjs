@@ -18704,7 +18704,11 @@ async function nasdaqDividends(symbol, opts = {}) {
   const r3 = await get(`quote/${encodeURIComponent(T)}/dividends?assetclass=stocks`);
   const d = r3.data ? parseNasdaqDividends(r3.data) : void 0;
   if (!d || !d.rows.length && d.annual === void 0)
-    throw new ProviderError(NASDAQ_ANALYST_SOURCE, `no dividend data for ${T} (${r3.res.status})`, r3.res.ok ? 404 : r3.res.status);
+    throw new ProviderError(
+      NASDAQ_ANALYST_SOURCE,
+      r3.res.ok ? `no dividend history for ${T}: this source covers Nasdaq-listed shares only, so whether ${T} pays one is unknown here \u2014 see the issuer's investor-relations page` : `dividend history of ${T} unavailable (${r3.res.status}${r3.res.error ? `, ${r3.res.error}` : ""})`,
+      r3.res.ok ? 404 : r3.res.status
+    );
   const day4 = r3.res.fetchedAt.slice(0, 10);
   const points = [
     ...pt(`${T}.div.yield`, `${T} dividend yield (indicated)`, d.yieldPct, "%", day4),
@@ -20028,7 +20032,12 @@ async function fundamentalsCommand(args, asJson) {
     try {
       out.push(await esefFundamentals(i.isin, { asOf, subject: i.symbol }));
     } catch (e) {
-      const ds = await cribleFundamentals(i.symbol, i.currency);
+      const ds = await cribleFundamentals(i.symbol, i.currency).catch((c) => {
+        throw new ProviderError(
+          "fundamentals",
+          `no statements read for ${i.symbol}: ESEF unavailable (${e.message}); crible, the stand-in, too (${c.message})`
+        );
+      });
       out.push({ ...ds, notes: [`ESEF unavailable (${e.message}) \u2014 crible stood in`, ...ds.notes] });
     }
   } else out.push(await cribleFundamentals(i.symbol, i.currency));
@@ -20116,7 +20125,16 @@ async function resolveCommand(args, asJson) {
   const isin = /^[A-Z]{2}[A-Z0-9]{9}\d$/i.test(q);
   const out = [];
   const fetchedAt = clockNow().toISOString();
-  const listings = await searchEuronext(q).catch(() => []);
+  const failed = [];
+  const tried = async (run3) => {
+    try {
+      return await run3();
+    } catch (e) {
+      if (!(e instanceof ProviderError && (e.status === 404 || e.status === 400))) failed.push(e.message.split("\n")[0]);
+      return void 0;
+    }
+  };
+  const listings = await tried(() => searchEuronext(q)) ?? [];
   if (listings.length)
     out.push({
       kind: "resolve",
@@ -20131,7 +20149,7 @@ async function resolveCommand(args, asJson) {
       notes: ["use TICKER.PA / .AS / .BR / .LS / .MI / .OL / .IR, or the ISIN"]
     });
   if (!isin) {
-    const sec = await secCompany(q).catch(() => void 0);
+    const sec = await tried(() => secCompany(q));
     if (sec)
       out.push({
         kind: "resolve",
@@ -20142,15 +20160,18 @@ async function resolveCommand(args, asJson) {
         provenance: { source: "sec-edgar", fetchedAt, official: true },
         notes: []
       });
-    const lei = await gleifSearch(q, { limit: 5 }).catch(() => void 0);
+    const lei = await tried(() => gleifSearch(q, { limit: 5 }));
     if (lei) out.push(lei);
   } else {
     for (const run3 of [() => gleifByIsin(q.toUpperCase()), () => openfigiIdentifiers([q.toUpperCase()])]) {
-      const d = await run3().catch(() => void 0);
+      const d = await tried(run3);
       if (d) out.push(d);
     }
   }
+  if (!out.length && failed.length)
+    throw new ProviderError("resolve", `no match for "${q}", but ${failed.length} source(s) did not answer, so it may exist: ${failed.join("; ")}`);
   if (!out.length) throw new ProviderError("resolve", `nothing matches "${q}"`, 404);
+  if (failed.length) out[0].notes.push(`not searched, the source did not answer: ${failed.join("; ")}`);
   emitDatasets(args, out, asJson);
 }
 
@@ -45331,7 +45352,10 @@ async function studyEvent(e, f3, c) {
   }
   const E = `EVENTS.${e.id}`;
   const sameDay = e.type === "central-bank";
-  const pastEvents = await pastLike(e, c.now, c.notes).catch(() => []);
+  const pastEvents = await pastLike(e, c.now, c.notes).catch((err) => {
+    f3.note(`${e.title}: past events unavailable (${err.message.split("\n")[0]}) \u2014 the reactions below leave them out`);
+    return [];
+  });
   const oldest = pastEvents[0]?.date ?? e.date;
   const fromDate = new Date(Math.min(Date.parse(`${oldest}T00:00:00Z`) - 15 * DAY6, c.now.getTime() - STRESS_YEARS * 365.25 * DAY6));
   let index = [];
@@ -57928,7 +57952,14 @@ async function locationAnalysis(m, f3) {
     }
   } else f3.note("no PEA among the accounts or the profile's envelopes: a PEA would shelter the EU shares and PEA-eligible funds");
   const funds = m.holdings.filter((h) => (h.assetClass === "etf" || h.assetClass === "fund") && h.isin && !h.isin.startsWith("US")).slice(0, 10);
-  const flags = await mapLimit(funds, 2, async (h) => amundiPeaFlag(h.isin).catch(() => void 0));
+  const flags = await mapLimit(
+    funds,
+    2,
+    async (h) => amundiPeaFlag(h.isin).catch((e) => {
+      if (!(e instanceof ProviderError && e.status === 404)) f3.note(`${h.symbol}: the issuer's PEA flag could not be read (${e.message.split("\n")[0]})`);
+      return void 0;
+    })
+  );
   const peaFlag = /* @__PURE__ */ new Map();
   funds.forEach((h, i) => {
     const r3 = flags[i];
@@ -63322,7 +63353,7 @@ async function journalCommand(args, asJson) {
       { ...d, overdue },
       [
         `${book2} book \u2014 ${d.trades} closed trade(s), ${d.withStop} with a stop`,
-        `  win rate ${(d.winRate * 100).toFixed(0)} %, expectancy ${d.expectancyR.toFixed(2)}R, profit factor ${Number.isFinite(d.profitFactor) ? d.profitFactor.toFixed(2) : "\u221E"}, average win ${d.avgWinR.toFixed(2)}R, average loss ${d.avgLossR.toFixed(2)}R, result ${d.totalPnl.toFixed(2)}`,
+        `  win rate ${(d.winRate * 100).toFixed(0)} %, expectancy ${d.expectancyR.toFixed(2)}R, profit factor ${Number.isFinite(d.profitFactor) ? d.profitFactor.toFixed(2) : d.trades ? "\u221E" : "n/a"}, average win ${d.avgWinR.toFixed(2)}R, average loss ${d.avgLossR.toFixed(2)}R, result ${d.totalPnl.toFixed(2)}`,
         ...d.findings.slice(0, 5).map(([f3, n2]) => `  ${n2}\xD7 ${f3}`),
         ...d.calls.map((x) => `  calls: ${x.rating} +${x.horizon} hit ${(x.hitRate * 100).toFixed(0)} % (n=${x.n})`),
         ...overdue.map((t) => `  OVERDUE thesis ${t.id} (${t.symbol}, ${t.state}): review by ${t.reviewBy}`)
@@ -68109,13 +68140,20 @@ async function universeSymbols(opts) {
   let symbols;
   if (id === "SBF120") {
     const names2 = list.constituents.slice(0, BUILTIN_MAX_SYMBOLS).map((c) => c.name);
+    const failed = [];
     const found = await mapLimit(names2, CONCURRENCY, async (name) => {
-      const hits = await searchEuronext(name).catch(() => []);
+      const hits = await searchEuronext(name).catch((e) => {
+        failed.push(e.message);
+        return [];
+      });
       const l = hits.find((h) => h.kind === "equity" && h.mic === "XPAR" && h.symbol);
       return l?.isin;
     });
-    const missing = names2.filter((_, i) => !found[i]);
-    if (missing.length) notes.push(`${missing.length} of ${names2.length} SBF 120 names not found on Euronext Paris, skipped`);
+    if (failed.length === names2.length) throw new ProviderError("euronext", `no SBF 120 name could be looked up (${failed[0]})`);
+    const missing = names2.filter((_, i) => !found[i]).length - failed.length;
+    if (missing > 0) notes.push(`${missing} of ${names2.length} SBF 120 names not found on Euronext Paris, skipped`);
+    if (failed.length)
+      notes.push(`${failed.length} of ${names2.length} SBF 120 names could not be looked up and are left out \u2014 the screen is partial (${failed[0]})`);
     symbols = found.filter((s) => s !== void 0);
   } else {
     symbols = list.constituents.map((c) => constituentSymbol(id, c)).filter((s) => s !== void 0);
