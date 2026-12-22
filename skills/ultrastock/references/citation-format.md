@@ -40,4 +40,6 @@ ultrastock calc <RUN> --from E12 "4,2 Md€" --label "revenue 2026, as published
 
 `+ - * / ^ %`, comparisons, and `abs min max round pct share cagr`, with at least one `E` id. The result takes the oldest date and the least official source of its inputs. `--from` registers a figure a document states, and refuses one it does not.
 
+The currency is part of the figure. The result is in the currency of its inputs, `--unit` cannot change it, and two currencies are added or compared only through a rate of the run (`E2 * E4`, where E4 is `EUR.fx.USD` from `fx --out <RUN>`). A document that says euros supports no figure in dollars, and one that names no currency supports none: write the figure without it.
+
 Never give a constant an `[E#]` by neutralising the evidence (`E1 / E1 * 352`, `E1 * 0 + 352`): the item would carry the source and date of a figure it has nothing to do with. `check` does not read text in code, so a figure in code is unverified. Keep that for what the user or a forwarded text said, or for a document's line that `--from` could not read, and say which.

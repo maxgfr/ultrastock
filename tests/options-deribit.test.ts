@@ -16,6 +16,12 @@ describe("deribit parsers", () => {
     expect(parseDeribitInstrument("XRP_USDC-3OCT26-1d35-P")).toEqual({ root: "XRP_USDC", expiry: "2026-10-03", strike: 1.35, right: "put" });
     expect(parseDeribitInstrument("BTC-PERPETUAL")).toBeUndefined();
   });
+  it("refuses a book with a contract it cannot name: its open interest would be missing from the totals", () => {
+    const named = { instrument_name: "ETH-25OCT26-2340-P", open_interest: 808 };
+    expect(() => parseDeribitBook([named, { instrument_name: "ETH-NEXTWEEK-2340-P", open_interest: 5000 }] as never)).toThrow(
+      /came incomplete: 1 of 2 contracts have no readable name \(ETH-NEXTWEEK-2340-P\)/,
+    );
+  });
   it("reads book summaries and DVOL candles", () => {
     const [c] = parseDeribitBook([
       {

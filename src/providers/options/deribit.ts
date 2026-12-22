@@ -67,6 +67,16 @@ const val = (v: number | null | undefined) => (v === null || v === undefined || 
 /** Book summaries → contracts (IV already in percent at Deribit). */
 export function parseDeribitBook(rows: readonly DeribitSummary[]): OptionContract[] {
   const out: OptionContract[] = [];
+  // A contract left out would be missing from totals given as the whole book's.
+  const unnamed = rows.filter((r) => !parseDeribitInstrument(r.instrument_name ?? ""));
+  if (unnamed.length)
+    throw new ProviderError(
+      SOURCE,
+      `the option book came incomplete: ${unnamed.length} of ${rows.length} contracts have no readable name (${unnamed
+        .slice(0, 3)
+        .map((r) => String(r.instrument_name))
+        .join(", ")})`,
+    );
   for (const r of rows) {
     const p = parseDeribitInstrument(r.instrument_name);
     if (!p) continue;

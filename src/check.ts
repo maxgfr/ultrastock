@@ -267,22 +267,64 @@ function stripNonFigures(text: string): string {
 }
 
 /** Currency codes read on either side of a figure: "USD777", "999 MEUR", "1’999 CHF". */
-const CURRENCY_CODES = "EUR|USD|USDT|USDC|GBP|CHF|NOK|SEK|DKK|JPY|CAD|AUD|HKD|CNY|BTC|ETH";
+const CURRENCY_CODES =
+  "EUR|USD|USDT|USDC|GBP|CHF|NOK|SEK|DKK|JPY|CAD|AUD|HKD|CNY|BTC|ETH|PLN|CZK|HUF|SGD|NZD|BRL|MXN|ZAR|ILS|TRY|INR|KRW|TWD|THB|MYR|IDR|QAR|ARS|CLP|COP";
+/** A currency said in words after its figure: "5.7 billion euros", "4,2 milliards d'euros", "3 Swiss francs". */
+const CURRENCY_WORDS: Array<[RegExp, string]> = [
+  [/^euros?\b/i, "EUR"],
+  [/^(?:hong[\s-]?kong dollars?|dollars? (?:de )?hong[\s-]?kong)\b/i, "HKD"],
+  [/^(?:canadian dollars?|dollars? canadiens?)\b/i, "CAD"],
+  [/^(?:australian dollars?|dollars? australiens?)\b/i, "AUD"],
+  [/^(?:singapore dollars?|dollars? (?:de )?singapour)\b/i, "SGD"],
+  [/^(?:U\.?S\.? dollars?|dollars? (?:américains?|US))\b/i, "USD"],
+  [/^dollars?\b/i, "$"],
+  [/^(?:pounds?(?: sterling)?|livres? sterling)\b/i, "GBP"],
+  [/^(?:swiss francs?|francs? suisses?)\b/i, "CHF"],
+  [/^yens?\b/i, "JPY"],
+  [/^(?:yuans?|renminbi)\b/i, "CNY"],
+];
+const currencyWord = (text: string): string | undefined => {
+  const t = text.replace(/^\s*(?:de\s|d['’]|of\s)?\s*/i, "");
+  return CURRENCY_WORDS.find(([re]) => re.test(t))?.[1];
+};
+/** The dollar of a country, written on the sign: "US$5", "HK$5", "C$5". */
+const PREFIXED_DOLLAR: Readonly<Record<string, string>> = {
+  US: "USD",
+  HK: "HKD",
+  C: "CAD",
+  CA: "CAD",
+  A: "AUD",
+  AU: "AUD",
+  S: "SGD",
+  NZ: "NZD",
+  NT: "TWD",
+  MX: "MXN",
+};
+const PREFIXED_AT_END = new RegExp(`(?<![\\p{L}\\p{N}])(${Object.keys(PREFIXED_DOLLAR).join("|")})\\$$`, "u");
 /** The currencies "$" is written for, and the dollar stablecoins a crypto price is quoted in. */
 const DOLLARS: ReadonlySet<string> = new Set(["USD", "USDT", "USDC", "FDUSD", "DAI"]);
 const DOLLAR_SIGN: ReadonlySet<string> = new Set([...DOLLARS, "CAD", "AUD", "HKD", "SGD", "NZD", "TWD", "MXN", "ARS", "CLP", "COP"]);
 /** The currencies an item's unit can name ("USD", "USD bn", "EUR/shares"). */
-const ITEM_CURRENCY = new RegExp(
-  `^(?:${CURRENCY_CODES}|FDUSD|DAI|EURC|PLN|CZK|HUF|SGD|NZD|BRL|MXN|ZAR|ILS|TRY|INR|KRW|TWD|THB|MYR|IDR|SAR|QAR|ARS|CLP|COP|GBp|GBX)(?![A-Za-z])`,
-);
-const itemCurrency = (unit: string | undefined): string | undefined => ITEM_CURRENCY.exec(unit ?? "")?.[0];
+const ITEM_CURRENCY = new RegExp(`^(?:${CURRENCY_CODES}|FDUSD|DAI|EURC|SAR|GBp|GBX)(?![A-Za-z])`);
+export const itemCurrency = (unit: string | undefined): string | undefined => ITEM_CURRENCY.exec(unit ?? "")?.[0];
+/** Units that count or compare: no amount of money is stored under one. */
+const NO_MONEY = /^(?:%|index|count|units?|shares?|contracts?|days?|years?|sessions?|ratio|x|bps?|pp|score|rank|percentile)$/;
 
-/** Can a figure written in `written` ("$", "€", "EUR") be an amount stored in `stored`? A dollar and its stablecoins are written alike. */
-function sameCurrency(written: string, stored: string): boolean {
-  if (written === "$") return DOLLAR_SIGN.has(stored);
-  if (written === "€" || written === "EUR") return stored === "EUR" || stored === "EURC";
-  if (written === "£") return stored === "GBP";
-  return written === stored || (DOLLARS.has(written) && DOLLARS.has(stored));
+/** The currencies a mark can stand for; a code stands for itself. */
+function meantBy(mark: string): ReadonlySet<string> {
+  if (mark === "$") return DOLLAR_SIGN;
+  if (mark === "€" || mark === "EUR") return new Set(["EUR", "EURC"]);
+  if (mark === "£") return new Set(["GBP"]);
+  if (mark === "¥") return new Set(["JPY", "CNY"]);
+  if (mark === "₹") return new Set(["INR"]);
+  if (mark === "₩") return new Set(["KRW"]);
+  return DOLLARS.has(mark) ? DOLLARS : new Set([mark]);
+}
+
+/** Can a figure written in `written` ("$", "€", "EUR") be an amount in `stored`? A dollar and its stablecoins are written alike. */
+export function sameCurrency(written: string, stored: string): boolean {
+  const of = meantBy(stored);
+  return [...meantBy(written)].some((c) => of.has(c));
 }
 
 /**
@@ -296,10 +338,10 @@ const SCALE_WORDS =
 const FIGURE_RE = new RegExp(
   [
     "(?<![\\p{L}\\p{N}_.,])([+\\-−–]?)\\s?",
-    `((?:[$€£]|(?:${CURRENCY_CODES})(?![\\p{L}]))\\s?)?`,
+    `((?:[$€£¥₹₩]|(?:${CURRENCY_CODES})(?![\\p{L}]))\\s?)?`,
     "(\\d{1,3}(?:[ ,.\u00a0\u202f'’]\\d{3})+(?!\\d)(?:[.,]\\d+)?|\\d+(?:[.,]\\d+)?)",
     `(\\s?(?:%|pts?|pp(?![\\p{L}])|bps?(?![\\p{L}])|x|×)|\\s?(?:${SCALE_WORDS})(?:\\b|(?=(?:${CURRENCY_CODES})\\b)))?`,
-    `(\\s?(?:[$€£]|${CURRENCY_CODES})\\b|\\s?[$€£])?`,
+    `(\\s?(?:${CURRENCY_CODES})\\b|\\s?[$€£¥₹₩])?`,
   ].join(""),
   "gu",
 );
@@ -313,8 +355,12 @@ const PERCENT_WORD = /^(?:%|pts?|pp|pc|pct|[Pp]ercent|[Pp]er\s?cent|pour\s?cent)
 
 /** Every figure a piece of text states. */
 export function extractFigures(text: string): Figure[] {
-  const src = stripNonFigures(text);
-  const out: Figure[] = [];
+  return figuresIn(stripNonFigures(text)).map(({ at: _, ...f }) => f);
+}
+
+/** The figures of a cleaned text (`stripNonFigures`), each with where it stands in it. */
+function figuresIn(src: string): Array<Figure & { at: number }> {
+  const out: Array<Figure & { at: number }> = [];
   for (const m of src.matchAll(FIGURE_RE)) {
     const [raw, sign, curPre, digits, suffixRaw, curPost] = m;
     const suffix = (suffixRaw ?? "").trim();
@@ -330,7 +376,7 @@ export function extractFigures(text: string): Figure[] {
     if (power) {
       const by = 10 ** Number(power);
       const v = (/[-−–]/.test(sign ?? "") ? -1 : 1) * parsed.value * by;
-      out.push({ raw: `${raw.trim()}e${power}`, value: v, percent: false, decimals: parsed.decimals, scale: by });
+      out.push({ at: m.index ?? 0, raw: `${raw.trim()}e${power}`, value: v, percent: false, decimals: parsed.decimals, scale: by });
       continue;
     }
     const { value, decimals } = parsed;
@@ -342,8 +388,11 @@ export function extractFigures(text: string): Figure[] {
     const signed = /[-−–]/.test(sign ?? "") ? -value : value;
     // In a pair ("USD/EUR 1.07", "USD per EUR 1.07") the code before the rate names the pair, not the rate's currency.
     const paired = /(?:\/|\b(?:per|par|pour)\s)$/i.test(src.slice(0, m.index ?? 0));
-    const currency = (curPost ?? (paired ? undefined : curPre))?.trim();
+    // "US$5": the letters part the sign from the figure's start, so the sign is read behind it.
+    const prefixed = PREFIXED_AT_END.exec(src.slice(Math.max(0, (m.index ?? 0) - 6), (m.index ?? 0) + raw.length - raw.trimStart().length))?.[1];
+    const currency = (curPost ?? (paired ? undefined : curPre))?.trim() ?? (prefixed ? PREFIXED_DOLLAR[prefixed] : undefined) ?? currencyWord(after);
     out.push({
+      at: m.index ?? 0,
       raw: `${raw.trim()}${glued ?? ""}`,
       value: signed * scale,
       percent,
@@ -409,7 +458,12 @@ export function figureMatches(f: Figure, items: readonly EvidenceItem[], opts: {
     // is not the 0.50 of a table's R².
     if (f.scale === 0.01 && it.unit === AS_WRITTEN) continue;
     const money = itemCurrency(it.unit);
-    if (f.currency !== undefined && (it.unit === "%" || (money !== undefined && !sameCurrency(f.currency, money)))) continue;
+    if (f.currency !== undefined) {
+      if (NO_MONEY.test(it.unit ?? "") || (money !== undefined && !sameCurrency(f.currency, money))) continue;
+      // A document's figure is in the currency it is written in, or in the one its text gives it: never in another.
+      const inText = (it as DocumentFigure).currencies;
+      if (inText && !inText.some((c) => sameCurrency(f.currency!, c))) continue;
+    }
     if (money !== undefined && asPercentage) continue;
     const basisPoints = /^bps?$/.test(it.unit ?? "");
     // A percentage is held to a ratio through the × 100 alone: 0.718 is 71.8 %, not 0.718 %.
@@ -497,17 +551,59 @@ export function wrongSides(text: string, items: readonly EvidenceItem[], get: (i
   return out;
 }
 
+/** A figure of a document, with the currencies it can be in (none: the document gives it none). */
+export interface DocumentFigure extends EvidenceItem {
+  currencies: readonly string[];
+}
+
+const MENTION = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(${Object.keys(PREFIXED_DOLLAR).join("|")})\\$|(?:[MKk]|Md|bn)?(${CURRENCY_CODES})(?![\\p{L}\\p{N}]))|([$€£¥₹₩])|(?<![\\p{L}\\p{N}])((?:hong[\\s-]?kong|canadian|australian|singapore|swiss|U\\.?S\\.?)\\s)?(euros?|dollars?|pounds?|livres? sterling|francs?|yens?|yuans?|renminbi)(?![\\p{L}\\p{N}])(\\s(?:canadiens?|australiens?|américains?|suisses?))?`,
+  "giu",
+);
+
+/** Every currency a text writes, in order: a sign, a code or a word. */
+function currencyMentions(text: string): Array<{ at: number; currency: string }> {
+  const out: Array<{ at: number; currency: string }> = [];
+  for (const m of text.matchAll(MENTION)) {
+    const [raw, prefix, code, sign] = m;
+    // Codes are capitals: "try", "cop" and "all" are words.
+    if (code && code !== code.toUpperCase()) continue;
+    const currency = prefix ? PREFIXED_DOLLAR[prefix.toUpperCase()] : (code ?? sign ?? currencyWord(raw));
+    if (currency) out.push({ at: m.index, currency });
+  }
+  // Where a page names one dollar ("in Hong Kong dollars", "US$"), its bare "$" is that one.
+  const dollars = new Set(out.map((x) => x.currency).filter((c) => c !== "$" && DOLLAR_SIGN.has(c)));
+  return out.flatMap((x) => (x.currency === "$" && dollars.size ? [...dollars].map((currency) => ({ at: x.at, currency })) : [x]));
+}
+
 /**
  * A document's figures as evidence-shaped values, so `figureMatches` reads them like any other. A plain figure is
  * stored as written, not as a fraction: "0.45 EUR" or "15 stores" in a page is no "45 %"; one in basis points says so.
+ * Each keeps the currency written on it. A bare one ("Revenue 84,683" under "in millions of euros") can be in the last
+ * currency named before it, the next one on its line, or the one the document writes most.
  */
-export function documentFigures(doc: EvidenceItem, text: string): EvidenceItem[] {
-  return extractFigures(text).map((f) => ({
-    ...doc,
-    value: f.scale === 0.01 ? f.value * 100 : f.value,
-    unit: f.unit ?? (f.percent ? "%" : f.scale === 0.01 ? "bp" : AS_WRITTEN),
-    doc: undefined,
-  }));
+export function documentFigures(doc: EvidenceItem, text: string): DocumentFigure[] {
+  const src = stripNonFigures(text);
+  const mentions = currencyMentions(src);
+  const counts = new Map<string, number>();
+  for (const { currency } of mentions) counts.set(currency, (counts.get(currency) ?? 0) + 1);
+  const most = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const dollars = [...counts.keys()].filter((c) => c !== "$" && DOLLAR_SIGN.has(c));
+  // Both lists run in the text's order: one pass over each.
+  let i = 0;
+  return figuresIn(src).map((f) => {
+    while (i < mentions.length && mentions[i]!.at < f.at) i++;
+    const end = src.indexOf("\n", f.at);
+    const after = mentions[i] && (end < 0 || mentions[i]!.at < end) ? mentions[i]!.currency : undefined;
+    const near = [mentions[i - 1]?.currency, after, most].filter((c): c is string => c !== undefined);
+    return {
+      ...doc,
+      value: f.scale === 0.01 ? f.value * 100 : f.value,
+      unit: f.unit ?? (f.percent ? "%" : f.scale === 0.01 ? "bp" : AS_WRITTEN),
+      doc: undefined,
+      currencies: f.currency === undefined ? [...new Set(near)] : f.currency === "$" && dollars.length ? dollars : [f.currency],
+    };
+  });
 }
 
 /** A cited document as `check` reads it once: its text, its figures, and what is derived from them on demand. */
@@ -816,7 +912,8 @@ export function checkAnswer(dir: string, rawAnswer: string, opts: CheckOptions =
           const doc = docOf(holder)!;
           doc.near ??= new Map();
           if (!doc.near.has(text)) doc.near.set(text, documentFigures(holder, nearClaim(doc, text)));
-          if (!figureMatches(f, doc.near.get(text)!))
+          // Nearness only: the lines kept may leave out the one that names the currency, which the whole text settled.
+          if (!figureMatches({ ...f, currency: undefined }, doc.near.get(text)!))
             problems.push({
               line,
               kind: "distant",

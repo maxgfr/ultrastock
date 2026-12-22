@@ -152,6 +152,22 @@ describe("US options when CBOE refuses its chains", () => {
     stubHttp(nasdaq("CUT", chainAnswer(rows("CUT"), 900)));
     await expect(usChain("CUT")).rejects.toThrow(/4 of 900/);
   });
+  it("refuses a chain with a strike it cannot name, instead of totals without its open interest", async () => {
+    const noLink = row("NOLINK", 145, 0.39, { drillDownURL: null, c_Openinterest: "90,000" });
+    stubHttp(nasdaq("NOLINK", chainAnswer([...rows("NOLINK").slice(0, 3), noLink])));
+    await expect(usChain("NOLINK")).rejects.toThrow(/came incomplete: 1 of 3 strikes name no contract \(145\.00\)/);
+    await expect(usOptions("NOLINK")).rejects.toThrow(/came incomplete/);
+  });
+  it("reads Nasdaq's chain when CBOE's own has a contract with no readable symbol", async () => {
+    const option = (name: unknown) => ({ option: name, bid: 1, ask: 1.1, iv: 0.4, open_interest: 100, volume: 1 });
+    stubHttp({
+      ...nasdaq("PART", chainAnswer(rows("PART"))),
+      "options/PART.json": { body: { timestamp: "2026-12-22 09:30:00", data: { current_price: 141, options: [option("PART270115C00140000"), option(null)] } } },
+    });
+    const chain = await usChain("PART");
+    expect(chain.provenance.source).toBe("nasdaq");
+    expect(chain.notes.join(" ")).toMatch(/1 of 2 contracts have no readable symbol/);
+  });
   it("says there are no listed options only when Nasdaq says so", async () => {
     stubHttp(nasdaq("NONE", chainAnswer([])));
     await expect(usChain("NONE")).rejects.toThrow(/lists no options/);

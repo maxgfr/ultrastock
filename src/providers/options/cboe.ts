@@ -67,9 +67,18 @@ export interface CboeBody {
 const num = (v: number | undefined) => (v === undefined || v === null || !Number.isFinite(v) ? undefined : v);
 const pos = (v: number | undefined) => (num(v) !== undefined && v! > 0 ? v : undefined);
 
-/** The contracts of a CBOE file. A zero IV (deep in the money, no quote) is "unknown", not 0 %. */
+/** The contracts of a CBOE file. A zero IV (deep in the money, no quote) is "unknown", not 0 %. One it cannot name is refused, not left out of the totals. */
 export function parseCboeOptions(options: readonly CboeOption[]): OptionContract[] {
   const out: OptionContract[] = [];
+  const unnamed = options.filter((o) => !parseOccSymbol(o.option ?? ""));
+  if (unnamed.length)
+    throw new ProviderError(
+      SOURCE,
+      `the option chain came incomplete: ${unnamed.length} of ${options.length} contracts have no readable symbol (${unnamed
+        .slice(0, 3)
+        .map((o) => String(o.option))
+        .join(", ")})`,
+    );
   for (const o of options) {
     const occ = parseOccSymbol(o.option);
     if (!occ) continue;

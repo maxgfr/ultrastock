@@ -38,9 +38,22 @@ const occCall = (url: string | null | undefined): string | undefined => {
   return m ? `${m[1]}${m[2]}C${m[3]}`.toUpperCase() : undefined;
 };
 
-/** The rows as contracts, a call and a put each. "--" is no quote, no trade, or no open interest. */
+/**
+ * The rows as contracts, a call and a put each. "--" is no quote, no trade, or no open interest. A strike that names no
+ * contract is refused: left out, its open interest would be missing from totals given as the whole chain's.
+ */
 export function parseNasdaqOptions(rows: readonly Row[]): OptionContract[] {
   const out: OptionContract[] = [];
+  const strikes = rows.filter((r) => r.strike !== null && r.strike !== undefined && r.strike !== "");
+  const unnamed = strikes.filter((r) => !parseOccSymbol(occCall(r.drillDownURL) ?? ""));
+  if (unnamed.length)
+    throw new ProviderError(
+      SOURCE,
+      `the option chain came incomplete: ${unnamed.length} of ${strikes.length} strikes name no contract (${unnamed
+        .slice(0, 5)
+        .map((r) => r.strike)
+        .join(", ")}${unnamed.length > 5 ? "…" : ""})`,
+    );
   for (const r of rows) {
     const call = occCall(r.drillDownURL);
     const occ = call ? parseOccSymbol(call) : undefined;
