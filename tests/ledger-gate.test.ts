@@ -242,6 +242,14 @@ describe("risk gate", () => {
     expect(blocked(riskGate(order({ symbol: "SPY", assetKind: "etf", domicile: "US", currency: "USD" }), ctx()))).toContain("PRIIPS");
     expect(blocked(riskGate(order({ side: "sell", quantity: 5 }), ctx({ heldQuantity: 2 })))).toContain("NO_SHORT");
   });
+  it("plans a paper order on a delayed or closed market's price with a warning, never a live one", () => {
+    const delayed = { quoteAt: "2026-10-24T09:40:00Z" };
+    const paper = riskGate(order(), ctx({ ...delayed, oldestQuoteMs: 4 * 86_400_000 }));
+    expect(blocked(paper)).toEqual([]);
+    expect(paper.checks.find((c) => c.code === "DELAYED_QUOTE")).toMatchObject({ status: "warn", reason: expect.stringMatching(/25 min old/) });
+    expect(blocked(riskGate(order(), ctx(delayed)))).toContain("STALE_QUOTE");
+    expect(blocked(riskGate(order(), ctx({ quoteAt: "2026-10-19T09:40:00Z", oldestQuoteMs: 4 * 86_400_000 })))).toContain("STALE_QUOTE");
+  });
   it("always lets a risk-reducing sell through the breaker and the kill switch", () => {
     const sell = order({ side: "sell", stop: undefined });
     const r = riskGate(sell, ctx({ heldQuantity: 10, breaker: { tripped: true, reason: "x", sizeMultiplier: 1 }, ordersToday: 9 }));

@@ -3,6 +3,7 @@
 //
 //   instrument search   /en/instrumentSearch/searchJSON?q=<ticker|isin|name>
 //   historical prices   /en/ajax/AwlHistoricalPrice/getFullDownloadAjax/<ISIN>-<MIC>?format=csv…
+//   trading currency    /en/ajax/getFactsheetInfoBlock/STOCK/<ISIN>-<MIC>/fs_tradinginfo_block
 //
 // The historical CSV is the official end-of-day record (open, high, low, last,
 // close, shares, trades, turnover, VWAP), adjusted for corporate actions, and
@@ -19,16 +20,59 @@ export const SOURCE = "euronext";
 
 /** The listing venues a Yahoo-style suffix stands for, preferred first. */
 export const SUFFIX_MICS: Record<string, string[]> = {
-  PA: ["XPAR", "ALXP", "XMLI"],
-  AS: ["XAMS", "TNLA"],
+  PA: ["XPAR", "ALXP", "XMLI", "XPMC"],
+  AS: ["XAMS", "TNLA", "XAMC"],
   BR: ["XBRU", "ALXB"],
   LS: ["XLIS", "ALXL"],
-  MI: ["MTAA", "EXGM"],
+  MI: ["MTAA", "EXGM", "ETFP"],
   OL: ["XOSL", "MERK", "XOAS"],
   IR: ["XMSM", "XESM"],
 };
 
-const MIC_CURRENCY: Record<string, string> = { XOSL: "NOK", MERK: "NOK", XOAS: "NOK" };
+/**
+ * The venues whose every listing trades in one currency. The others mix them:
+ * Amsterdam and Brussels have a few USD and GBP lines, and the multi-currency
+ * segments (XPMC in Paris, XAMC in Amsterdam) hold the USD, GBP, JPY… lines of
+ * ETFs. A listing there has its currency read from the exchange.
+ */
+const MIC_CURRENCY: Record<string, string> = {
+  XPAR: "EUR",
+  ALXP: "EUR",
+  XMLI: "EUR",
+  TNLA: "EUR",
+  ALXB: "EUR",
+  XLIS: "EUR",
+  ALXL: "EUR",
+  MTAA: "EUR",
+  EXGM: "EUR",
+  ETFP: "EUR",
+  XESM: "EUR",
+  XOSL: "NOK",
+  MERK: "NOK",
+  XOAS: "NOK",
+};
+
+/** The segments that hold an ETF's lines in other currencies than its main one. */
+export const MULTI_CURRENCY: ReadonlySet<string> = new Set(["XPMC", "XAMC"]);
+
+/** The currency a listing trades in, from its venue or its own trading information. Never a guess: a price in the wrong currency is a wrong price. */
+async function tradingCurrency(l: EuronextListing): Promise<string> {
+  const known = MIC_CURRENCY[l.mic];
+  if (known) return known;
+  const id = `${l.isin}-${l.mic}`;
+  const read = await cachedJson(`euronext:currency:${id}`, TTL.reference, async () => {
+    const res = await fetchText(`${BASE}/en/ajax/getFactsheetInfoBlock/STOCK/${id}/fs_tradinginfo_block`, { accept: "text/html,*/*" });
+    if (!res.ok)
+      throw new ProviderError(
+        SOURCE,
+        `the trading currency of ${id} could not be read (${res.status}${res.error ? `, ${res.error}` : ""}) — not priced in a guessed one`,
+        res.status,
+      );
+    return /Trading currency\s*([A-Z]{3})\b/.exec(stripTags(res.body).replace(/\s+/g, " "))?.[1];
+  });
+  if (!read) throw new ProviderError(SOURCE, `Euronext states no trading currency for ${id} — not priced in a guessed one`, 422);
+  return read;
+}
 
 export interface EuronextListing {
   isin: string;
@@ -63,13 +107,14 @@ export async function searchEuronext(query: string): Promise<EuronextListing[]> 
     }
     return out;
   });
-  return listings ?? [];
+  if (!listings) throw new ProviderError(SOURCE, `"${query}" was not looked up (offline and not cached)`, 0);
+  return listings;
 }
 
 /**
  * The listing for `MC.PA` (ticker + suffix) or an ISIN. Picks the venue the
  * suffix names, its main market before its growth segment; for a bare ISIN,
- * Paris first, then the first cash listing found.
+ * Paris first, then another venue's main line, a multi-currency segment last.
  */
 export async function resolveEuronext(symbol: string): Promise<Instrument> {
   const m = /^([A-Z0-9-]+)\.([A-Z]{2})$/i.exec(symbol);
@@ -86,7 +131,7 @@ export async function resolveEuronext(symbol: string): Promise<Instrument> {
     }
   } else if (isIsin) {
     const same = listings.filter((l) => l.isin.toUpperCase() === symbol.toUpperCase());
-    pick = same.find((l) => l.mic === "XPAR") ?? same[0];
+    pick = same.find((l) => l.mic === "XPAR") ?? same.find((l) => l.mic === "XAMS") ?? same.find((l) => !MULTI_CURRENCY.has(l.mic)) ?? same[0];
   }
   if (!pick) throw new ProviderError(SOURCE, `no Euronext listing for ${symbol}`);
   const suffix = Object.entries(SUFFIX_MICS).find(([, mics]) => mics.includes(pick!.mic))?.[0];
@@ -97,7 +142,7 @@ export async function resolveEuronext(symbol: string): Promise<Instrument> {
     name: pick.name,
     isin: pick.isin,
     mic: pick.mic,
-    currency: MIC_CURRENCY[pick.mic] ?? "EUR",
+    currency: await tradingCurrency(pick),
     venueId: `${pick.isin}-${pick.mic}`,
   };
 }

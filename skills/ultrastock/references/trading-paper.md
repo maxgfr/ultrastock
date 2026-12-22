@@ -38,7 +38,7 @@ same result, and each check has a code. Blocks:
 |---|---|
 | `KILL_SWITCH` | `<home>/KILL` exists; on paper only risk-reducing orders pass (live, `broker submit` refuses every order, a sell included) |
 | `BREAKER` | the daily, weekly or monthly loss limit tripped, or two losses in a row started the cooldown. Losses are net of deposits, withdrawals and transfers from or to another broker at their recorded price (a transfer without a price is left out, with a note) |
-| `STALE_QUOTE` | the last price is older than the freshness limit — refresh first |
+| `STALE_QUOTE` | the last price is older than the freshness limit (15 min, or 4 days for an end-of-day close) — refresh first |
 | `PRICE_BAND` | the order price is more than 10 % from the last price (a warning above 2 %) |
 | `NO_STOP`, `STOP_SIDE` | a new position has no stop, or the stop is on the wrong side |
 | `PRIIPS` | a US-domiciled ETF for an EU retail investor; use the UCITS equivalent |
@@ -47,7 +47,8 @@ same result, and each check has a code. Blocks:
 | `RISK_PER_TRADE`, `POSITION_PCT`, `SECTOR_PCT`, `CRYPTO_PCT`, `MAX_POSITIONS`, `CASH_BUFFER` | the risk to the stop or a cap would be exceeded after the order, pending orders included |
 | `FREQUENCY` | too many orders today, the overtrading guard |
 
-Warnings: `MARKET_ORDER`, `DRAWDOWN_SIZING` (in a drawdown, sizes are cut) and
+Warnings: `DELAYED_QUOTE` (a paper order on a delayed feed or a closed market),
+`MARKET_ORDER`, `DRAWDOWN_SIZING` (in a drawdown, sizes are cut) and
 `EVENT_RISK` (earnings or a macro release inside the window).
 
 Never argue an order past a block. Explain the block, and say what would have

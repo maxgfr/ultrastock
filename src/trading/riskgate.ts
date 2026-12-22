@@ -67,6 +67,8 @@ export interface GateContext {
   now: Date;
   /** Oldest acceptable quote for this market, ms (e.g. 15 minutes live, a session for end-of-day data). */
   maxQuoteAgeMs: number;
+  /** For a paper order: how old a quote may be with a warning instead of a block (a delayed feed, a closed market). Absent: `maxQuoteAgeMs` blocks. */
+  oldestQuoteMs?: number;
   breaker: { tripped: boolean; reason?: string; sizeMultiplier: number };
   /** Event risk inside the planned holding period (earnings, a central-bank decision). */
   events?: string[];
@@ -110,6 +112,8 @@ export function orderFingerprint(o: Order): string {
 }
 
 const pct = (x: number) => `${x.toFixed(2)} %`;
+const ageText = (ms: number) =>
+  ms < 3 * 3_600_000 ? `${Math.round(ms / 60_000)} min` : ms < 48 * 3_600_000 ? `${Math.round(ms / 3_600_000)} h` : `${Math.round(ms / 86_400_000)} days`;
 
 /** Run every rule. */
 export function riskGate(o: Order, c: GateContext): GateResult {
@@ -132,14 +136,20 @@ export function riskGate(o: Order, c: GateContext): GateResult {
 
   // 2. Data freshness.
   const age = c.now.getTime() - Date.parse(c.quoteAt);
-  if (!Number.isFinite(age) || age > c.maxQuoteAgeMs)
+  if (Number.isFinite(age) && age > c.maxQuoteAgeMs && age <= (c.oldestQuoteMs ?? 0))
+    add(
+      "DELAYED_QUOTE",
+      "warn",
+      `the last price is ${ageText(age)} old (a delayed feed, or a closed market): fine to plan on paper, read a live price before a real order`,
+    );
+  else if (!Number.isFinite(age) || age > c.maxQuoteAgeMs)
     add(
       "STALE_QUOTE",
       "block",
-      `the last price is ${Number.isFinite(age) ? `${Math.round(age / 60_000)} min` : "of unknown"} old (limit ${Math.round(c.maxQuoteAgeMs / 60_000)} min) — refresh before ordering`,
+      `the last price is ${Number.isFinite(age) ? ageText(age) : "of unknown age,"} old (limit ${Math.round(c.maxQuoteAgeMs / 60_000)} min) — refresh before ordering`,
     );
   // An end-of-day close is stamped at the end of its day, so today's close is "ahead" of now.
-  else add("FRESH_QUOTE", "pass", age < 0 ? "last price is today's close" : `last price ${Math.round(age / 60_000)} min old`);
+  else add("FRESH_QUOTE", "pass", age < 0 ? "last price is today's close" : `last price ${ageText(age)} old`);
   const band = Math.abs(o.price / c.lastPrice - 1) * 100;
   if (o.orderType === "market") add("MARKET_ORDER", "warn", "a market order accepts any price: prefer a limit inside the spread");
   if (band > 10) add("PRICE_BAND", "block", `the order price is ${pct(band)} away from the last price ${c.lastPrice}: a typo?`);

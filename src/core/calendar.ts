@@ -54,9 +54,9 @@ export const MARKETS: Record<CalendarMarket, MarketSpec> = {
     id: "XPAR",
     name: "Euronext (Paris, Amsterdam, Brussels, Lisbon, Dublin)",
     timeZone: "Europe/Paris",
-    mics: ["XPAR", "XAMS", "XBRU", "XLIS", "XMSM", "ALXP", "XMLI", "ETFP", "TNLA", "ALXB", "ALXL", "XESM"],
+    mics: ["XPAR", "XAMS", "XBRU", "XLIS", "XMSM", "XPMC", "XAMC", "ALXP", "XMLI", "TNLA", "ALXB", "ALXL", "XESM"],
   },
-  XMIL: { id: "XMIL", name: "Euronext Milan", timeZone: "Europe/Rome", mics: ["MTAA", "EXGM"] },
+  XMIL: { id: "XMIL", name: "Euronext Milan", timeZone: "Europe/Rome", mics: ["MTAA", "EXGM", "ETFP"] },
   XOSL: { id: "XOSL", name: "Euronext Oslo", timeZone: "Europe/Oslo", mics: ["XOSL", "MERK", "XOAS"] },
   CRYPTO: { id: "CRYPTO", name: "Crypto venues (24/7)", timeZone: "UTC", mics: [] },
 };

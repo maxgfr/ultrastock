@@ -185,7 +185,8 @@ describe("US market fixtures", () => {
       asked.push(url);
       const d = /CNMSshvol(\d{8})\.txt$/.exec(url)?.[1] ?? "";
       const weekday = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T00:00:00Z`).getUTCDay() % 6 !== 0;
-      if (!weekday) return new Response("", { status: 403 });
+      // As the CDN answers for a day without a file (its bucket's own 403).
+      if (!weekday) return new Response("<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>", { status: 403 });
       return new Response(`Date|Symbol|ShortVolume|ShortExemptVolume|TotalVolume|Market\n${d}|NVDA|40|0|100|Q\n${d}|AAPL|1|0|2|Q\n`);
     });
     try {

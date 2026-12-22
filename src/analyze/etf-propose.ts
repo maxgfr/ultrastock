@@ -40,6 +40,7 @@ import { mapLimit, writeArtifact } from "../engine.js";
 import { type AmundiFacts, amundiFacts } from "../providers/funds/amundi.js";
 import type { FundComposition } from "../providers/funds/common.js";
 import { tradingviewScan } from "../providers/markets/tradingview.js";
+import { MULTI_CURRENCY } from "../providers/euronext.js";
 import { resolveSymbol } from "../providers/router.js";
 import {
   dedupeListings,
@@ -536,14 +537,15 @@ export function etfYahooSymbol(ticker: string): string | undefined {
  * Amsterdam / Brussels / Lisbon / Dublin listing (found through the ISIN,
  * Paris first), else its Xetra listing, else another mapped venue (London,
  * SIX, Vienna, Madrid, Milan), else the ISIN. Euronext Milan's ETF segment
- * (ETFP) is not a suffix the router maps, and its daily history is short.
+ * (ETFP, `.MI`) is left out: its daily history is short.
  */
 export async function etfTargetSymbol(m: TvMatch, listings: readonly TvMatch[] = [m]): Promise<string> {
   const isin = tvStr(m, "isin");
   if (isin && !isin.startsWith("US"))
     try {
       const r = await resolveSymbol(isin);
-      if (/\.(?:PA|AS|BR|LS|IR)$/.test(r.instrument.symbol)) return r.instrument.symbol;
+      // A fund found only on a multi-currency segment (its USD line) is better bought on another venue's main line.
+      if (/\.(?:PA|AS|BR|LS|IR)$/.test(r.instrument.symbol) && !MULTI_CURRENCY.has(r.instrument.mic ?? "")) return r.instrument.symbol;
     } catch (e) {
       // A replay without this lookup is a stale fixture, not a fund off Euronext.
       if (e instanceof FixtureMiss) throw e;

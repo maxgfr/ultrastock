@@ -9,7 +9,7 @@
 // turn a broken gate into a green one.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { awaitHostSlot, contentHash, httpGet, httpJson, sleep, writeFileAtomic } from "../engine.js";
+import { cacheMode, awaitHostSlot, contentHash, httpGet, httpJson, sleep, writeFileAtomic } from "../engine.js";
 import { VERSION } from "../version.js";
 import { withFileLockSync } from "./lock.js";
 import { dataCacheDir } from "./paths.js";
@@ -133,6 +133,15 @@ export interface NetResponse {
 
 export class FixtureMiss extends Error {}
 
+/**
+ * Does a file store say the file is not there? A 404 — or an S3 bucket's own
+ * 403, an XML AccessDenied or NoSuchKey (what it answers for a missing key it
+ * does not let list). Any other 403 is a refusal by the site's edge (a bot
+ * challenge, a blocked network): nothing is known about the file.
+ */
+export const missingObject = (res: Pick<NetResponse, "status" | "body">): boolean =>
+  res.status === 404 || (res.status === 403 && /<Code>\s*(?:AccessDenied|NoSuchKey)\s*<\/Code>/.test(res.body));
+
 function requestKey(url: string, opts: FetchOptions, binary = false): string {
   if (binary) return contentHash(`BYTES ${url}`).slice(0, 20);
   return contentHash(`${opts.method ?? "GET"} ${url} ${opts.json === undefined ? "" : JSON.stringify(opts.json)}`).slice(0, 20);
@@ -154,6 +163,16 @@ function fixturePath(dir: string, key: string): string {
 }
 
 /** Fetch a URL as text, live, recorded or replayed. Never throws on HTTP errors — `ok` says. */
+/** With `--offline` no request leaves: what the dataset cache did not serve is unavailable. */
+const offline = (url: string) => ({
+  ok: false,
+  status: 0,
+  body: "",
+  url,
+  fetchedAt: new Date().toISOString(),
+  error: "--offline: not in the cache, not requested",
+});
+
 export async function fetchText(url: string, opts: FetchOptions = {}): Promise<NetResponse> {
   const shown = opts.recordAs ?? url;
   const key = requestKey(shown, opts);
@@ -164,6 +183,7 @@ export async function fetchText(url: string, opts: FetchOptions = {}): Promise<N
     const rec = JSON.parse(readFileSync(path, "utf8")) as { response: NetResponse };
     return { ...rec.response, replayed: true };
   }
+  if (cacheMode().offline) return offline(shown);
   // A GET already answered, or in flight, in this process is that answer. A request that names who may be reached
   // (`authorizeUrl`) is a link from outside, read once; `fresh` asks for a new read.
   if ((opts.method ?? "GET") !== "GET" || opts.authorizeUrl || opts.fresh) return requestText(url, opts, shown, key);
@@ -353,6 +373,7 @@ export async function fetchBytes(url: string, opts: FetchOptions = {}): Promise<
     const { bodyBase64, contentType, ...response } = rec.response;
     return { ...response, bytes: Buffer.from(bodyBase64 ?? "", "base64"), contentType: contentType ?? "", replayed: true };
   }
+  if (cacheMode().offline) return { ...offline(url), bytes: Buffer.alloc(0), contentType: "" };
   if (opts.hostIntervalMs) await awaitPace(url, opts.hostIntervalMs);
   const userAgent = !opts.userAgent || opts.userAgent === "browser" ? BROWSER_UA : opts.userAgent;
   const fetchedAt = new Date().toISOString();

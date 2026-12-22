@@ -18,6 +18,7 @@
 // folded in — `adjclose` would). London quotes in pence (GBp), Johannesburg in
 // cents (ZAc), Tel Aviv in agorot (ILA): converted to GBP, ZAR and ILS here,
 // and said so. Splits and dividends come back as their own dataset.
+import { SUBUNITS } from "../../core/currency.js";
 import type { Dataset, Point } from "../../core/datasets.js";
 import { clockNow, fetchJson, politeUa } from "../../core/net.js";
 import { type AssetKind, type Bar, changeAgainst, type Instrument, type Interval, type PriceSeries, ProviderError, type QuoteResult } from "../types.js";
@@ -136,14 +137,6 @@ export const YAHOO_UNPRICED: Record<string, string> = {
   LM: "Yahoo serves Lima (.LM) listings with no currency and no last price (it tags them as mutual funds), and Lima lists both PEN and USD lines — not priced here; a Lima issuer's US line (BAP, SCCO, BVN) is",
 };
 
-/** Sub-unit currencies Yahoo quotes in, and the unit they divide into. */
-const SUBUNITS: Record<string, { currency: string; per: number; name: string }> = {
-  GBp: { currency: "GBP", per: 100, name: "pence" },
-  GBX: { currency: "GBP", per: 100, name: "pence" },
-  ZAc: { currency: "ZAR", per: 100, name: "cents" },
-  ILA: { currency: "ILS", per: 100, name: "agorot" },
-};
-
 const KINDS: Record<string, AssetKind> = { EQUITY: "equity", ETF: "etf", INDEX: "index", MUTUALFUND: "fund", CRYPTOCURRENCY: "crypto" };
 
 /** A Yahoo symbol's suffix and ticker: 7203.T → T / 7203, 6488.TWO → TWO / 6488. */
@@ -215,6 +208,24 @@ export interface YahooChart {
   notes: string[];
 }
 
+/**
+ * Yahoo stores prices as 32-bit floats and prints them widened to 64
+ * (187.1999969482422 for 187.2): the shortest decimal that is the same 32-bit
+ * float is the price that was quoted. A value with more precision than that is
+ * left as sent.
+ */
+export function quoted(x: number): number {
+  if (!Number.isFinite(x) || Math.fround(x) !== x) return x;
+  for (let p = 1; p <= 9; p++) {
+    const d = Number(x.toPrecision(p));
+    if (Math.fround(d) === x) return d;
+  }
+  return x;
+}
+
+/** A quoted price out of its sub-unit (pence → pounds), without the division's own binary noise. */
+const inUnits = (x: number, divisor: number): number => (divisor === 1 ? quoted(x) : Number((quoted(x) / divisor).toPrecision(12)));
+
 /** The session date of a Yahoo timestamp, in the exchange's own time zone. */
 function sessionDate(ts: number, gmtoffset = 0): string {
   return new Date((ts + gmtoffset) * 1000).toISOString().slice(0, 10);
@@ -239,23 +250,27 @@ export function parseYahooChart(body: ChartBody, interval: Interval = "1d", clos
   const q = r.indicators?.quote?.[0] ?? {};
   const ts = r.timestamp ?? [];
   const bars: Bar[] = [];
+  const empty: string[] = [];
   const regular = meta.currentTradingPeriod?.regular;
   for (let i = 0; i < ts.length; i++) {
     const close = q.close?.[i];
-    if (close === null || close === undefined || !Number.isFinite(close)) continue;
     const t = ts[i]!;
     if (closedBefore !== undefined) {
       if (interval === "1w" && t + 7 * 86400 > closedBefore) continue;
       if (interval === "1d" && regular && t >= regular.start && closedBefore < regular.end) continue;
       if (!daily && t > closedBefore) continue;
     }
+    if (close === null || close === undefined || !Number.isFinite(close)) {
+      if (daily) empty.push(sessionDate(t, meta.gmtoffset));
+      continue;
+    }
     const open = q.open?.[i] ?? close;
     const bar: Bar = {
       date: daily ? sessionDate(t, meta.gmtoffset) : new Date(t * 1000).toISOString(),
-      open: open / divisor,
-      high: (q.high?.[i] ?? Math.max(open, close)) / divisor,
-      low: (q.low?.[i] ?? Math.min(open, close)) / divisor,
-      close: close / divisor,
+      open: inUnits(open, divisor),
+      high: inUnits(q.high?.[i] ?? Math.max(open, close), divisor),
+      low: inUnits(q.low?.[i] ?? Math.min(open, close), divisor),
+      close: inUnits(close, divisor),
     };
     const v = q.volume?.[i];
     if (v !== null && v !== undefined) bar.volume = v;
@@ -264,8 +279,12 @@ export function parseYahooChart(body: ChartBody, interval: Interval = "1d", clos
   // Yahoo can repeat the last session (a live row after the daily ones): keep the last of each date.
   const byDate = new Map<string, Bar>();
   for (const b of bars) byDate.set(b.date, b);
+  // A session Yahoo lists with no close: said when it is newer than the last bar, or the last bar reads as the latest close.
+  const latest = [...byDate.keys()].sort().at(-1);
+  const missing = latest === undefined ? [] : [...new Set(empty)].filter((d) => d > latest).sort();
+  if (missing.length) notes.push(`Yahoo lists no close for ${missing.join(", ")}: the last bar is ${latest}, not the latest session`);
   const dividends = Object.values(r.events?.dividends ?? {})
-    .map((d) => ({ date: sessionDate(d.date, meta.gmtoffset), amount: d.amount / divisor }))
+    .map((d) => ({ date: sessionDate(d.date, meta.gmtoffset), amount: inUnits(d.amount, divisor) }))
     .sort((a, b) => a.date.localeCompare(b.date));
   const splits = Object.values(r.events?.splits ?? {})
     .map((s) => ({ date: sessionDate(s.date, meta.gmtoffset), numerator: s.numerator, denominator: s.denominator }))
@@ -384,9 +403,9 @@ export async function yahooQuote(instrument: Instrument, now: Date = clockNow())
   const parsed = parseYahooChart(res.body);
   const meta = res.body.chart!.result![0]!.meta;
   if (!parsed || meta.regularMarketPrice === undefined) throw new ProviderError(SOURCE, `no price for ${instrument.venueId}`);
-  const price = meta.regularMarketPrice / parsed.divisor;
+  const price = inUnits(meta.regularMarketPrice, parsed.divisor);
   const prevRaw = meta.previousClose ?? meta.chartPreviousClose;
-  const previousClose = prevRaw === undefined ? undefined : prevRaw / parsed.divisor;
+  const previousClose = prevRaw === undefined ? undefined : inUnits(prevRaw, parsed.divisor);
   const at = meta.regularMarketTime ? new Date(meta.regularMarketTime * 1000).toISOString() : now.toISOString();
   return {
     instrument,

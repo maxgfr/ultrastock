@@ -59,7 +59,8 @@ describe("calendar", () => {
     expect(isTradingDay("CRYPTO", "2026-10-24")).toBe(true);
     expect(nextSessions("XPAR", "2026-04-02", 2).map((s) => s.date)).toEqual(["2026-04-02", "2026-04-07"]);
     expect(addSessions("XNYS", "2026-11-25", 2)).toBe("2026-11-30");
-    expect(marketForMic("ETFP")).toBe("XPAR");
+    expect(marketForMic("ETFP")).toBe("XMIL");
+    expect(marketForMic("XPMC")).toBe("XPAR");
     expect(marketForMic("MTAA")).toBe("XMIL");
     expect(marketForMic("NASDAQ-GS")).toBe("XNYS");
   });

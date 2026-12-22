@@ -5,7 +5,9 @@
 //   /api/quote/<SYM>/info?assetclass=stocks|etf|index
 //   /api/quote/<SYM>/historical?assetclass=…&fromdate=…&todate=…&limit=9999
 import { cachedJson, TTL } from "../core/cache.js";
+import { localTimeToUtc } from "../core/calendar.js";
 import { parseLooseNumber } from "../core/csv.js";
+import { cacheMode } from "../engine.js";
 import { fetchJson } from "../core/net.js";
 import { isoDayOf as isoDay } from "./fundamentals/util.js";
 import { type AssetKind, type Bar, type Instrument, type PriceSeries, ProviderError, type QuoteResult } from "./types.js";
@@ -22,7 +24,11 @@ interface InfoData {
   companyName?: string;
   exchange?: string;
   stockType?: string;
+  /** "Open", "Closed", "Pre-Market", "After-Hours", "Global Trading Session" (overnight). */
+  marketStatus?: string;
   primaryData?: { lastSalePrice?: string; netChange?: string; percentageChange?: string; lastTradeTimestamp?: string; isRealTime?: boolean };
+  /** Outside the regular session: the last regular close, stamped "Closed at Dec 21, 2026 4:00 PM ET". */
+  secondaryData?: { lastSalePrice?: string; lastTradeTimestamp?: string } | null;
 }
 
 async function info(symbol: string, assetClass: AssetClass) {
@@ -36,11 +42,19 @@ export async function resolveNasdaq(symbol: string): Promise<Instrument> {
   const sym = symbol.toUpperCase().replace(/\.US$/, "");
   const found = await cachedJson(`nasdaq:resolve:${sym}`, TTL.reference, async () => {
     for (const ac of ASSET_CLASSES) {
-      const { data } = await info(sym, ac);
+      const { res, data } = await info(sym, ac);
+      // An unknown ticker is a 200 with no data (or a 4xx): anything else says nothing about the listing.
+      if (!data && (!res.status || res.status === 429 || res.status === 403 || res.status >= 500))
+        throw new ProviderError(
+          SOURCE,
+          `${sym} could not be looked up (${res.status}${res.error ? `, ${res.error}` : ""}) — whether it is listed is unknown`,
+          res.status,
+        );
       if (data?.symbol) return { assetClass: ac, name: data.companyName, exchange: data.exchange };
     }
     return undefined;
   });
+  if (!found && cacheMode().offline) throw new ProviderError(SOURCE, `${sym} was not looked up (offline and not cached)`, 0);
   if (!found) throw new ProviderError(SOURCE, `no US listing for ${sym}`);
   return {
     symbol: sym,
@@ -84,6 +98,16 @@ export function monthDayYear(s: string): string | undefined {
   return m && month >= 0 ? `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[2]!.padStart(2, "0")}` : undefined;
 }
 
+/** "Dec 22, 2026 3:24 AM ET" → "2026-12-22T03:24:00-05:00", its New York offset kept so the day stays the session's; undefined without a time. */
+export function easternInstant(s: string): string | undefined {
+  const day = monthDayYear(s);
+  const m = /\b(\d{1,2}):(\d{2})\s*([AP])M\s*ET\b/i.exec(s);
+  if (!day || !m) return undefined;
+  const hhmm = `${String((Number(m[1]) % 12) + (m[3]!.toUpperCase() === "P" ? 12 : 0)).padStart(2, "0")}:${m[2]}`;
+  const behind = (localTimeToUtc(day, hhmm, "America/New_York").getTime() - Date.parse(`${day}T${hhmm}:00Z`)) / 3_600_000;
+  return `${day}T${hhmm}:00-${String(behind).padStart(2, "0")}:00`;
+}
+
 export async function nasdaqHistory(instrument: Instrument, from: Date, to: Date): Promise<PriceSeries> {
   const sym = instrument.venueId.split("|")[0]!;
   const url = `${BASE}/quote/${encodeURIComponent(sym)}/historical?assetclass=${assetClassOf(instrument)}&fromdate=${isoDay(from)}&todate=${isoDay(to)}&limit=9999`;
@@ -111,17 +135,28 @@ export async function nasdaqQuote(instrument: Instrument): Promise<QuoteResult> 
   const { res, data } = await info(sym, assetClassOf(instrument));
   const p = data?.primaryData;
   const price = parseLooseNumber(p?.lastSalePrice);
-  if (!data || price === undefined) throw new ProviderError(SOURCE, `no quote for ${sym} (${res.status})`, res.status);
+  if (!data || price === undefined) throw new ProviderError(SOURCE, `no quote for ${sym} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   const change = parseLooseNumber(p?.netChange);
   const changePct = parseLooseNumber(p?.percentageChange);
+  const stamp = p?.lastTradeTimestamp ?? "";
+  // Trades go on overnight, before the open and after the close: such a price is no session's close, and is said so.
+  const status = data.marketStatus ?? "";
+  const notes: string[] = [];
+  if (/pre-?market|after-?hours|global trading|overnight/i.test(status) && easternInstant(stamp)) {
+    const close = parseLooseNumber(data.secondaryData?.lastSalePrice);
+    const day = monthDayYear((data.secondaryData?.lastTradeTimestamp ?? "").replace(/^closed at\s*/i, ""));
+    notes.push(
+      `traded outside the regular session (${status}): thinner than the day's market, not an official close${close !== undefined ? ` — last regular close ${close} USD${day ? ` (${day})` : ""}` : ""}`,
+    );
+  }
   return {
     instrument,
     price,
     change,
     changePct,
     previousClose: change !== undefined ? Number((price - change).toFixed(6)) : undefined,
-    at: monthDayYear(p?.lastTradeTimestamp ?? "") ?? res.fetchedAt.slice(0, 10),
+    at: easternInstant(stamp) ?? monthDayYear(stamp) ?? res.fetchedAt.slice(0, 10),
     provenance: { source: SOURCE, url: res.url, fetchedAt: res.fetchedAt, delay: p?.isRealTime ? "realtime-nls" : "delayed", official: false },
-    notes: [],
+    notes,
   };
 }

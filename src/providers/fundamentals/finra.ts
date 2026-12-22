@@ -14,7 +14,7 @@
 import { cachedJson, TTL } from "../../core/cache.js";
 import { csvRecords, parseLooseNumber } from "../../core/csv.js";
 import type { Dataset, Point } from "../../core/datasets.js";
-import { clockNow, fetchJson, fetchText } from "../../core/net.js";
+import { clockNow, fetchJson, fetchText, missingObject } from "../../core/net.js";
 import { ProviderError } from "../types.js";
 import { daysBetween, isoDayOf } from "./util.js";
 
@@ -83,7 +83,7 @@ async function fromApi(sym: string, sessions: number, now: Date) {
 async function readFile(u: string, sym: string): Promise<{ row?: ShortVolumeDay; fetchedAt: string } | undefined> {
   const res = await fetchText(u, { accept: "text/plain", retries: 0 });
   if (!res.ok) {
-    if (res.status === 403 || res.status === 404) return undefined;
+    if (missingObject(res)) return undefined;
     throw new ProviderError(FINRA_SOURCE, `${u} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   }
   return { row: parseRegShoFile(res.body, sym), fetchedAt: res.fetchedAt };

@@ -16,7 +16,7 @@ import { mapLimit } from "../../engine.js";
 import type { Dataset, Point } from "../../core/datasets.js";
 import { isTradingDay } from "../../core/calendar.js";
 import { csvRecords, parseLooseNumber } from "../../core/csv.js";
-import { clockNow, fetchJson, fetchText } from "../../core/net.js";
+import { clockNow, fetchJson, fetchText, missingObject } from "../../core/net.js";
 import { ProviderError } from "../types.js";
 import { epochDay, isoDate, type Observation, requireOk, seriesPoints, usSlashDate } from "./common.js";
 
@@ -222,7 +222,8 @@ export function parseCboeHistory(text: string, symbol: string): Observation[] {
 export async function cboeIndexHistory(symbol = "VIX", days = 30, now: Date = clockNow()): Promise<Dataset> {
   const s = symbol.toUpperCase();
   const res = await fetchText(`https://cdn.cboe.com/api/global/us_indices/daily_prices/${encodeURIComponent(s)}_History.csv`, { accept: "text/csv" });
-  if (res.status === 403 || res.status === 404) throw new ProviderError("cboe", `no daily history for ${s}`, 404);
+  if (missingObject(res)) throw new ProviderError("cboe", `no daily history for ${s}`, 404);
+  if (res.status === 403) throw new ProviderError("cboe", `Cboe refused the request for the ${s} history (HTTP 403)`, 403);
   requireOk("cboe", res, `${s} daily history`);
   const from = isoDate(new Date(now.getTime() - days * 86_400_000));
   const obs = parseCboeHistory(res.body, s).filter((o) => o.date >= from);
@@ -284,9 +285,11 @@ export async function cboePutCall(now: Date = clockNow()): Promise<Dataset> {
   let day = isoDate(now);
   if (!isTradingDay("XNYS", day) || now.getUTCHours() < 22) day = previousSession(day);
   let lastStatus = 0;
+  let refused = false;
   for (let i = 0; i < 3; i++, day = previousSession(day)) {
     const res = await fetchJson<CboeStats>(`https://cdn.cboe.com/data/us/options/market_statistics/daily/${day}_daily_options`);
     lastStatus = res.status;
+    refused = res.status === 403 && !missingObject(res);
     if (!res.ok || !res.data) continue;
     const points = parseCboePutCall(res.data, day);
     if (!points.length) continue;
@@ -306,5 +309,6 @@ export async function cboePutCall(now: Date = clockNow()): Promise<Dataset> {
       notes: ["Volume-based ratios for Cboe's own options exchanges, not the whole US options market."],
     };
   }
+  if (refused) throw new ProviderError("cboe", "Cboe refused the request for the put/call statistics (HTTP 403)", 403);
   throw new ProviderError("cboe", `no put/call statistics for the last 3 sessions (HTTP ${lastStatus})`, lastStatus === 403 ? 404 : lastStatus);
 }

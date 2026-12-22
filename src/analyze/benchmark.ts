@@ -34,7 +34,7 @@ export function chooseBenchmark(convention: { symbol: string; why: string } | un
 export function listingConvention(market: string, mic?: string): { symbol: string; why: string } | undefined {
   if (market === "crypto") return undefined;
   if (market === "us") return { symbol: "SPY", why: "convention: a US listing is measured against SPY (S&P 500)" };
-  if (mic === "XPAR" || mic === "ETFP") return { symbol: "FR0003500008", why: "convention: a Paris listing is measured against the CAC 40" };
+  if (mic === "XPAR") return { symbol: "FR0003500008", why: "convention: a Paris listing is measured against the CAC 40" };
   return { symbol: "CW8.PA", why: "convention: a listing outside the US and Paris is measured against CW8.PA (MSCI World, EUR)" };
 }
 

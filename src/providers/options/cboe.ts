@@ -8,9 +8,9 @@
 // IV, greeks, open interest and volume, plus the underlying's quote and CBOE's
 // 30-day IV index. Large underlyings are large files (AAPL ≈ 1.5 MB, SPX ≈
 // 13 MB): read once, summarised per expiry, and the raw chain kept typed for
-// analytics. An unknown symbol is an S3 "AccessDenied" (403): not found.
+// analytics. An unknown symbol is an S3 "AccessDenied" (403): not found. Any other 403 is a refusal: unknown.
 import type { Dataset } from "../../core/datasets.js";
-import { clockNow, fetchJson } from "../../core/net.js";
+import { clockNow, fetchJson, missingObject } from "../../core/net.js";
 import { ProviderError } from "../types.js";
 import { chainDataset, type OptionChain, type OptionContract } from "./chain.js";
 
@@ -100,7 +100,9 @@ export async function cboeChain(symbol: string): Promise<OptionChain & { iv30?: 
   const url = `${BASE}/${file}.json`;
   const res = await fetchJson<CboeBody>(url, { maxBytes: 64 * 1024 * 1024, timeoutMs: 60_000 });
   if (!res.ok || !res.data?.data) {
-    if (res.status === 403 || res.status === 404) throw new ProviderError(SOURCE, `CBOE lists no options on ${symbol} (${file})`, 404);
+    if (missingObject(res)) throw new ProviderError(SOURCE, `CBOE lists no options on ${symbol} (${file})`, 404);
+    if (res.status === 403)
+      throw new ProviderError(SOURCE, `CBOE refused the request for ${file} (HTTP 403) — whether it has listed options is unknown from this network`, 403);
     throw new ProviderError(SOURCE, `option chain for ${file} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   }
   const d = res.data.data;

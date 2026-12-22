@@ -254,9 +254,15 @@ export async function gateContextFor(
     quoteAt: eod ? `${quote.at.slice(0, 10)}T23:59:59Z` : quote.at,
     now,
     maxQuoteAgeMs: eod ? 4 * 86_400_000 : 15 * 60_000,
+    // A paper order fills at the last price known, whenever that is: the delayed venues (Xetra, London…) and a market
+    // that has closed can be planned on, with a warning. A live order, and a coin that trades at all hours, cannot.
+    ...(order.venue === "paper" && kinds[order.symbol] !== "crypto" && kinds[order.symbol] !== "prediction" ? { oldestQuoteMs: 4 * 86_400_000 } : {}),
     breaker: breakerState(readEquity(bookName, warn), closedTradeResults(txs), profile.limits, now),
     events: opts.events,
   };
-  if (eod) notes.push(`${order.symbol}: end-of-day prices — the order is checked against the last official close of ${quote.at.slice(0, 10)}`);
+  if (eod)
+    notes.push(
+      `${order.symbol}: end-of-day prices — the order is checked against the last ${quote.provenance.official ? "official " : ""}close of ${quote.at.slice(0, 10)}`,
+    );
   return { ctx, quote, profile, notes, equityBase: valued.totalBase, pegs: fx.pegs };
 }

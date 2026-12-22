@@ -6,8 +6,8 @@ import { resolve as resolve26 } from "path";
 import { pathToFileURL } from "url";
 
 // src/analyze/pack.ts
-import { mkdirSync as mkdirSync9, readFileSync as readFileSync15 } from "fs";
-import { join as join16 } from "path";
+import { mkdirSync as mkdirSync9, readFileSync as readFileSync16 } from "fs";
+import { join as join17 } from "path";
 
 // src/vendor/webindex-engine.mjs
 import { tmpdir } from "os";
@@ -3820,12 +3820,12 @@ function alignFrames(frames, segments, chapters) {
 }
 function framesMarkdown(meta2, frames, note) {
   const out = [`# ${meta2.title} \u2014 frames`, "", `- URL: ${meta2.webpageUrl}`, `- ${note}`, ""];
-  const quoted = /* @__PURE__ */ new Set();
+  const quoted2 = /* @__PURE__ */ new Set();
   for (const f3 of frames) {
     out.push(`## [${f3.stamp}]${f3.chapter ? ` ${f3.chapter}` : ""}`, "", `![${f3.stamp}](${f3.file})`, "");
     const lines = f3.text ? f3.text.split("\n") : [];
-    const fresh = lines.filter((l) => !quoted.has(l));
-    for (const l of fresh) quoted.add(l);
+    const fresh = lines.filter((l) => !quoted2.has(l));
+    for (const l of fresh) quoted2.add(l);
     if (fresh.length) out.push(...fresh.map((l) => `> ${l}`), "");
     else if (lines.length) out.push(`_(said over the passage quoted above, from ${lines[0].slice(0, lines[0].indexOf("]") + 1)})_`, "");
     else out.push("_(nothing said around this frame)_", "");
@@ -13336,14 +13336,14 @@ function extractClaimUnits(text2, opts = {}) {
         continue;
       }
       flush();
-      const quoted = [];
+      const quoted2 = [];
       while (i < lines.length && !skip(i)) {
         if (!/^\s*>/.test(stripInlineCode(lines[i]))) break;
         const dq = stored(lines[i]).replace(/^\s*>\s?/, "").trim();
-        if (dq) quoted.push(dq);
+        if (dq) quoted2.push(dq);
         i++;
       }
-      if (quoted.length) units.push(tag({ kind: "text", text: quoted.join(" ") }));
+      if (quoted2.length) units.push(tag({ kind: "text", text: quoted2.join(" ") }));
       continue;
     }
     if (isListItem(line2)) {
@@ -14688,6 +14688,7 @@ function netMode() {
 var refusedUrl = (res) => /^URL (?:not authorized|authorization failed)/.test(res.error ?? "");
 var FixtureMiss = class extends Error {
 };
+var missingObject = (res) => res.status === 404 || res.status === 403 && /<Code>\s*(?:AccessDenied|NoSuchKey)\s*<\/Code>/.test(res.body);
 function requestKey(url, opts, binary = false) {
   if (binary) return contentHash(`BYTES ${url}`).slice(0, 20);
   return contentHash(`${opts.method ?? "GET"} ${url} ${opts.json === void 0 ? "" : JSON.stringify(opts.json)}`).slice(0, 20);
@@ -14699,6 +14700,14 @@ function whole(r3, maxBytes = MAX_BYTES) {
 function fixturePath(dir2, key2) {
   return join13(dir2, "http", `${key2}.json`);
 }
+var offline = (url) => ({
+  ok: false,
+  status: 0,
+  body: "",
+  url,
+  fetchedAt: (/* @__PURE__ */ new Date()).toISOString(),
+  error: "--offline: not in the cache, not requested"
+});
 async function fetchText(url, opts = {}) {
   const shown = opts.recordAs ?? url;
   const key2 = requestKey(shown, opts);
@@ -14709,6 +14718,7 @@ async function fetchText(url, opts = {}) {
     const rec = JSON.parse(readFileSync12(path2, "utf8"));
     return { ...rec.response, replayed: true };
   }
+  if (cacheMode().offline) return offline(shown);
   if ((opts.method ?? "GET") !== "GET" || opts.authorizeUrl || opts.fresh) return requestText(url, opts, shown, key2);
   const memoKey = JSON.stringify([shown, opts.userAgent ?? "", opts.accept ?? "", opts.headers ?? {}, opts.maxBytes ?? 0]);
   const hit = memo.get(memoKey);
@@ -14858,6 +14868,7 @@ async function fetchBytes(url, opts = {}) {
     const { bodyBase64, contentType, ...response } = rec.response;
     return { ...response, bytes: Buffer.from(bodyBase64 ?? "", "base64"), contentType: contentType ?? "", replayed: true };
   }
+  if (cacheMode().offline) return { ...offline(url), bytes: Buffer.alloc(0), contentType: "" };
   if (opts.hostIntervalMs) await awaitPace(url, opts.hostIntervalMs);
   const userAgent = !opts.userAgent || opts.userAgent === "browser" ? BROWSER_UA : opts.userAgent;
   const fetchedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -15198,19 +15209,19 @@ function parseCsvText(text2, delimiter3) {
   const rows = [];
   let row = [];
   let cell4 = "";
-  let quoted = false;
+  let quoted2 = false;
   for (let i = 0; i < src2.length; i++) {
     const ch = src2[i];
-    if (quoted) {
+    if (quoted2) {
       if (ch === '"') {
         if (src2[i + 1] === '"') {
           cell4 += '"';
           i++;
-        } else quoted = false;
+        } else quoted2 = false;
       } else cell4 += ch;
       continue;
     }
-    if (ch === '"' && cell4 === "") quoted = true;
+    if (ch === '"' && cell4 === "") quoted2 = true;
     else if (ch === sep4) {
       row.push(cell4);
       cell4 = "";
@@ -15298,15 +15309,48 @@ function finiteNumber(v) {
 var BASE2 = "https://live.euronext.com";
 var SOURCE2 = "euronext";
 var SUFFIX_MICS = {
-  PA: ["XPAR", "ALXP", "XMLI"],
-  AS: ["XAMS", "TNLA"],
+  PA: ["XPAR", "ALXP", "XMLI", "XPMC"],
+  AS: ["XAMS", "TNLA", "XAMC"],
   BR: ["XBRU", "ALXB"],
   LS: ["XLIS", "ALXL"],
-  MI: ["MTAA", "EXGM"],
+  MI: ["MTAA", "EXGM", "ETFP"],
   OL: ["XOSL", "MERK", "XOAS"],
   IR: ["XMSM", "XESM"]
 };
-var MIC_CURRENCY = { XOSL: "NOK", MERK: "NOK", XOAS: "NOK" };
+var MIC_CURRENCY = {
+  XPAR: "EUR",
+  ALXP: "EUR",
+  XMLI: "EUR",
+  TNLA: "EUR",
+  ALXB: "EUR",
+  XLIS: "EUR",
+  ALXL: "EUR",
+  MTAA: "EUR",
+  EXGM: "EUR",
+  ETFP: "EUR",
+  XESM: "EUR",
+  XOSL: "NOK",
+  MERK: "NOK",
+  XOAS: "NOK"
+};
+var MULTI_CURRENCY = /* @__PURE__ */ new Set(["XPMC", "XAMC"]);
+async function tradingCurrency(l) {
+  const known = MIC_CURRENCY[l.mic];
+  if (known) return known;
+  const id = `${l.isin}-${l.mic}`;
+  const read3 = await cachedJson(`euronext:currency:${id}`, TTL.reference, async () => {
+    const res = await fetchText(`${BASE2}/en/ajax/getFactsheetInfoBlock/STOCK/${id}/fs_tradinginfo_block`, { accept: "text/html,*/*" });
+    if (!res.ok)
+      throw new ProviderError(
+        SOURCE2,
+        `the trading currency of ${id} could not be read (${res.status}${res.error ? `, ${res.error}` : ""}) \u2014 not priced in a guessed one`,
+        res.status
+      );
+    return /Trading currency\s*([A-Z]{3})\b/.exec(stripTags(res.body).replace(/\s+/g, " "))?.[1];
+  });
+  if (!read3) throw new ProviderError(SOURCE2, `Euronext states no trading currency for ${id} \u2014 not priced in a guessed one`, 422);
+  return read3;
+}
 function kindFromLink(link) {
   if (link.includes("/equities/")) return "equity";
   if (link.includes("/etfs/") || link.includes("/etvs/") || link.includes("/trackers/")) return "etf";
@@ -15330,7 +15374,8 @@ async function searchEuronext(query2) {
     }
     return out;
   });
-  return listings ?? [];
+  if (!listings) throw new ProviderError(SOURCE2, `"${query2}" was not looked up (offline and not cached)`, 0);
+  return listings;
 }
 async function resolveEuronext(symbol) {
   const m = /^([A-Z0-9-]+)\.([A-Z]{2})$/i.exec(symbol);
@@ -15347,7 +15392,7 @@ async function resolveEuronext(symbol) {
     }
   } else if (isIsin2) {
     const same = listings.filter((l) => l.isin.toUpperCase() === symbol.toUpperCase());
-    pick3 = same.find((l) => l.mic === "XPAR") ?? same[0];
+    pick3 = same.find((l) => l.mic === "XPAR") ?? same.find((l) => l.mic === "XAMS") ?? same.find((l) => !MULTI_CURRENCY.has(l.mic)) ?? same[0];
   }
   if (!pick3) throw new ProviderError(SOURCE2, `no Euronext listing for ${symbol}`);
   const suffix = Object.entries(SUFFIX_MICS).find(([, mics]) => mics.includes(pick3.mic))?.[0];
@@ -15358,7 +15403,7 @@ async function resolveEuronext(symbol) {
     name: pick3.name,
     isin: pick3.isin,
     mic: pick3.mic,
-    currency: MIC_CURRENCY[pick3.mic] ?? "EUR",
+    currency: await tradingCurrency(pick3),
     venueId: `${pick3.isin}-${pick3.mic}`
   };
 }
@@ -15738,6 +15783,14 @@ async function krakenQuote(instrument, notes = []) {
   };
 }
 
+// src/core/currency.ts
+var SUBUNITS = {
+  GBp: { currency: "GBP", per: 100, name: "pence" },
+  GBX: { currency: "GBP", per: 100, name: "pence" },
+  ZAc: { currency: "ZAR", per: 100, name: "cents" },
+  ILA: { currency: "ILS", per: 100, name: "agorot" }
+};
+
 // src/providers/markets/yahoo.ts
 var HOSTS2 = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
 var SOURCE6 = "yahoo";
@@ -15822,12 +15875,6 @@ var YAHOO_VENUES = {
 var YAHOO_UNPRICED = {
   LM: "Yahoo serves Lima (.LM) listings with no currency and no last price (it tags them as mutual funds), and Lima lists both PEN and USD lines \u2014 not priced here; a Lima issuer's US line (BAP, SCCO, BVN) is"
 };
-var SUBUNITS = {
-  GBp: { currency: "GBP", per: 100, name: "pence" },
-  GBX: { currency: "GBP", per: 100, name: "pence" },
-  ZAc: { currency: "ZAR", per: 100, name: "cents" },
-  ILA: { currency: "ILS", per: 100, name: "agorot" }
-};
 var KINDS2 = { EQUITY: "equity", ETF: "etf", INDEX: "index", MUTUALFUND: "fund", CRYPTOCURRENCY: "crypto" };
 function splitSuffix(symbol) {
   const m = /^(.+)\.([A-Z]{1,3})$/.exec(symbol.toUpperCase());
@@ -15842,6 +15889,15 @@ function yahooUnpriced(symbol) {
   const parts = splitSuffix(symbol);
   return parts ? YAHOO_UNPRICED[parts.suffix] : void 0;
 }
+function quoted(x) {
+  if (!Number.isFinite(x) || Math.fround(x) !== x) return x;
+  for (let p = 1; p <= 9; p++) {
+    const d = Number(x.toPrecision(p));
+    if (Math.fround(d) === x) return d;
+  }
+  return x;
+}
+var inUnits = (x, divisor) => divisor === 1 ? quoted(x) : Number((quoted(x) / divisor).toPrecision(12));
 function sessionDate(ts, gmtoffset = 0) {
   return new Date((ts + gmtoffset) * 1e3).toISOString().slice(0, 10);
 }
@@ -15858,23 +15914,27 @@ function parseYahooChart(body, interval = "1d", closedBefore) {
   const q = r3.indicators?.quote?.[0] ?? {};
   const ts = r3.timestamp ?? [];
   const bars = [];
+  const empty = [];
   const regular = meta2.currentTradingPeriod?.regular;
   for (let i = 0; i < ts.length; i++) {
     const close = q.close?.[i];
-    if (close === null || close === void 0 || !Number.isFinite(close)) continue;
     const t = ts[i];
     if (closedBefore !== void 0) {
       if (interval === "1w" && t + 7 * 86400 > closedBefore) continue;
       if (interval === "1d" && regular && t >= regular.start && closedBefore < regular.end) continue;
       if (!daily && t > closedBefore) continue;
     }
+    if (close === null || close === void 0 || !Number.isFinite(close)) {
+      if (daily) empty.push(sessionDate(t, meta2.gmtoffset));
+      continue;
+    }
     const open2 = q.open?.[i] ?? close;
     const bar = {
       date: daily ? sessionDate(t, meta2.gmtoffset) : new Date(t * 1e3).toISOString(),
-      open: open2 / divisor,
-      high: (q.high?.[i] ?? Math.max(open2, close)) / divisor,
-      low: (q.low?.[i] ?? Math.min(open2, close)) / divisor,
-      close: close / divisor
+      open: inUnits(open2, divisor),
+      high: inUnits(q.high?.[i] ?? Math.max(open2, close), divisor),
+      low: inUnits(q.low?.[i] ?? Math.min(open2, close), divisor),
+      close: inUnits(close, divisor)
     };
     const v = q.volume?.[i];
     if (v !== null && v !== void 0) bar.volume = v;
@@ -15882,7 +15942,10 @@ function parseYahooChart(body, interval = "1d", closedBefore) {
   }
   const byDate = /* @__PURE__ */ new Map();
   for (const b of bars) byDate.set(b.date, b);
-  const dividends = Object.values(r3.events?.dividends ?? {}).map((d) => ({ date: sessionDate(d.date, meta2.gmtoffset), amount: d.amount / divisor })).sort((a, b) => a.date.localeCompare(b.date));
+  const latest2 = [...byDate.keys()].sort().at(-1);
+  const missing = latest2 === void 0 ? [] : [...new Set(empty)].filter((d) => d > latest2).sort();
+  if (missing.length) notes.push(`Yahoo lists no close for ${missing.join(", ")}: the last bar is ${latest2}, not the latest session`);
+  const dividends = Object.values(r3.events?.dividends ?? {}).map((d) => ({ date: sessionDate(d.date, meta2.gmtoffset), amount: inUnits(d.amount, divisor) })).sort((a, b) => a.date.localeCompare(b.date));
   const splits = Object.values(r3.events?.splits ?? {}).map((s) => ({ date: sessionDate(s.date, meta2.gmtoffset), numerator: s.numerator, denominator: s.denominator })).sort((a, b) => a.date.localeCompare(b.date));
   return { meta: meta2, currency, divisor, bars: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)), dividends, splits, notes };
 }
@@ -15975,9 +16038,9 @@ async function yahooQuote(instrument, now = clockNow()) {
   const parsed = parseYahooChart(res.body);
   const meta2 = res.body.chart.result[0].meta;
   if (!parsed || meta2.regularMarketPrice === void 0) throw new ProviderError(SOURCE6, `no price for ${instrument.venueId}`);
-  const price = meta2.regularMarketPrice / parsed.divisor;
+  const price = inUnits(meta2.regularMarketPrice, parsed.divisor);
   const prevRaw = meta2.previousClose ?? meta2.chartPreviousClose;
-  const previousClose = prevRaw === void 0 ? void 0 : prevRaw / parsed.divisor;
+  const previousClose = prevRaw === void 0 ? void 0 : inUnits(prevRaw, parsed.divisor);
   const at = meta2.regularMarketTime ? new Date(meta2.regularMarketTime * 1e3).toISOString() : now.toISOString();
   return {
     instrument,
@@ -16023,9 +16086,699 @@ async function yahooFxRates(base3, currencies) {
   };
 }
 
+// src/core/calendar.ts
+import { existsSync as existsSync14, statSync as statSync11 } from "fs";
+
+// src/core/researched.ts
+import { existsSync as existsSync12, readdirSync as readdirSync8, readFileSync as readFileSync15 } from "fs";
+import { join as join16 } from "path";
+var defineDomain = (def2) => Object.freeze(def2);
+function countryCode(raw) {
+  const c = raw.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(c)) throw new UsageError(`a country is an ISO 3166 alpha-2 code such as FR, US or DE, not "${raw}"`);
+  return c;
+}
+var targetFlags = (country2, t) => `${country2 ? ` --country ${country2.toUpperCase()}` : ""}${t.key ? ` --key ${t.key}` : ""}${t.year !== void 0 ? ` --year ${t.year}` : ""}`;
+var researchCommand = (domain, country2, target = {}) => `ultrastock facts research ${domain}${targetFlags(country2, target)} --out <run>`;
+var factsTemplateCommand = (domain, country2, target = {}) => `ultrastock facts template ${domain}${targetFlags(country2, target)}`;
+var factsSetCommand = (domain) => `ultrastock facts set ${domain} --file <file.json>`;
+var factsDir = (d) => join16(homeDir(), "facts", d.name);
+var factsPath = (d, country2, period2) => join16(factsDir(d), `${countryCode(country2)}-${period2}.json`);
+var isIsoDate = (s) => {
+  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const d = /* @__PURE__ */ new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+var isUrl = (s) => {
+  if (typeof s !== "string" || !/^https?:\/\/\S+$/.test(s)) return false;
+  let host;
+  try {
+    host = new URL(s).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  const labels = host.split(".");
+  if (labels.length < 2 || labels.some((l) => !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(l))) return false;
+  if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(labels.at(-1) ?? "")) return false;
+  return labels.at(-1) !== "localhost" && labels.at(-1) !== "local" && labels.at(-1) !== "internal";
+};
+var isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var FREE_KEY = /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*$/;
+var DAY_MS2 = 864e5;
+var today = () => clockNow().toISOString().slice(0, 10);
+var latestDay = () => new Date(clockNow().getTime() + DAY_MS2).toISOString().slice(0, 10);
+var TEMPLATE_FACT_FIELDS = /* @__PURE__ */ new Set(["type", "unit", "fields", "values", "integer", "ordered", "query", "prefer", "maxAgeDays", "usedBy", "evidence"]);
+var FACT_FIELDS = /* @__PURE__ */ new Set(["value", "label", "sources", "verifiedAt", "confidence", "expiresAt", "note"]);
+var TEMPLATE_TOP_FIELDS = /* @__PURE__ */ new Set(["_about", "formLines"]);
+function typeProblem(spec, v) {
+  const num19 = (x) => typeof x === "number" && Number.isFinite(x);
+  switch (spec.type) {
+    case "rate":
+      return num19(v) && v >= 0 && v <= 1 ? void 0 : "a rate is a number between 0 and 1 (a fraction, not a percent)";
+    case "amount":
+    case "number":
+      if (!(num19(v) && v >= 0)) return `a ${spec.type} is a number \u2265 0`;
+      return spec.integer && !Number.isInteger(v) ? `a whole number (${v} is not one)` : void 0;
+    case "date":
+      return isIsoDate(v) ? void 0 : "a date is written YYYY-MM-DD";
+    case "text":
+      if (!(typeof v === "string" && v.trim())) return "a text value is a non-empty string";
+      return !spec.values || spec.values.includes(v) ? void 0 : `one of ${spec.values.map((x) => `"${x}"`).join(", ")}`;
+    case "boolean":
+      return typeof v === "boolean" ? void 0 : "the value is true or false";
+    case "rates":
+    case "amounts": {
+      if (!isPlainObject(v)) return `the value is an object with the fields ${spec.fields?.join(", ")}`;
+      const want = new Set(spec.fields ?? []);
+      const missing = [...want].filter((f3) => !(f3 in v));
+      const extra = Object.keys(v).filter((f3) => !want.has(f3));
+      const bad = Object.entries(v).filter(([, x]) => !num19(x) || x < 0 || spec.type === "rates" && x > 1);
+      const parts = [
+        missing.length ? `missing field(s) ${missing.join(", ")}` : "",
+        extra.length ? `unknown field(s) ${extra.join(", ")}` : "",
+        bad.length ? `field(s) ${bad.map(([k]) => k).join(", ")} must be ${spec.type === "rates" ? "rates between 0 and 1" : "numbers \u2265 0"}` : "",
+        ...missing.length || bad.length ? [] : (spec.ordered ?? []).map(
+          (chain2) => chain2.some((f3, i) => i > 0 && v[f3] < v[chain2[i - 1]]) ? `${chain2.join(" \u2264 ")} must not decrease (${chain2.map((f3) => `${f3} ${String(v[f3])}`).join(", ")})` : ""
+        )
+      ].filter(Boolean);
+      return parts.length ? parts.join("; ") : void 0;
+    }
+    case "codes":
+      return Array.isArray(v) && v.length && v.every((x) => typeof x === "string" && /^[A-Z0-9]{2,4}$/.test(x)) && new Set(v).size === v.length ? void 0 : 'a list of codes in capitals, such as ["AT", "BE"], none repeated';
+    case "dates":
+      return Array.isArray(v) && v.every(isIsoDate) && new Set(v).size === v.length ? void 0 : "a list of dates written YYYY-MM-DD, none repeated ([] for none)";
+    case "time":
+      return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? void 0 : 'a time of day written HH:MM (24 h), such as "16:00"';
+    case "any":
+      if (v === null || v === void 0) return "no value";
+      if (typeof v === "string" && !v.trim() || Array.isArray(v) && !v.length || isPlainObject(v) && !Object.keys(v).length)
+        return "an empty value is no research \u2014 fill it or remove the key";
+      return void 0;
+  }
+}
+function validateFacts(d, raw, expect = {}) {
+  const problems = [];
+  const p = d.period;
+  if (!isPlainObject(raw)) throw new UsageError(`a ${d.name} facts file is a JSON object {"country", "${p}", "researchedAt", "facts"}`);
+  const now = today();
+  const latest2 = latestDay();
+  const top = /* @__PURE__ */ new Set(["country", p, "researchedAt", "note", "facts", ...Object.keys(d.meta ?? {})]);
+  for (const k of Object.keys(raw)) if (!top.has(k) && !TEMPLATE_TOP_FIELDS.has(k)) problems.push(`unknown top-level field "${k}"`);
+  const country2 = typeof raw.country === "string" ? raw.country.trim().toUpperCase() : "";
+  if (!/^[A-Z]{2}$/.test(country2)) problems.push('"country" is an ISO 3166 alpha-2 code such as "FR"');
+  const period2 = raw[p];
+  const periodOk = p === "year" ? typeof period2 === "number" && Number.isInteger(period2) && period2 >= 1900 && period2 <= 2200 : isIsoDate(period2);
+  if (!periodOk) problems.push(p === "year" ? '"year" is an integer such as 2025' : '"date" is written YYYY-MM-DD');
+  else if (p === "year" && period2 > Number(now.slice(0, 4)) + 1) problems.push(`"year" ${String(period2)} is after next year`);
+  else if (p === "date" && period2 > latest2) problems.push(`"date" ${String(period2)} is in the future`);
+  if (expect.country && country2 && country2 !== expect.country.toUpperCase()) problems.push(`the file is for ${country2}, not ${expect.country.toUpperCase()}`);
+  if (expect.period !== void 0 && periodOk && period2 !== expect.period)
+    problems.push(`the file is for ${p} ${String(period2)}, not ${expect.period} \u2014 research ${expect.period}'s facts: another ${p}'s are not used`);
+  if (!isIsoDate(raw.researchedAt)) problems.push('"researchedAt" is the date of the research, YYYY-MM-DD');
+  else if (raw.researchedAt > latest2) problems.push(`"researchedAt" ${raw.researchedAt} is in the future`);
+  if (raw.note !== void 0 && typeof raw.note !== "string") problems.push('"note" is a string');
+  const meta2 = {};
+  for (const [k, m] of Object.entries(d.meta ?? {})) {
+    const problem = m.check(raw[k], country2);
+    if (problem) problems.push(`"${k}": ${problem}`);
+    else meta2[k] = String(raw[k]).trim().toUpperCase();
+  }
+  const strict = country2 ? d.strict(country2) : false;
+  const specs = new Map(country2 ? d.keysFor(country2).map((s) => [s.key, s]) : []);
+  const facts = {};
+  const stale = [];
+  if (!isPlainObject(raw.facts) || !Object.keys(raw.facts).length) problems.push('"facts" is an object of researched facts, by key');
+  else
+    for (const [key2, f3] of Object.entries(raw.facts)) {
+      const spec = specs.get(key2) ?? (country2 ? d.extraKey?.(key2, country2) : void 0);
+      const at = `facts["${key2}"]`;
+      if (!spec && strict) {
+        problems.push(`${at}: not a ${country2} ${d.name} key (\`${d.templateCommand(country2, periodOk ? period2 : "\u2026")}\` lists them)`);
+        continue;
+      }
+      if (!spec && !FREE_KEY.test(key2)) problems.push(`${at}: a key is dotted words such as "capitalGains.rates"`);
+      if (!isPlainObject(f3)) {
+        problems.push(`${at}: an object {value, label, sources, verifiedAt, confidence}`);
+        continue;
+      }
+      for (const k of Object.keys(f3)) if (!FACT_FIELDS.has(k) && !TEMPLATE_FACT_FIELDS.has(k)) problems.push(`${at}: unknown field "${k}"`);
+      if (f3.value === null || f3.value === void 0) {
+        problems.push(`${at}: not researched (value is null) \u2014 fill it or remove the key`);
+        continue;
+      }
+      const tp = typeProblem(spec ?? { type: "any" }, f3.value);
+      if (tp) problems.push(`${at}.value: ${tp}`);
+      if (spec && f3.type !== void 0 && f3.type !== spec.type) problems.push(`${at}.type: "${String(f3.type)}", the key is a ${spec.type}`);
+      if (typeof f3.label !== "string" || !f3.label.trim()) problems.push(`${at}.label: a non-empty string`);
+      if (!Array.isArray(f3.sources) || !f3.sources.length) problems.push(`${at}.sources: at least one URL of the text the value was read from`);
+      else for (const s of f3.sources) if (!isUrl(s)) problems.push(`${at}.sources: "${String(s)}" is not an http(s) URL of a public web page`);
+      if (!isIsoDate(f3.verifiedAt)) problems.push(`${at}.verifiedAt: the date it was checked, YYYY-MM-DD`);
+      else if (f3.verifiedAt > latest2) problems.push(`${at}.verifiedAt: ${f3.verifiedAt} is in the future`);
+      if (f3.confidence !== "high" && f3.confidence !== "medium" && f3.confidence !== "low") problems.push(`${at}.confidence: "high", "medium" or "low"`);
+      if (f3.expiresAt !== void 0 && !isIsoDate(f3.expiresAt)) problems.push(`${at}.expiresAt: YYYY-MM-DD`);
+      if (f3.note !== void 0 && typeof f3.note !== "string") problems.push(`${at}.note: a string`);
+      const fact = {
+        value: f3.value,
+        label: String(f3.label ?? ""),
+        sources: Array.isArray(f3.sources) ? f3.sources : [],
+        verifiedAt: String(f3.verifiedAt ?? ""),
+        confidence: f3.confidence,
+        ...typeof f3.expiresAt === "string" ? { expiresAt: f3.expiresAt } : {},
+        ...typeof f3.note === "string" ? { note: f3.note } : {}
+      };
+      const expired = fact.expiresAt !== void 0 && fact.expiresAt < now;
+      const tooOld = spec?.maxAgeDays !== void 0 && isIsoDate(fact.verifiedAt) && Date.parse(`${now}T00:00:00Z`) - Date.parse(`${fact.verifiedAt}T00:00:00Z`) > spec.maxAgeDays * DAY_MS2;
+      if (expired) stale.push({ key: key2, reason: `expired on ${fact.expiresAt}` });
+      else if (tooOld) stale.push({ key: key2, reason: `verified ${fact.verifiedAt}, older than ${spec?.maxAgeDays} days` });
+      facts[key2] = fact;
+    }
+  if (problems.length) throw new UsageError(`the ${d.name} facts file does not validate:
+  - ${problems.join("\n  - ")}`);
+  const file = {
+    domain: d.name,
+    country: country2,
+    period: period2,
+    researchedAt: raw.researchedAt,
+    ...typeof raw.note === "string" ? { note: raw.note } : {},
+    meta: meta2,
+    facts
+  };
+  const staleKeys = new Set(stale.map((s) => s.key));
+  const current2 = Object.fromEntries(Object.entries(facts).filter(([k]) => !staleKeys.has(k)));
+  const missing = d.keysFor(country2).filter((s) => !(s.key in current2)).map((s) => s.key);
+  return { file, current: current2, missing, stale };
+}
+function serialise(d, f3) {
+  const out = { country: f3.country, [d.period]: f3.period, ...f3.meta, researchedAt: f3.researchedAt, ...f3.note ? { note: f3.note } : {}, facts: f3.facts };
+  return `${JSON.stringify(out, null, 2)}
+`;
+}
+function storedPeriods(d, country2) {
+  const dir2 = factsDir(d);
+  if (!existsSync12(dir2)) return [];
+  const c = countryCode(country2);
+  const re = d.period === "year" ? new RegExp(`^${c}-(\\d{4})\\.json$`) : new RegExp(`^${c}-(\\d{4}-\\d{2}-\\d{2})\\.json$`);
+  return readdirSync8(dir2).map((f3) => re.exec(f3)?.[1]).filter((x) => !!x).map((x) => d.period === "year" ? Number(x) : x).sort((a, b) => String(a).localeCompare(String(b)));
+}
+var researchHint = (d, country2, period2) => `ultrastock holds no built-in value for these facts: run \`${d.templateCommand(country2, period2)}\`, research each key on official sources, fill its value, sources, verifiedAt and confidence, and store the file with \`${d.setCommand}\``;
+function loadFacts(d, country2, period2) {
+  const c = countryCode(country2);
+  const path2 = factsPath(d, c, period2);
+  if (!existsSync12(path2)) {
+    const others = storedPeriods(d, c).filter((x) => x !== period2);
+    throw new UsageError(
+      `no ${c} ${d.name} facts for ${period2}: ${path2} does not exist \u2014 ${researchHint(d, c, period2)}${others.length ? ` (files are stored for ${others.join(", ")}: they are not used for ${period2})` : ""}`
+    );
+  }
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync15(path2, "utf8"));
+  } catch (e) {
+    throw new UsageError(`${path2} is not valid JSON (${e.message}) \u2014 store it again with \`${d.setCommand}\``);
+  }
+  try {
+    return { ...validateFacts(d, raw, { country: c, period: period2 }), path: path2 };
+  } catch (e) {
+    throw new UsageError(`${path2}: ${e.message}`);
+  }
+}
+function saveFacts(d, raw, expect = {}) {
+  const fresh = validateFacts(d, raw, expect);
+  const path2 = factsPath(d, fresh.file.country, fresh.file.period);
+  const merge = { kept: [], replaced: [] };
+  let v = fresh;
+  if (existsSync12(path2)) {
+    let stored;
+    try {
+      stored = loadFacts(d, fresh.file.country, fresh.file.period).file;
+    } catch (e) {
+      merge.discarded = `the stored file did not validate (${e.message.split("\n")[0]})`;
+    }
+    const metaKeys = /* @__PURE__ */ new Set([...Object.keys(stored?.meta ?? {}), ...Object.keys(fresh.file.meta)]);
+    if (stored && [...metaKeys].some((k) => stored.meta[k] !== fresh.file.meta[k]))
+      merge.discarded = `its ${Object.entries(stored.meta).map(([k, x]) => `${k} ${x}`).join(", ")} differs from the new file's: its values are not in the new file's terms`;
+    else if (stored) {
+      for (const k of Object.keys(stored.facts)) (k in fresh.file.facts ? merge.replaced : merge.kept).push(k);
+      if (merge.kept.length) {
+        const r3 = raw;
+        v = validateFacts(d, { ...r3, facts: { ...stored.facts, ...r3.facts } }, expect);
+      }
+    }
+  }
+  ensureDir(factsDir(d));
+  writeFileAtomic(path2, serialise(d, v.file), 384);
+  return { ...v, path: path2, merge };
+}
+function mergeLines(m) {
+  return [
+    ...m.replaced.length ? [`replaced the stored fact(s): ${m.replaced.join(", ")}`] : [],
+    ...m.kept.length ? [`kept the stored fact(s) this file does not hold: ${m.kept.join(", ")} (to drop one, delete the stored file and store a full one)`] : [],
+    ...m.discarded ? [`the stored file was replaced whole: ${m.discarded}`] : []
+  ];
+}
+function factValue(d, f3, key2) {
+  const fact = f3.facts[key2];
+  if (!fact) throw new UsageError(`${key2} is not in the ${f3.country} ${d.name} facts for ${f3.period} \u2014 ${researchHint(d, f3.country, f3.period)}`);
+  return fact.value;
+}
+var fill = (s, country2, period2) => s.replaceAll("{period}", String(period2)).replaceAll("{country}", country2);
+var queryOf = (s, country2, period2) => fill(s.query || `{country} {period} ${s.label}`, country2, period2);
+var factQuery = queryOf;
+function specsFor(d, country2, keys) {
+  const c = countryCode(country2);
+  const all = d.keysFor(c);
+  if (!keys?.length) return [...all];
+  const bad = [];
+  const out = [];
+  for (const k of keys) {
+    const s = all.find((x) => x.key === k) ?? d.extraKey?.(k, c);
+    if (s) out.push(s);
+    else bad.push(k);
+  }
+  if (bad.length) throw new UsageError(`not a ${c} ${d.name} key: ${bad.join(", ")} \u2014 the keys are ${all.map((s) => s.key).join(", ")}`);
+  return out;
+}
+function factsTemplate(d, country2, period2, opts = {}) {
+  const c = countryCode(country2);
+  const specs = specsFor(d, c, opts.keys);
+  return {
+    _about: d.about(c, period2),
+    country: c,
+    [d.period]: period2,
+    ...Object.fromEntries(Object.entries(d.meta ?? {}).map(([k, m]) => [k, m.template(c)])),
+    researchedAt: null,
+    facts: Object.fromEntries(
+      specs.map((s) => {
+        const { key: _key, query: _query, note, ...rest } = s;
+        return [
+          s.key,
+          {
+            value: null,
+            ...rest,
+            ...rest.fields ? { fields: [...rest.fields] } : {},
+            ...rest.values ? { values: [...rest.values] } : {},
+            query: queryOf(s, c, period2),
+            prefer: rest.prefer || "the official source of the country",
+            sources: [],
+            verifiedAt: null,
+            confidence: null,
+            ...note ? { note } : {}
+          }
+        ];
+      })
+    ),
+    ...d.templateExtras?.(c, period2) ?? {}
+  };
+}
+function factsChecklist(d, country2, period2) {
+  const c = countryCode(country2);
+  const path2 = factsPath(d, c, period2);
+  const v = existsSync12(path2) ? loadFacts(d, c, period2) : void 0;
+  const keys = [...d.keysFor(c)];
+  for (const [k, f3] of Object.entries(v?.file.facts ?? {}))
+    if (!keys.some((s) => s.key === k)) keys.push(d.extraKey?.(k, c) ?? { key: k, label: f3.label, type: "any", unit: "", query: "", prefer: "" });
+  const stale = new Map((v?.stale ?? []).map((s) => [s.key, s.reason]));
+  const items = keys.map((s) => {
+    const f3 = v?.file.facts[s.key];
+    return {
+      key: s.key,
+      label: s.label,
+      type: s.type,
+      unit: s.unit,
+      query: queryOf(s, c, period2),
+      prefer: s.prefer || "the official source of the country",
+      status: !f3 ? "missing" : stale.has(s.key) ? "stale" : "researched",
+      ...f3 ? { value: f3.value, verifiedAt: f3.verifiedAt, confidence: f3.confidence, sources: f3.sources, note: stale.get(s.key) ?? f3.note } : {}
+    };
+  });
+  return { path: path2, stored: !!v, items };
+}
+function loadLatestFacts(d, country2, opts = {}) {
+  const c = countryCode(country2);
+  const facts = {};
+  const staleReason2 = /* @__PURE__ */ new Map();
+  const paths = [];
+  const latest2 = d.period === "date" ? latestDay() : void 0;
+  const upTo = opts.upTo === void 0 ? latest2 : latest2 !== void 0 && String(opts.upTo) > latest2 ? latest2 : String(opts.upTo);
+  for (const period2 of storedPeriods(d, c).filter((p) => upTo === void 0 || String(p) <= upTo)) {
+    const v = loadFacts(d, c, period2);
+    paths.push(v.path);
+    const stale = new Map(v.stale.map((x) => [x.key, x.reason]));
+    for (const [k, f3] of Object.entries(v.file.facts)) {
+      const had = facts[k];
+      if (had && had.verifiedAt > f3.verifiedAt) continue;
+      facts[k] = { ...f3, period: period2, path: v.path };
+      if (stale.has(k)) staleReason2.set(k, stale.get(k));
+      else staleReason2.delete(k);
+    }
+  }
+  const current2 = Object.fromEntries(Object.entries(facts).filter(([k]) => !staleReason2.has(k)));
+  return {
+    country: c,
+    facts,
+    current: current2,
+    missing: d.keysFor(c).filter((x) => !(x.key in current2)).map((x) => x.key),
+    stale: [...staleReason2].map(([key2, reason]) => ({ key: key2, reason })),
+    paths
+  };
+}
+
+// src/core/calendar.ts
+var MARKETS = {
+  XNYS: { id: "XNYS", name: "NYSE / Nasdaq", timeZone: "America/New_York", mics: ["XNYS", "XNAS", "ARCX", "BATS"] },
+  XPAR: {
+    id: "XPAR",
+    name: "Euronext (Paris, Amsterdam, Brussels, Lisbon, Dublin)",
+    timeZone: "Europe/Paris",
+    mics: ["XPAR", "XAMS", "XBRU", "XLIS", "XMSM", "XPMC", "XAMC", "ALXP", "XMLI", "TNLA", "ALXB", "ALXL", "XESM"]
+  },
+  XMIL: { id: "XMIL", name: "Euronext Milan", timeZone: "Europe/Rome", mics: ["MTAA", "EXGM", "ETFP"] },
+  XOSL: { id: "XOSL", name: "Euronext Oslo", timeZone: "Europe/Oslo", mics: ["XOSL", "MERK", "XOAS"] },
+  CRYPTO: { id: "CRYPTO", name: "Crypto venues (24/7)", timeZone: "UTC", mics: [] }
+};
+var MARKET_COUNTRY = { XNYS: "US", XPAR: "FR", XMIL: "IT", XOSL: "NO" };
+var SOURCE7 = {
+  XNYS: "https://www.nyse.com/markets/hours-calendars",
+  XPAR: "https://www.euronext.com/en/trade/trading-hours-holidays",
+  XMIL: "https://www.borsaitaliana.it/borsaitaliana/calendario-e-orari-di-negoziazione/calendario-borsa-orari-di-negoziazione.en.htm",
+  XOSL: "https://www.euronext.com/en/trade/trading-hours-holidays"
+};
+var BUILT_IN_HOURS = {
+  checkedAt: "2026-10-24",
+  hours: { XNYS: ["09:30", "16:00"], XPAR: ["09:00", "17:30"], XMIL: ["09:00", "17:30"], XOSL: ["09:00", "16:20"] }
+};
+var PAST_SPECIAL_CLOSURES = [
+  {
+    market: "XNYS",
+    date: "2025-01-09",
+    name: "National Day of Mourning (President Carter)",
+    kind: "closed",
+    source: "https://www.nyse.com/markets/hours-calendars"
+  }
+];
+var CLOSURES_CHECKED_THROUGH = "2026-10-24";
+var keysOf = (m) => [
+  {
+    key: `${m}.open`,
+    label: `${MARKETS[m].name}: regular session open, local time (${MARKETS[m].timeZone})`,
+    type: "time",
+    unit: "HH:MM local time",
+    query: `${MARKETS[m].name} trading hours {period}`,
+    prefer: SOURCE7[m],
+    maxAgeDays: 120
+  },
+  {
+    key: `${m}.close`,
+    label: `${MARKETS[m].name}: regular session close (closing auction included), local time (${MARKETS[m].timeZone})`,
+    type: "time",
+    unit: "HH:MM local time",
+    query: `${MARKETS[m].name} trading hours close {period}`,
+    prefer: SOURCE7[m],
+    maxAgeDays: 120
+  },
+  {
+    key: `${m}.specialClosures`,
+    label: `${MARKETS[m].name}: one-off full-day closures in the year that the regular holiday calendar does not list (a day of mourning, an outage) \u2014 [] for none`,
+    type: "dates",
+    unit: "YYYY-MM-DD dates",
+    query: `${MARKETS[m].name} market closed unscheduled closure {period}`,
+    prefer: SOURCE7[m],
+    maxAgeDays: 120,
+    note: "name each closure in the fact's note"
+  }
+];
+var marketsOf = (country2) => Object.keys(MARKET_COUNTRY).filter((m) => MARKET_COUNTRY[m] === country2);
+var CALENDAR = defineDomain({
+  name: "calendar",
+  period: "year",
+  keysFor: (c) => marketsOf(c).flatMap(keysOf),
+  strict: (c) => marketsOf(c).length > 0,
+  templateCommand: (c, year) => factsTemplateCommand("calendar", c, { year: Number(year) }),
+  setCommand: factsSetCommand("calendar"),
+  about: (c, year) => `TEMPLATE to fill by research: the trading hours and the one-off closures of ${marketsOf(c).join(", ") || "no calendar ultrastock computes"} in ${year}, read on the exchange's own calendar page. The regular holidays are computed from the rules (\`ultrastock calendar verify --year ${year}\` lists them to compare).`
+});
+var FACTS2 = /* @__PURE__ */ new Map();
+function calendarFacts(market, year, which = "current") {
+  const country2 = MARKET_COUNTRY[market];
+  const path2 = factsPath(CALENDAR, country2, year);
+  const stamp2 = existsSync14(path2) ? String(statSync11(path2).mtimeMs) : "none";
+  const hit = FACTS2.get(path2);
+  if (hit && hit.stamp === stamp2) return which === "current" ? hit.facts : hit.stored;
+  let facts = {};
+  let stored = {};
+  try {
+    if (stamp2 !== "none")
+      ({
+        current: facts,
+        file: { facts: stored }
+      } = loadFacts(CALENDAR, country2, year));
+  } catch {
+    facts = stored = {};
+  }
+  FACTS2.set(path2, { stamp: stamp2, facts, stored });
+  return which === "current" ? facts : stored;
+}
+function marketHours(market, year = clockNow().getUTCFullYear()) {
+  if (market === "CRYPTO") return { open: "00:00", close: "24:00", origin: "built-in", sources: [], asOf: BUILT_IN_HOURS.checkedAt };
+  const f3 = calendarFacts(market, year);
+  const open2 = f3[`${market}.open`];
+  const close = f3[`${market}.close`];
+  if (open2 && close)
+    return {
+      open: open2.value,
+      close: close.value,
+      origin: "researched",
+      sources: [.../* @__PURE__ */ new Set([...open2.sources, ...close.sources])],
+      asOf: [open2.verifiedAt, close.verifiedAt].sort()[0]
+    };
+  const [o, c] = BUILT_IN_HOURS.hours[market];
+  return { open: o, close: c, origin: "built-in", sources: [SOURCE7[market]], asOf: BUILT_IN_HOURS.checkedAt };
+}
+function hoursNote(market, h, year = clockNow().getUTCFullYear()) {
+  if (market === "CRYPTO" || h.origin === "researched") return void 0;
+  return `${MARKETS[market].name} hours ${h.open}\u2013${h.close} are ultrastock's built-in ones (as published on ${h.sources.join(", ")} on ${h.asOf}), not a current research \u2014 \`${researchCommand("calendar", MARKET_COUNTRY[market], { year })}\``;
+}
+var misfiled = (market, year, date) => {
+  const own = Number(date.slice(0, 4));
+  return own === year ? "" : `; dated ${own}, stored with the ${year} facts \u2014 it belongs in ${MARKET_COUNTRY[market]}-${own}.json: \`${researchCommand("calendar", MARKET_COUNTRY[market], { year: own })}\``;
+};
+var CLOSURES_HORIZON_DAYS = 7;
+function specialClosures(market, year) {
+  if (market === "CRYPTO") return { closures: [], researched: true, knownThrough: "9999-12-31" };
+  const recorded = PAST_SPECIAL_CLOSURES.filter((s) => s.market === market && s.date.startsWith(String(year))).map((s) => ({
+    date: s.date,
+    name: s.name,
+    kind: s.kind
+  }));
+  const key2 = `${market}.specialClosures`;
+  const f3 = calendarFacts(market, year, "stored")[key2];
+  if (!f3) return { closures: recorded, researched: false, knownThrough: CLOSURES_CHECKED_THROUGH };
+  const today2 = clockNow().toISOString().slice(0, 10);
+  const maxAge = keysOf(market).find((k) => k.key === key2).maxAgeDays;
+  const stale = Date.parse(`${today2}T00:00:00Z`) - Date.parse(`${f3.verifiedAt}T00:00:00Z`) > maxAge * 864e5;
+  const names2 = f3.note ? ` \u2014 ${f3.note}` : "";
+  const closures = f3.value.filter((date) => !stale || date < today2).map((date) => ({ date, name: `one-off closure (researched${names2}${misfiled(market, year, date)})`, kind: "closed" }));
+  const horizon = fmt(addDays(/* @__PURE__ */ new Date(`${f3.verifiedAt}T00:00:00Z`), CLOSURES_HORIZON_DAYS));
+  return {
+    closures: [...closures, ...recorded.filter((r3) => !closures.some((c) => c.date === r3.date))],
+    researched: true,
+    knownThrough: horizon > CLOSURES_CHECKED_THROUGH ? horizon : CLOSURES_CHECKED_THROUGH
+  };
+}
+function sessionCountCaveat(market, from, to) {
+  if (!market || market === "CRYPTO") return void 0;
+  const [lo, hi] = from <= to ? [from, to] : [to, from];
+  if (hi <= CLOSURES_CHECKED_THROUGH) return void 0;
+  const gaps2 = /* @__PURE__ */ new Map();
+  for (let y = Math.max(Number(lo.slice(0, 4)), Number(CLOSURES_CHECKED_THROUGH.slice(0, 4))); y <= Number(hi.slice(0, 4)); y++) {
+    const c = specialClosures(market, y);
+    const last2 = [hi, `${y}-12-31`].sort()[0];
+    if (last2 <= c.knownThrough) continue;
+    const what = c.researched ? `are researched only through ${c.knownThrough} for` : `after ${CLOSURES_CHECKED_THROUGH} are not researched for`;
+    gaps2.set(what, [...gaps2.get(what) ?? [], y]);
+  }
+  if (!gaps2.size) return void 0;
+  const years = [...gaps2.values()].flat().sort();
+  return `${MARKETS[market].name}: one-off closures (a day of mourning, an outage) ${[...gaps2].map(([what, ys]) => `${what} ${ys.join(", ")}`).join("; ")} \u2014 the session count counts every rule-computed session as open and may be off by a day; research them with ${years.map((year) => `\`${researchCommand("calendar", MARKET_COUNTRY[market], { year })}\``).join(", ")}`;
+}
+function localTimeToUtc(day4, hhmm, timeZone) {
+  const [y, m, d] = day4.split("-").map(Number);
+  const [hh, mm] = hhmm.split(":").map(Number);
+  const wall = Date.UTC(y, m - 1, d, hh, mm);
+  const fmt9 = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit"
+  });
+  const offset = (at) => {
+    const p = Object.fromEntries(fmt9.formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second)) - Math.floor(at / 1e3) * 1e3;
+  };
+  const first = wall - offset(wall);
+  return new Date(wall - offset(first));
+}
+var utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
+var fmt = (d) => d.toISOString().slice(0, 10);
+var addDays = (d, n2) => new Date(d.getTime() + n2 * 864e5);
+function easterSunday(year) {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f3 = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f3 + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day4 = (h + l - 7 * m + 114) % 31 + 1;
+  return utc(year, month, day4);
+}
+function nthWeekday(year, month, weekday, n2) {
+  if (n2 > 0) {
+    const first = utc(year, month, 1);
+    const offset2 = (weekday - first.getUTCDay() + 7) % 7;
+    return addDays(first, offset2 + (n2 - 1) * 7);
+  }
+  const last2 = utc(year, month + 1, 0);
+  const offset = (last2.getUTCDay() - weekday + 7) % 7;
+  return addDays(last2, -offset);
+}
+function observed(d) {
+  const w = d.getUTCDay();
+  return w === 6 ? addDays(d, -1) : w === 0 ? addDays(d, 1) : d;
+}
+function holidays(market, year) {
+  const out = [];
+  const closed = (d, name) => out.push({ date: fmt(d), name, kind: "closed" });
+  const early = (d, name, closeAt2) => {
+    const w = d.getUTCDay();
+    if (w !== 0 && w !== 6) out.push({ date: fmt(d), name, kind: "early-close", closeAt: closeAt2 });
+  };
+  const easter = easterSunday(year);
+  if (market === "XNYS") {
+    const ny = utc(year, 1, 1);
+    if (ny.getUTCDay() !== 6) closed(observed(ny), "New Year's Day");
+    closed(nthWeekday(year, 1, 1, 3), "Martin Luther King Jr. Day");
+    closed(nthWeekday(year, 2, 1, 3), "Washington's Birthday");
+    closed(addDays(easter, -2), "Good Friday");
+    closed(nthWeekday(year, 5, 1, -1), "Memorial Day");
+    if (year >= 2022) closed(observed(utc(year, 6, 19)), "Juneteenth");
+    const july4 = utc(year, 7, 4);
+    closed(observed(july4), "Independence Day");
+    if (july4.getUTCDay() >= 2 && july4.getUTCDay() <= 5) early(utc(year, 7, 3), "Day before Independence Day", "13:00");
+    closed(nthWeekday(year, 9, 1, 1), "Labor Day");
+    const thanksgiving = nthWeekday(year, 11, 4, 4);
+    closed(thanksgiving, "Thanksgiving Day");
+    early(addDays(thanksgiving, 1), "Day after Thanksgiving", "13:00");
+    const xmas = utc(year, 12, 25);
+    closed(observed(xmas), "Christmas Day");
+    if (xmas.getUTCDay() >= 2 && xmas.getUTCDay() <= 5) early(utc(year, 12, 24), "Christmas Eve", "13:00");
+  } else if (market === "XPAR") {
+    closed(utc(year, 1, 1), "New Year's Day");
+    closed(addDays(easter, -2), "Good Friday");
+    closed(addDays(easter, 1), "Easter Monday");
+    closed(utc(year, 5, 1), "Labour Day");
+    closed(utc(year, 12, 25), "Christmas Day");
+    closed(utc(year, 12, 26), "Boxing Day");
+    early(utc(year, 12, 24), "Christmas Eve", "14:05");
+    early(utc(year, 12, 31), "New Year's Eve", "14:05");
+  } else if (market === "XMIL") {
+    closed(utc(year, 1, 1), "New Year's Day");
+    closed(addDays(easter, -2), "Good Friday");
+    closed(addDays(easter, 1), "Easter Monday");
+    closed(utc(year, 5, 1), "Labour Day");
+    closed(utc(year, 8, 15), "Assumption Day");
+    closed(utc(year, 12, 24), "Christmas Eve");
+    closed(utc(year, 12, 25), "Christmas Day");
+    closed(utc(year, 12, 26), "St Stephen's Day");
+    closed(utc(year, 12, 31), "New Year's Eve");
+  } else if (market === "XOSL") {
+    closed(utc(year, 1, 1), "New Year's Day");
+    closed(addDays(easter, -3), "Maundy Thursday");
+    closed(addDays(easter, -2), "Good Friday");
+    closed(addDays(easter, 1), "Easter Monday");
+    closed(utc(year, 5, 1), "Labour Day");
+    closed(utc(year, 5, 17), "Constitution Day");
+    closed(addDays(easter, 39), "Ascension Day");
+    closed(addDays(easter, 50), "Whit Monday");
+    closed(utc(year, 12, 24), "Christmas Eve");
+    closed(utc(year, 12, 25), "Christmas Day");
+    closed(utc(year, 12, 26), "Boxing Day");
+    closed(utc(year, 12, 31), "New Year's Eve");
+  }
+  for (const h of specialClosures(market, year).closures) if (!out.some((x) => x.date === h.date && x.kind === "closed")) out.push(h);
+  return out.filter((h) => ![0, 6].includes((/* @__PURE__ */ new Date(`${h.date}T00:00:00Z`)).getUTCDay())).sort((a, b) => a.date.localeCompare(b.date));
+}
+function marketForMic(mic) {
+  if (!mic) return "XNYS";
+  for (const m of Object.values(MARKETS)) if (m.mics.includes(mic)) return m.id;
+  return /^X?NAS|NYSE|ARCA|AMEX|BATS/i.test(mic) ? "XNYS" : "XPAR";
+}
+function calendarFor(i) {
+  if (i.market === "crypto") return "CRYPTO";
+  if (i.market === "us") return "XNYS";
+  if (i.market === "euronext") return marketForMic(i.mic);
+  return void 0;
+}
+var YEARS = /* @__PURE__ */ new Map();
+function yearOf(market, year) {
+  const stamp2 = (y2) => {
+    const path2 = market === "CRYPTO" ? "" : factsPath(CALENDAR, MARKET_COUNTRY[market], y2);
+    return path2 && existsSync14(path2) ? `${path2}@${statSync11(path2).mtimeMs}` : "none";
+  };
+  const key2 = `${market}:${year}:${clockNow().toISOString().slice(0, 10)}:${[year - 1, year, year + 1].map(stamp2).join("|")}`;
+  let y = YEARS.get(key2);
+  if (!y) {
+    const list = holidays(market, year);
+    const strays = [year - 1, year + 1].flatMap((n2) => specialClosures(market, n2).closures.filter((c) => c.date.startsWith(`${year}-`)));
+    y = {
+      closed: new Set([...list.filter((h) => h.kind === "closed"), ...strays].map((h) => h.date)),
+      early: new Map(list.filter((h) => h.kind === "early-close").map((h) => [h.date, h]))
+    };
+    YEARS.set(key2, y);
+  }
+  return y;
+}
+function isTradingDay(market, date) {
+  if (market === "CRYPTO") return true;
+  const d = /* @__PURE__ */ new Date(`${date}T00:00:00Z`);
+  if ([0, 6].includes(d.getUTCDay())) return false;
+  if (!market) return true;
+  return !yearOf(market, d.getUTCFullYear()).closed.has(date);
+}
+function nextSessions(market, from, n2) {
+  const out = [];
+  let d = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
+  for (let guard = 0; out.length < n2 && guard < 400; guard++, d = addDays(d, 1)) {
+    const day4 = fmt(d);
+    if (!isTradingDay(market, day4)) continue;
+    const e = yearOf(market, d.getUTCFullYear()).early.get(day4);
+    out.push({ date: day4, closeAt: e?.closeAt ?? marketHours(market, d.getUTCFullYear()).close, early: !!e });
+  }
+  return out;
+}
+function addSessions(market, from, n2) {
+  let d = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
+  let left = n2;
+  for (let guard = 0; left > 0 && guard < 2e3; guard++) {
+    d = addDays(d, 1);
+    if (isTradingDay(market, fmt(d))) left--;
+  }
+  return fmt(d);
+}
+
 // src/providers/nasdaq.ts
 var BASE6 = "https://api.nasdaq.com/api";
-var SOURCE7 = "nasdaq";
+var SOURCE8 = "nasdaq";
 var ASSET_CLASSES = ["stocks", "etf", "index"];
 var KIND = { stocks: "equity", etf: "etf", index: "index" };
 async function info(symbol, assetClass) {
@@ -16037,12 +16790,19 @@ async function resolveNasdaq(symbol) {
   const sym3 = symbol.toUpperCase().replace(/\.US$/, "");
   const found = await cachedJson(`nasdaq:resolve:${sym3}`, TTL.reference, async () => {
     for (const ac of ASSET_CLASSES) {
-      const { data } = await info(sym3, ac);
+      const { res, data } = await info(sym3, ac);
+      if (!data && (!res.status || res.status === 429 || res.status === 403 || res.status >= 500))
+        throw new ProviderError(
+          SOURCE8,
+          `${sym3} could not be looked up (${res.status}${res.error ? `, ${res.error}` : ""}) \u2014 whether it is listed is unknown`,
+          res.status
+        );
       if (data?.symbol) return { assetClass: ac, name: data.companyName, exchange: data.exchange };
     }
     return void 0;
   });
-  if (!found) throw new ProviderError(SOURCE7, `no US listing for ${sym3}`);
+  if (!found && cacheMode().offline) throw new ProviderError(SOURCE8, `${sym3} was not looked up (offline and not cached)`, 0);
+  if (!found) throw new ProviderError(SOURCE8, `no US listing for ${sym3}`);
   return {
     symbol: sym3,
     market: "us",
@@ -16078,6 +16838,14 @@ function monthDayYear(s) {
   const month = m ? MONTHS3.indexOf(m[1].toLowerCase()) : -1;
   return m && month >= 0 ? `${m[3]}-${String(month + 1).padStart(2, "0")}-${m[2].padStart(2, "0")}` : void 0;
 }
+function easternInstant(s) {
+  const day4 = monthDayYear(s);
+  const m = /\b(\d{1,2}):(\d{2})\s*([AP])M\s*ET\b/i.exec(s);
+  if (!day4 || !m) return void 0;
+  const hhmm = `${String(Number(m[1]) % 12 + (m[3].toUpperCase() === "P" ? 12 : 0)).padStart(2, "0")}:${m[2]}`;
+  const behind = (localTimeToUtc(day4, hhmm, "America/New_York").getTime() - Date.parse(`${day4}T${hhmm}:00Z`)) / 36e5;
+  return `${day4}T${hhmm}:00-${String(behind).padStart(2, "0")}:00`;
+}
 async function nasdaqHistory(instrument, from, to) {
   const sym3 = instrument.venueId.split("|")[0];
   const url = `${BASE6}/quote/${encodeURIComponent(sym3)}/historical?assetclass=${assetClassOf(instrument)}&fromdate=${isoDayOf(from)}&todate=${isoDayOf(to)}&limit=9999`;
@@ -16086,15 +16854,15 @@ async function nasdaqHistory(instrument, from, to) {
   });
   const rows = res.data?.data?.tradesTable?.rows;
   if (!res.ok || !Array.isArray(rows))
-    throw new ProviderError(SOURCE7, `historical prices unavailable for ${sym3} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+    throw new ProviderError(SOURCE8, `historical prices unavailable for ${sym3} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   const bars = parseNasdaqHistory(rows);
-  if (!bars.length) throw new ProviderError(SOURCE7, `no bars for ${sym3} between ${isoDayOf(from)} and ${isoDayOf(to)}`);
+  if (!bars.length) throw new ProviderError(SOURCE8, `no bars for ${sym3} between ${isoDayOf(from)} and ${isoDayOf(to)}`);
   return {
     instrument,
     interval: "1d",
     bars,
     adjusted: true,
-    provenance: { source: SOURCE7, url: res.url, fetchedAt: res.fetchedAt, delay: "eod", official: false },
+    provenance: { source: SOURCE8, url: res.url, fetchedAt: res.fetchedAt, delay: "eod", official: false },
     notes: []
   };
 }
@@ -16103,18 +16871,28 @@ async function nasdaqQuote(instrument) {
   const { res, data } = await info(sym3, assetClassOf(instrument));
   const p = data?.primaryData;
   const price = parseLooseNumber(p?.lastSalePrice);
-  if (!data || price === void 0) throw new ProviderError(SOURCE7, `no quote for ${sym3} (${res.status})`, res.status);
+  if (!data || price === void 0) throw new ProviderError(SOURCE8, `no quote for ${sym3} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   const change = parseLooseNumber(p?.netChange);
   const changePct = parseLooseNumber(p?.percentageChange);
+  const stamp2 = p?.lastTradeTimestamp ?? "";
+  const status2 = data.marketStatus ?? "";
+  const notes = [];
+  if (/pre-?market|after-?hours|global trading|overnight/i.test(status2) && easternInstant(stamp2)) {
+    const close = parseLooseNumber(data.secondaryData?.lastSalePrice);
+    const day4 = monthDayYear((data.secondaryData?.lastTradeTimestamp ?? "").replace(/^closed at\s*/i, ""));
+    notes.push(
+      `traded outside the regular session (${status2}): thinner than the day's market, not an official close${close !== void 0 ? ` \u2014 last regular close ${close} USD${day4 ? ` (${day4})` : ""}` : ""}`
+    );
+  }
   return {
     instrument,
     price,
     change,
     changePct,
     previousClose: change !== void 0 ? Number((price - change).toFixed(6)) : void 0,
-    at: monthDayYear(p?.lastTradeTimestamp ?? "") ?? res.fetchedAt.slice(0, 10),
-    provenance: { source: SOURCE7, url: res.url, fetchedAt: res.fetchedAt, delay: p?.isRealTime ? "realtime-nls" : "delayed", official: false },
-    notes: []
+    at: easternInstant(stamp2) ?? monthDayYear(stamp2) ?? res.fetchedAt.slice(0, 10),
+    provenance: { source: SOURCE8, url: res.url, fetchedAt: res.fetchedAt, delay: p?.isRealTime ? "realtime-nls" : "delayed", official: false },
+    notes
   };
 }
 
@@ -16398,12 +17176,12 @@ async function analyzeSymbol(raw, dir2, opts = {}) {
   mkdirSync9(dir2, { recursive: true });
   store.save();
   const notes = [...series.notes, ...quote2.notes.filter((n2) => !series.notes.includes(n2))];
-  writeArtifact(join16(dir2, "BRIEF.md"), briefMarkdown(store, instrument.symbol, instrument.name, series, quote2, notes));
-  writeArtifact(join16(dir2, "RUNBOOK.md"), runbookMarkdown(dir2, instrument.symbol));
-  writeArtifact(join16(dir2, "bars.json"), `${JSON.stringify(bars.slice(-perYear))}
+  writeArtifact(join17(dir2, "BRIEF.md"), briefMarkdown(store, instrument.symbol, instrument.name, series, quote2, notes));
+  writeArtifact(join17(dir2, "RUNBOOK.md"), runbookMarkdown(dir2, instrument.symbol));
+  writeArtifact(join17(dir2, "bars.json"), `${JSON.stringify(bars.slice(-perYear))}
 `);
   writeArtifact(
-    join16(dir2, "manifest.json"),
+    join17(dir2, "manifest.json"),
     `${JSON.stringify(
       {
         kind: "analyze",
@@ -16456,7 +17234,7 @@ function runbookMarkdown(dir2, symbol) {
 `;
 }
 function readBrief(dir2) {
-  return readFileSync15(join16(dir2, "BRIEF.md"), "utf8");
+  return readFileSync16(join17(dir2, "BRIEF.md"), "utf8");
 }
 
 // src/analyze/full.ts
@@ -16561,9 +17339,9 @@ function emitDatasets(args, datasets, asJson) {
 
 // src/providers/external/crible.ts
 import { spawn as spawn5 } from "child_process";
-import { existsSync as existsSync12, readFileSync as readFileSync16, realpathSync as realpathSync4 } from "fs";
-import { delimiter as delimiter2, join as join17 } from "path";
-var SOURCE8 = "crible";
+import { existsSync as existsSync15, readFileSync as readFileSync17, realpathSync as realpathSync4 } from "fs";
+import { delimiter as delimiter2, join as join18 } from "path";
+var SOURCE9 = "crible";
 var CRIBLE_TAG = "v0.17.0";
 var REPO = "https://github.com/maxgfr/crible";
 var NOT_RUNNABLE = `crible cannot run here: install it with \`brew install maxgfr/tap/crible\` (${CRIBLE_TAG.slice(1)}), or install uv (https://docs.astral.sh/uv/) so uvx runs the pinned tag`;
@@ -16578,8 +17356,8 @@ function servesPin(version, tag = CRIBLE_TAG) {
 function brewCrible(pathEnv = process.env.PATH ?? "") {
   for (const dir2 of pathEnv.split(delimiter2)) {
     if (!dir2) continue;
-    const bin = join17(dir2, "crible");
-    if (!existsSync12(bin)) continue;
+    const bin = join18(dir2, "crible");
+    if (!existsSync15(bin)) continue;
     let real3;
     try {
       real3 = realpathSync4(bin);
@@ -16607,7 +17385,7 @@ function cribleInvocation() {
   };
 }
 function cribleDataDir() {
-  return env("CRIBLE_DATA_DIR") ?? join17(homeDir(), "crible");
+  return env("CRIBLE_DATA_DIR") ?? join18(homeDir(), "crible");
 }
 function cribleAvailable() {
   if (netMode().kind === "fixture") return true;
@@ -16615,17 +17393,17 @@ function cribleAvailable() {
 }
 function cribleBootstrapped(dir2 = cribleDataDir()) {
   if (netMode().kind === "fixture") return true;
-  return existsSync12(join17(dir2, "universe.parquet")) || existsSync12(join17(dir2, "crible.duckdb")) || existsSync12(join17(dir2, "snapshot"));
+  return existsSync15(join18(dir2, "universe.parquet")) || existsSync15(join18(dir2, "crible.duckdb")) || existsSync15(join18(dir2, "snapshot"));
 }
 async function run(sub, timeoutMs = 12e4) {
   if (sub[0] === "bootstrap") return runLive(sub, timeoutMs);
   return recordedCall("crible", ["cli", ...sub], () => runLive(sub, timeoutMs));
 }
 async function runLive(sub, timeoutMs) {
-  if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
+  if (!cribleAvailable()) throw new ProviderError(SOURCE9, NOT_RUNNABLE, 0);
   const { cmd, args } = cribleInvocation();
   const r3 = await shAsync(cmd, [...args, "--data-dir", cribleDataDir(), ...sub], { timeoutMs });
-  if (!r3.ok) throw new ProviderError(SOURCE8, `crible ${sub[0]} failed: ${(r3.stderr || r3.stdout).trim().split("\n").slice(-3).join(" ").slice(0, 400)}`, 0);
+  if (!r3.ok) throw new ProviderError(SOURCE9, `crible ${sub[0]} failed: ${(r3.stderr || r3.stdout).trim().split("\n").slice(-3).join(" ").slice(0, 400)}`, 0);
   return r3.stdout;
 }
 async function cribleBootstrap(force = false) {
@@ -16634,14 +17412,14 @@ async function cribleBootstrap(force = false) {
 var CRIBLE_DATA_MANIFEST = `${REPO}/releases/download/data-latest/manifest.json`;
 var CRIBLE_MAX_AGE_DAYS = 7;
 var CRIBLE_REFRESH = "ultrastock screen --engine crible --bootstrap";
-var DAY_MS2 = 864e5;
+var DAY_MS3 = 864e5;
 function cribleLocalBuiltAt(dir2 = cribleDataDir()) {
   for (const [file, field2] of [
     [".restored-manifest.json", "generated_at"],
     ["status.json", "ts"]
   ]) {
     try {
-      const v = JSON.parse(readFileSync16(join17(dir2, file), "utf8"))[field2];
+      const v = JSON.parse(readFileSync17(join18(dir2, file), "utf8"))[field2];
       if (typeof v === "number" && Number.isFinite(v) && v > 0) return new Date(v * 1e3);
     } catch {
     }
@@ -16657,8 +17435,8 @@ async function publishedBuiltAt() {
   return t === void 0 ? void 0 : new Date(t * 1e3);
 }
 function cribleFreshnessOf(local2, now, maxAgeDays, published) {
-  const ageDays = Math.floor((now.getTime() - local2.getTime()) / DAY_MS2);
-  const newer = published === void 0 || published.getTime() - local2.getTime() > DAY_MS2;
+  const ageDays = Math.floor((now.getTime() - local2.getTime()) / DAY_MS3);
+  const newer = published === void 0 || published.getTime() - local2.getTime() > DAY_MS3;
   const stale = ageDays > maxAgeDays && newer;
   const pub = published ? `; the published data-latest dataset was built ${isoDayOf(published)}` : "";
   const message = stale ? `crible's local dataset is ${ageDays} days old (built ${isoDayOf(local2)}${pub}) \u2014 its fundamentals, caps and prices may be out of date; refresh it with \`${CRIBLE_REFRESH}\` (re-downloads the published dataset, about a minute, and replaces the local copy)` : `crible's local dataset was built ${isoDayOf(local2)} (${ageDays} day${ageDays === 1 ? "" : "s"} old${pub})`;
@@ -16688,7 +17466,7 @@ var cribleString = (value2) => `'${value2.replace(/\\/g, "\\\\").replace(/'/g, "
 async function cribleScreen(query2, opts = {}) {
   if (!cribleBootstrapped())
     throw new ProviderError(
-      SOURCE8,
+      SOURCE9,
       `crible has no dataset in ${cribleDataDir()} \u2014 run \`ultrastock screen --engine crible --bootstrap\` once (about a minute)`,
       400
     );
@@ -16699,7 +17477,7 @@ async function cribleScreen(query2, opts = {}) {
     const parsed = JSON.parse(out.slice(out.indexOf("{")));
     return parsed;
   } catch {
-    throw new ProviderError(SOURCE8, `crible screen did not return JSON: ${out.slice(0, 200)}`, 0);
+    throw new ProviderError(SOURCE9, `crible screen did not return JSON: ${out.slice(0, 200)}`, 0);
   }
 }
 async function cribleFields() {
@@ -16709,7 +17487,7 @@ async function cribleMcpCall(tool, toolArgs, timeoutMs = 12e4) {
   return recordedCall("crible", ["mcp", tool, toolArgs], () => cribleMcpLive(tool, toolArgs, timeoutMs));
 }
 async function cribleMcpLive(tool, toolArgs, timeoutMs) {
-  if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
+  if (!cribleAvailable()) throw new ProviderError(SOURCE9, NOT_RUNNABLE, 0);
   const { cmd, args } = cribleInvocation();
   return mcpToolCall(spawn5(cmd, [...args, "--data-dir", cribleDataDir(), "mcp"], { stdio: ["pipe", "pipe", "pipe"] }), tool, toolArgs, timeoutMs);
 }
@@ -16728,7 +17506,7 @@ function mcpToolCall(child, tool, toolArgs, timeoutMs) {
       child.kill();
       settle3();
     };
-    const fail3 = (message, status2 = 0) => finish2(() => reject(new ProviderError(SOURCE8, message, status2)));
+    const fail3 = (message, status2 = 0) => finish2(() => reject(new ProviderError(SOURCE9, message, status2)));
     const timer = setTimeout(() => {
       child.kill("SIGKILL");
       fail3(`crible mcp did not answer ${tool} within ${timeoutMs} ms`);
@@ -16790,15 +17568,15 @@ async function cribleStats(fields, opts = {}) {
 }
 
 // src/providers/fundamentals/binary.ts
-import { existsSync as existsSync14, mkdirSync as mkdirSync10, readFileSync as readFileSync17 } from "fs";
-import { join as join18 } from "path";
+import { existsSync as existsSync16, mkdirSync as mkdirSync10, readFileSync as readFileSync18 } from "fs";
+import { join as join19 } from "path";
 var keyOf = (url) => contentHash(`GET-BYTES ${url}`).slice(0, 20);
 async function fetchBinary(url, opts = {}) {
   const mode3 = netMode();
-  const path2 = mode3.kind === "live" ? "" : join18(mode3.dir, "http", `${keyOf(url)}.json`);
+  const path2 = mode3.kind === "live" ? "" : join19(mode3.dir, "http", `${keyOf(url)}.json`);
   if (mode3.kind === "fixture") {
-    if (!existsSync14(path2)) throw new FixtureMiss(`fixture ${mode3.dir} has no recorded answer for GET ${url} (binary) \u2014 re-record it with --record`);
-    const rec = JSON.parse(readFileSync17(path2, "utf8")).response;
+    if (!existsSync16(path2)) throw new FixtureMiss(`fixture ${mode3.dir} has no recorded answer for GET ${url} (binary) \u2014 re-record it with --record`);
+    const rec = JSON.parse(readFileSync18(path2, "utf8")).response;
     return {
       ok: rec.ok,
       status: rec.status,
@@ -16832,7 +17610,7 @@ async function fetchBinary(url, opts = {}) {
     error: r3.truncated ? "response over the size cap" : r3.error
   };
   if (mode3.kind === "record" && ok) {
-    mkdirSync10(join18(mode3.dir, "http"), { recursive: true });
+    mkdirSync10(join19(mode3.dir, "http"), { recursive: true });
     const response = { ok, status: r3.status, url: res.url, contentType: r3.contentType, fetchedAt, bodyBase64: bytes.toString("base64") };
     writeFileAtomic(path2, `${JSON.stringify({ request: { method: "GET", url, binary: true }, response }, null, 1)}
 `);
@@ -17384,7 +18162,7 @@ async function fromApi(sym3, sessions, now) {
 async function readFile2(u, sym3) {
   const res = await fetchText(u, { accept: "text/plain", retries: 0 });
   if (!res.ok) {
-    if (res.status === 403 || res.status === 404) return void 0;
+    if (missingObject(res)) return void 0;
     throw new ProviderError(FINRA_SOURCE, `${u} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   }
   return { row: parseRegShoFile(res.body, sym3), fetchedAt: res.fetchedAt };
@@ -19190,7 +19968,7 @@ var CRIBLE_FIELDS = [
 async function cribleFundamentals(symbol, currency) {
   const r3 = await cribleScreen(`symbol = ${cribleString(symbol)}`, { limit: 1 });
   const row = r3.rows[0];
-  if (!row) throw new ProviderError(SOURCE8, `crible does not cover ${symbol}`, 404);
+  if (!row) throw new ProviderError(SOURCE9, `crible does not cover ${symbol}`, 404);
   const period2 = String(row.period ?? "");
   const points = CRIBLE_FIELDS.filter(([f3]) => typeof row[f3] === "number").map(([f3, label2, unit]) => ({
     key: `${symbol}.fund.${f3}.${period2 || "latest"}`,
@@ -19205,7 +19983,7 @@ async function cribleFundamentals(symbol, currency) {
     title: `${symbol} fundamentals \u2014 latest period (crible)`,
     subject: symbol,
     points,
-    provenance: { source: SOURCE8, fetchedAt: clockNow().toISOString(), official: false, delay: "filing", asOf: period2 || void 0 },
+    provenance: { source: SOURCE9, fetchedAt: clockNow().toISOString(), official: false, delay: "filing", asOf: period2 || void 0 },
     notes: [
       "crible aggregates audited filings (SEC, ESEF, registers) and market data; check a figure that matters against the filing",
       ...stale ? [stale] : []
@@ -19361,362 +20139,6 @@ async function resolveCommand(args, asJson) {
 
 // src/core/jurisdiction.ts
 import { lookup, resolveCname } from "dns/promises";
-
-// src/core/researched.ts
-import { existsSync as existsSync15, readdirSync as readdirSync8, readFileSync as readFileSync18 } from "fs";
-import { join as join19 } from "path";
-var defineDomain = (def2) => Object.freeze(def2);
-function countryCode(raw) {
-  const c = raw.trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(c)) throw new UsageError(`a country is an ISO 3166 alpha-2 code such as FR, US or DE, not "${raw}"`);
-  return c;
-}
-var targetFlags = (country2, t) => `${country2 ? ` --country ${country2.toUpperCase()}` : ""}${t.key ? ` --key ${t.key}` : ""}${t.year !== void 0 ? ` --year ${t.year}` : ""}`;
-var researchCommand = (domain, country2, target = {}) => `ultrastock facts research ${domain}${targetFlags(country2, target)} --out <run>`;
-var factsTemplateCommand = (domain, country2, target = {}) => `ultrastock facts template ${domain}${targetFlags(country2, target)}`;
-var factsSetCommand = (domain) => `ultrastock facts set ${domain} --file <file.json>`;
-var factsDir = (d) => join19(homeDir(), "facts", d.name);
-var factsPath = (d, country2, period2) => join19(factsDir(d), `${countryCode(country2)}-${period2}.json`);
-var isIsoDate = (s) => {
-  if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
-  const d = /* @__PURE__ */ new Date(`${s}T00:00:00Z`);
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
-};
-var isUrl = (s) => {
-  if (typeof s !== "string" || !/^https?:\/\/\S+$/.test(s)) return false;
-  let host;
-  try {
-    host = new URL(s).hostname.toLowerCase();
-  } catch {
-    return false;
-  }
-  const labels = host.split(".");
-  if (labels.length < 2 || labels.some((l) => !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(l))) return false;
-  if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(labels.at(-1) ?? "")) return false;
-  return labels.at(-1) !== "localhost" && labels.at(-1) !== "local" && labels.at(-1) !== "internal";
-};
-var isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
-var FREE_KEY = /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*$/;
-var DAY_MS3 = 864e5;
-var today = () => clockNow().toISOString().slice(0, 10);
-var latestDay = () => new Date(clockNow().getTime() + DAY_MS3).toISOString().slice(0, 10);
-var TEMPLATE_FACT_FIELDS = /* @__PURE__ */ new Set(["type", "unit", "fields", "values", "integer", "ordered", "query", "prefer", "maxAgeDays", "usedBy", "evidence"]);
-var FACT_FIELDS = /* @__PURE__ */ new Set(["value", "label", "sources", "verifiedAt", "confidence", "expiresAt", "note"]);
-var TEMPLATE_TOP_FIELDS = /* @__PURE__ */ new Set(["_about", "formLines"]);
-function typeProblem(spec, v) {
-  const num19 = (x) => typeof x === "number" && Number.isFinite(x);
-  switch (spec.type) {
-    case "rate":
-      return num19(v) && v >= 0 && v <= 1 ? void 0 : "a rate is a number between 0 and 1 (a fraction, not a percent)";
-    case "amount":
-    case "number":
-      if (!(num19(v) && v >= 0)) return `a ${spec.type} is a number \u2265 0`;
-      return spec.integer && !Number.isInteger(v) ? `a whole number (${v} is not one)` : void 0;
-    case "date":
-      return isIsoDate(v) ? void 0 : "a date is written YYYY-MM-DD";
-    case "text":
-      if (!(typeof v === "string" && v.trim())) return "a text value is a non-empty string";
-      return !spec.values || spec.values.includes(v) ? void 0 : `one of ${spec.values.map((x) => `"${x}"`).join(", ")}`;
-    case "boolean":
-      return typeof v === "boolean" ? void 0 : "the value is true or false";
-    case "rates":
-    case "amounts": {
-      if (!isPlainObject(v)) return `the value is an object with the fields ${spec.fields?.join(", ")}`;
-      const want = new Set(spec.fields ?? []);
-      const missing = [...want].filter((f3) => !(f3 in v));
-      const extra = Object.keys(v).filter((f3) => !want.has(f3));
-      const bad = Object.entries(v).filter(([, x]) => !num19(x) || x < 0 || spec.type === "rates" && x > 1);
-      const parts = [
-        missing.length ? `missing field(s) ${missing.join(", ")}` : "",
-        extra.length ? `unknown field(s) ${extra.join(", ")}` : "",
-        bad.length ? `field(s) ${bad.map(([k]) => k).join(", ")} must be ${spec.type === "rates" ? "rates between 0 and 1" : "numbers \u2265 0"}` : "",
-        ...missing.length || bad.length ? [] : (spec.ordered ?? []).map(
-          (chain2) => chain2.some((f3, i) => i > 0 && v[f3] < v[chain2[i - 1]]) ? `${chain2.join(" \u2264 ")} must not decrease (${chain2.map((f3) => `${f3} ${String(v[f3])}`).join(", ")})` : ""
-        )
-      ].filter(Boolean);
-      return parts.length ? parts.join("; ") : void 0;
-    }
-    case "codes":
-      return Array.isArray(v) && v.length && v.every((x) => typeof x === "string" && /^[A-Z0-9]{2,4}$/.test(x)) && new Set(v).size === v.length ? void 0 : 'a list of codes in capitals, such as ["AT", "BE"], none repeated';
-    case "dates":
-      return Array.isArray(v) && v.every(isIsoDate) && new Set(v).size === v.length ? void 0 : "a list of dates written YYYY-MM-DD, none repeated ([] for none)";
-    case "time":
-      return typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? void 0 : 'a time of day written HH:MM (24 h), such as "16:00"';
-    case "any":
-      if (v === null || v === void 0) return "no value";
-      if (typeof v === "string" && !v.trim() || Array.isArray(v) && !v.length || isPlainObject(v) && !Object.keys(v).length)
-        return "an empty value is no research \u2014 fill it or remove the key";
-      return void 0;
-  }
-}
-function validateFacts(d, raw, expect = {}) {
-  const problems = [];
-  const p = d.period;
-  if (!isPlainObject(raw)) throw new UsageError(`a ${d.name} facts file is a JSON object {"country", "${p}", "researchedAt", "facts"}`);
-  const now = today();
-  const latest2 = latestDay();
-  const top = /* @__PURE__ */ new Set(["country", p, "researchedAt", "note", "facts", ...Object.keys(d.meta ?? {})]);
-  for (const k of Object.keys(raw)) if (!top.has(k) && !TEMPLATE_TOP_FIELDS.has(k)) problems.push(`unknown top-level field "${k}"`);
-  const country2 = typeof raw.country === "string" ? raw.country.trim().toUpperCase() : "";
-  if (!/^[A-Z]{2}$/.test(country2)) problems.push('"country" is an ISO 3166 alpha-2 code such as "FR"');
-  const period2 = raw[p];
-  const periodOk = p === "year" ? typeof period2 === "number" && Number.isInteger(period2) && period2 >= 1900 && period2 <= 2200 : isIsoDate(period2);
-  if (!periodOk) problems.push(p === "year" ? '"year" is an integer such as 2025' : '"date" is written YYYY-MM-DD');
-  else if (p === "year" && period2 > Number(now.slice(0, 4)) + 1) problems.push(`"year" ${String(period2)} is after next year`);
-  else if (p === "date" && period2 > latest2) problems.push(`"date" ${String(period2)} is in the future`);
-  if (expect.country && country2 && country2 !== expect.country.toUpperCase()) problems.push(`the file is for ${country2}, not ${expect.country.toUpperCase()}`);
-  if (expect.period !== void 0 && periodOk && period2 !== expect.period)
-    problems.push(`the file is for ${p} ${String(period2)}, not ${expect.period} \u2014 research ${expect.period}'s facts: another ${p}'s are not used`);
-  if (!isIsoDate(raw.researchedAt)) problems.push('"researchedAt" is the date of the research, YYYY-MM-DD');
-  else if (raw.researchedAt > latest2) problems.push(`"researchedAt" ${raw.researchedAt} is in the future`);
-  if (raw.note !== void 0 && typeof raw.note !== "string") problems.push('"note" is a string');
-  const meta2 = {};
-  for (const [k, m] of Object.entries(d.meta ?? {})) {
-    const problem = m.check(raw[k], country2);
-    if (problem) problems.push(`"${k}": ${problem}`);
-    else meta2[k] = String(raw[k]).trim().toUpperCase();
-  }
-  const strict = country2 ? d.strict(country2) : false;
-  const specs = new Map(country2 ? d.keysFor(country2).map((s) => [s.key, s]) : []);
-  const facts = {};
-  const stale = [];
-  if (!isPlainObject(raw.facts) || !Object.keys(raw.facts).length) problems.push('"facts" is an object of researched facts, by key');
-  else
-    for (const [key2, f3] of Object.entries(raw.facts)) {
-      const spec = specs.get(key2) ?? (country2 ? d.extraKey?.(key2, country2) : void 0);
-      const at = `facts["${key2}"]`;
-      if (!spec && strict) {
-        problems.push(`${at}: not a ${country2} ${d.name} key (\`${d.templateCommand(country2, periodOk ? period2 : "\u2026")}\` lists them)`);
-        continue;
-      }
-      if (!spec && !FREE_KEY.test(key2)) problems.push(`${at}: a key is dotted words such as "capitalGains.rates"`);
-      if (!isPlainObject(f3)) {
-        problems.push(`${at}: an object {value, label, sources, verifiedAt, confidence}`);
-        continue;
-      }
-      for (const k of Object.keys(f3)) if (!FACT_FIELDS.has(k) && !TEMPLATE_FACT_FIELDS.has(k)) problems.push(`${at}: unknown field "${k}"`);
-      if (f3.value === null || f3.value === void 0) {
-        problems.push(`${at}: not researched (value is null) \u2014 fill it or remove the key`);
-        continue;
-      }
-      const tp = typeProblem(spec ?? { type: "any" }, f3.value);
-      if (tp) problems.push(`${at}.value: ${tp}`);
-      if (spec && f3.type !== void 0 && f3.type !== spec.type) problems.push(`${at}.type: "${String(f3.type)}", the key is a ${spec.type}`);
-      if (typeof f3.label !== "string" || !f3.label.trim()) problems.push(`${at}.label: a non-empty string`);
-      if (!Array.isArray(f3.sources) || !f3.sources.length) problems.push(`${at}.sources: at least one URL of the text the value was read from`);
-      else for (const s of f3.sources) if (!isUrl(s)) problems.push(`${at}.sources: "${String(s)}" is not an http(s) URL of a public web page`);
-      if (!isIsoDate(f3.verifiedAt)) problems.push(`${at}.verifiedAt: the date it was checked, YYYY-MM-DD`);
-      else if (f3.verifiedAt > latest2) problems.push(`${at}.verifiedAt: ${f3.verifiedAt} is in the future`);
-      if (f3.confidence !== "high" && f3.confidence !== "medium" && f3.confidence !== "low") problems.push(`${at}.confidence: "high", "medium" or "low"`);
-      if (f3.expiresAt !== void 0 && !isIsoDate(f3.expiresAt)) problems.push(`${at}.expiresAt: YYYY-MM-DD`);
-      if (f3.note !== void 0 && typeof f3.note !== "string") problems.push(`${at}.note: a string`);
-      const fact = {
-        value: f3.value,
-        label: String(f3.label ?? ""),
-        sources: Array.isArray(f3.sources) ? f3.sources : [],
-        verifiedAt: String(f3.verifiedAt ?? ""),
-        confidence: f3.confidence,
-        ...typeof f3.expiresAt === "string" ? { expiresAt: f3.expiresAt } : {},
-        ...typeof f3.note === "string" ? { note: f3.note } : {}
-      };
-      const expired = fact.expiresAt !== void 0 && fact.expiresAt < now;
-      const tooOld = spec?.maxAgeDays !== void 0 && isIsoDate(fact.verifiedAt) && Date.parse(`${now}T00:00:00Z`) - Date.parse(`${fact.verifiedAt}T00:00:00Z`) > spec.maxAgeDays * DAY_MS3;
-      if (expired) stale.push({ key: key2, reason: `expired on ${fact.expiresAt}` });
-      else if (tooOld) stale.push({ key: key2, reason: `verified ${fact.verifiedAt}, older than ${spec?.maxAgeDays} days` });
-      facts[key2] = fact;
-    }
-  if (problems.length) throw new UsageError(`the ${d.name} facts file does not validate:
-  - ${problems.join("\n  - ")}`);
-  const file = {
-    domain: d.name,
-    country: country2,
-    period: period2,
-    researchedAt: raw.researchedAt,
-    ...typeof raw.note === "string" ? { note: raw.note } : {},
-    meta: meta2,
-    facts
-  };
-  const staleKeys = new Set(stale.map((s) => s.key));
-  const current2 = Object.fromEntries(Object.entries(facts).filter(([k]) => !staleKeys.has(k)));
-  const missing = d.keysFor(country2).filter((s) => !(s.key in current2)).map((s) => s.key);
-  return { file, current: current2, missing, stale };
-}
-function serialise(d, f3) {
-  const out = { country: f3.country, [d.period]: f3.period, ...f3.meta, researchedAt: f3.researchedAt, ...f3.note ? { note: f3.note } : {}, facts: f3.facts };
-  return `${JSON.stringify(out, null, 2)}
-`;
-}
-function storedPeriods(d, country2) {
-  const dir2 = factsDir(d);
-  if (!existsSync15(dir2)) return [];
-  const c = countryCode(country2);
-  const re = d.period === "year" ? new RegExp(`^${c}-(\\d{4})\\.json$`) : new RegExp(`^${c}-(\\d{4}-\\d{2}-\\d{2})\\.json$`);
-  return readdirSync8(dir2).map((f3) => re.exec(f3)?.[1]).filter((x) => !!x).map((x) => d.period === "year" ? Number(x) : x).sort((a, b) => String(a).localeCompare(String(b)));
-}
-var researchHint = (d, country2, period2) => `ultrastock holds no built-in value for these facts: run \`${d.templateCommand(country2, period2)}\`, research each key on official sources, fill its value, sources, verifiedAt and confidence, and store the file with \`${d.setCommand}\``;
-function loadFacts(d, country2, period2) {
-  const c = countryCode(country2);
-  const path2 = factsPath(d, c, period2);
-  if (!existsSync15(path2)) {
-    const others = storedPeriods(d, c).filter((x) => x !== period2);
-    throw new UsageError(
-      `no ${c} ${d.name} facts for ${period2}: ${path2} does not exist \u2014 ${researchHint(d, c, period2)}${others.length ? ` (files are stored for ${others.join(", ")}: they are not used for ${period2})` : ""}`
-    );
-  }
-  let raw;
-  try {
-    raw = JSON.parse(readFileSync18(path2, "utf8"));
-  } catch (e) {
-    throw new UsageError(`${path2} is not valid JSON (${e.message}) \u2014 store it again with \`${d.setCommand}\``);
-  }
-  try {
-    return { ...validateFacts(d, raw, { country: c, period: period2 }), path: path2 };
-  } catch (e) {
-    throw new UsageError(`${path2}: ${e.message}`);
-  }
-}
-function saveFacts(d, raw, expect = {}) {
-  const fresh = validateFacts(d, raw, expect);
-  const path2 = factsPath(d, fresh.file.country, fresh.file.period);
-  const merge = { kept: [], replaced: [] };
-  let v = fresh;
-  if (existsSync15(path2)) {
-    let stored;
-    try {
-      stored = loadFacts(d, fresh.file.country, fresh.file.period).file;
-    } catch (e) {
-      merge.discarded = `the stored file did not validate (${e.message.split("\n")[0]})`;
-    }
-    const metaKeys = /* @__PURE__ */ new Set([...Object.keys(stored?.meta ?? {}), ...Object.keys(fresh.file.meta)]);
-    if (stored && [...metaKeys].some((k) => stored.meta[k] !== fresh.file.meta[k]))
-      merge.discarded = `its ${Object.entries(stored.meta).map(([k, x]) => `${k} ${x}`).join(", ")} differs from the new file's: its values are not in the new file's terms`;
-    else if (stored) {
-      for (const k of Object.keys(stored.facts)) (k in fresh.file.facts ? merge.replaced : merge.kept).push(k);
-      if (merge.kept.length) {
-        const r3 = raw;
-        v = validateFacts(d, { ...r3, facts: { ...stored.facts, ...r3.facts } }, expect);
-      }
-    }
-  }
-  ensureDir(factsDir(d));
-  writeFileAtomic(path2, serialise(d, v.file), 384);
-  return { ...v, path: path2, merge };
-}
-function mergeLines(m) {
-  return [
-    ...m.replaced.length ? [`replaced the stored fact(s): ${m.replaced.join(", ")}`] : [],
-    ...m.kept.length ? [`kept the stored fact(s) this file does not hold: ${m.kept.join(", ")} (to drop one, delete the stored file and store a full one)`] : [],
-    ...m.discarded ? [`the stored file was replaced whole: ${m.discarded}`] : []
-  ];
-}
-function factValue(d, f3, key2) {
-  const fact = f3.facts[key2];
-  if (!fact) throw new UsageError(`${key2} is not in the ${f3.country} ${d.name} facts for ${f3.period} \u2014 ${researchHint(d, f3.country, f3.period)}`);
-  return fact.value;
-}
-var fill = (s, country2, period2) => s.replaceAll("{period}", String(period2)).replaceAll("{country}", country2);
-var queryOf = (s, country2, period2) => fill(s.query || `{country} {period} ${s.label}`, country2, period2);
-var factQuery = queryOf;
-function specsFor(d, country2, keys) {
-  const c = countryCode(country2);
-  const all = d.keysFor(c);
-  if (!keys?.length) return [...all];
-  const bad = [];
-  const out = [];
-  for (const k of keys) {
-    const s = all.find((x) => x.key === k) ?? d.extraKey?.(k, c);
-    if (s) out.push(s);
-    else bad.push(k);
-  }
-  if (bad.length) throw new UsageError(`not a ${c} ${d.name} key: ${bad.join(", ")} \u2014 the keys are ${all.map((s) => s.key).join(", ")}`);
-  return out;
-}
-function factsTemplate(d, country2, period2, opts = {}) {
-  const c = countryCode(country2);
-  const specs = specsFor(d, c, opts.keys);
-  return {
-    _about: d.about(c, period2),
-    country: c,
-    [d.period]: period2,
-    ...Object.fromEntries(Object.entries(d.meta ?? {}).map(([k, m]) => [k, m.template(c)])),
-    researchedAt: null,
-    facts: Object.fromEntries(
-      specs.map((s) => {
-        const { key: _key, query: _query, note, ...rest } = s;
-        return [
-          s.key,
-          {
-            value: null,
-            ...rest,
-            ...rest.fields ? { fields: [...rest.fields] } : {},
-            ...rest.values ? { values: [...rest.values] } : {},
-            query: queryOf(s, c, period2),
-            prefer: rest.prefer || "the official source of the country",
-            sources: [],
-            verifiedAt: null,
-            confidence: null,
-            ...note ? { note } : {}
-          }
-        ];
-      })
-    ),
-    ...d.templateExtras?.(c, period2) ?? {}
-  };
-}
-function factsChecklist(d, country2, period2) {
-  const c = countryCode(country2);
-  const path2 = factsPath(d, c, period2);
-  const v = existsSync15(path2) ? loadFacts(d, c, period2) : void 0;
-  const keys = [...d.keysFor(c)];
-  for (const [k, f3] of Object.entries(v?.file.facts ?? {}))
-    if (!keys.some((s) => s.key === k)) keys.push(d.extraKey?.(k, c) ?? { key: k, label: f3.label, type: "any", unit: "", query: "", prefer: "" });
-  const stale = new Map((v?.stale ?? []).map((s) => [s.key, s.reason]));
-  const items = keys.map((s) => {
-    const f3 = v?.file.facts[s.key];
-    return {
-      key: s.key,
-      label: s.label,
-      type: s.type,
-      unit: s.unit,
-      query: queryOf(s, c, period2),
-      prefer: s.prefer || "the official source of the country",
-      status: !f3 ? "missing" : stale.has(s.key) ? "stale" : "researched",
-      ...f3 ? { value: f3.value, verifiedAt: f3.verifiedAt, confidence: f3.confidence, sources: f3.sources, note: stale.get(s.key) ?? f3.note } : {}
-    };
-  });
-  return { path: path2, stored: !!v, items };
-}
-function loadLatestFacts(d, country2, opts = {}) {
-  const c = countryCode(country2);
-  const facts = {};
-  const staleReason2 = /* @__PURE__ */ new Map();
-  const paths = [];
-  const latest2 = d.period === "date" ? latestDay() : void 0;
-  const upTo = opts.upTo === void 0 ? latest2 : latest2 !== void 0 && String(opts.upTo) > latest2 ? latest2 : String(opts.upTo);
-  for (const period2 of storedPeriods(d, c).filter((p) => upTo === void 0 || String(p) <= upTo)) {
-    const v = loadFacts(d, c, period2);
-    paths.push(v.path);
-    const stale = new Map(v.stale.map((x) => [x.key, x.reason]));
-    for (const [k, f3] of Object.entries(v.file.facts)) {
-      const had = facts[k];
-      if (had && had.verifiedAt > f3.verifiedAt) continue;
-      facts[k] = { ...f3, period: period2, path: v.path };
-      if (stale.has(k)) staleReason2.set(k, stale.get(k));
-      else staleReason2.delete(k);
-    }
-  }
-  const current2 = Object.fromEntries(Object.entries(facts).filter(([k]) => !staleReason2.has(k)));
-  return {
-    country: c,
-    facts,
-    current: current2,
-    missing: d.keysFor(c).filter((x) => !(x.key in current2)).map((x) => x.key),
-    stale: [...staleReason2].map(([key2, reason]) => ({ key: key2, reason })),
-    paths
-  };
-}
-
-// src/core/jurisdiction.ts
 var STATUSES = ["allowed", "restricted", "blocked", "unknown"];
 var CRYPTO_REGISTERS = ["esma-mica", "other", "none"];
 var regionNames = (() => {
@@ -20153,7 +20575,7 @@ async function checkMica(venue, country2 = "FR", opts = {}) {
 }
 
 // src/core/profile.ts
-import { existsSync as existsSync16, mkdirSync as mkdirSync11, readFileSync as readFileSync19 } from "fs";
+import { existsSync as existsSync17, mkdirSync as mkdirSync11, readFileSync as readFileSync19 } from "fs";
 import { dirname as dirname2, join as join20 } from "path";
 var PROFILE_SCHEMA = 1;
 var PROFILE_LOOSEN_DELAY_MS = 24 * 36e5;
@@ -20188,7 +20610,7 @@ function profilePath() {
 }
 function loadProfile(now = /* @__PURE__ */ new Date()) {
   const path2 = profilePath();
-  if (!existsSync16(path2)) return void 0;
+  if (!existsSync17(path2)) return void 0;
   const p = JSON.parse(readFileSync19(path2, "utf8"));
   if (p.schema !== PROFILE_SCHEMA) throw new Error(`${path2} has profile schema ${p.schema}; this ultrastock reads schema ${PROFILE_SCHEMA}`);
   const matured = (p.pending ?? []).filter((c) => now.getTime() >= Date.parse(c.effectiveAt));
@@ -20356,7 +20778,7 @@ function upsertEnvelope(p, env2, now = /* @__PURE__ */ new Date()) {
 
 // src/providers/crypto/binance-futures.ts
 var BASE12 = "https://fapi.binance.com";
-var SOURCE9 = "binance-futures";
+var SOURCE10 = "binance-futures";
 var PACE3 = { hostIntervalMs: 250 };
 function perpSymbol(symbol) {
   const s = symbol.toUpperCase().replace(/[-/_]/g, "");
@@ -20367,12 +20789,12 @@ var baseOf = (pair) => pair.replace(/(USDT|USDC)$/, "");
 function futuresFailure(status2, pair, path2, error) {
   if (status2 === 451)
     return new ProviderError(
-      SOURCE9,
+      SOURCE10,
       `Binance refuses requests from this location (HTTP 451) for ${pair}: futures data is unavailable in this jurisdiction from here \u2014 not circumvented`,
       451
     );
-  if (status2 === 400) return new ProviderError(SOURCE9, `${pair} is not a Binance USDT-M perpetual`, 400);
-  return new ProviderError(SOURCE9, `${path2} for ${pair} failed (${status2}${error ? `, ${error}` : ""})`, status2);
+  if (status2 === 400) return new ProviderError(SOURCE10, `${pair} is not a Binance USDT-M perpetual`, 400);
+  return new ProviderError(SOURCE10, `${path2} for ${pair} failed (${status2}${error ? `, ${error}` : ""})`, status2);
 }
 async function get2(path2, pair) {
   const res = await fetchJson(`${BASE12}${path2}`, PACE3);
@@ -20418,7 +20840,7 @@ async function binanceFuturesPositioning(symbol, opts = {}) {
   const period2 = opts.period ?? "1d";
   const days = Math.min(30, opts.days ?? 30);
   const prov5 = (r3, asOf) => ({
-    source: SOURCE9,
+    source: SOURCE10,
     url: r3.url,
     fetchedAt: r3.fetchedAt,
     delay: "realtime",
@@ -20536,7 +20958,7 @@ async function binanceFuturesPositioning(symbol, opts = {}) {
 
 // src/providers/crypto/coingecko.ts
 var BASE13 = "https://api.coingecko.com/api/v3";
-var SOURCE10 = "coingecko";
+var SOURCE11 = "coingecko";
 function cgOptions() {
   const key2 = process.env.ULTRASTOCK_COINGECKO_API_KEY;
   return { hostIntervalMs: 2500, ...key2 ? { headers: { "x-cg-demo-api-key": key2 } } : {} };
@@ -20546,9 +20968,9 @@ function keyNote() {
 }
 async function get3(path2, what) {
   const res = await fetchJson(`${BASE13}${path2}`, cgOptions());
-  if (res.status === 404) throw new ProviderError(SOURCE10, `${what}: not found`, 404);
-  if (res.status === 429) throw new ProviderError(SOURCE10, `${what}: rate limited (429) \u2014 the keyless tier allows a few calls a minute`, 429);
-  if (!res.ok || res.data === void 0) throw new ProviderError(SOURCE10, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  if (res.status === 404) throw new ProviderError(SOURCE11, `${what}: not found`, 404);
+  if (res.status === 429) throw new ProviderError(SOURCE11, `${what}: rate limited (429) \u2014 the keyless tier allows a few calls a minute`, 429);
+  if (!res.ok || res.data === void 0) throw new ProviderError(SOURCE11, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   return { data: res.data, url: res.url, fetchedAt: res.fetchedAt };
 }
 var finite = (v) => typeof v === "number" && Number.isFinite(v);
@@ -20578,13 +21000,13 @@ async function coingeckoGlobal(vs = "usd") {
   const r3 = await get3("/global", "global market data");
   const g = r3.data.data;
   const points = globalPoints(g, vs.toLowerCase());
-  if (!points.length) throw new ProviderError(SOURCE10, `no global figures in ${vs}`);
+  if (!points.length) throw new ProviderError(SOURCE11, `no global figures in ${vs}`);
   return {
     kind: "crypto-market",
     title: "Crypto market totals and dominance",
     subject: "CRYPTO",
     points,
-    provenance: { source: SOURCE10, url: r3.url, fetchedAt: r3.fetchedAt, delay: "~1-5min", official: false, asOf: points[0].asOf },
+    provenance: { source: SOURCE11, url: r3.url, fetchedAt: r3.fetchedAt, delay: "~1-5min", official: false, asOf: points[0].asOf },
     notes: ["CoinGecko aggregates many exchanges; totals depend on which coins it tracks", ...keyNote()]
   };
 }
@@ -20620,13 +21042,13 @@ async function coingeckoMarkets(opts = {}) {
   const vs = (opts.vs ?? "usd").toLowerCase();
   const path2 = `/coins/markets?vs_currency=${encodeURIComponent(vs)}&order=market_cap_desc&per_page=${limit}&page=${opts.page ?? 1}&price_change_percentage=24h,7d,30d`;
   const r3 = await get3(path2, "coin markets");
-  if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE10, `no coins returned in ${vs}`);
+  if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE11, `no coins returned in ${vs}`);
   return {
     kind: "crypto-market",
     title: `Top ${r3.data.length} coins by market cap (${vs.toUpperCase()})`,
     subject: "CRYPTO",
     points: marketPoints(r3.data, vs),
-    provenance: { source: SOURCE10, url: r3.url, fetchedAt: r3.fetchedAt, delay: "~1-5min", official: false, asOf: r3.fetchedAt.slice(0, 10) },
+    provenance: { source: SOURCE11, url: r3.url, fetchedAt: r3.fetchedAt, delay: "~1-5min", official: false, asOf: r3.fetchedAt.slice(0, 10) },
     notes: ["market cap = price \xD7 circulating supply as CoinGecko counts it; FDV uses the max (or total) supply", ...keyNote()]
   };
 }
@@ -20677,12 +21099,12 @@ async function coingeckoCategorySymbols(category, limit = 250) {
     `/coins/markets?vs_currency=usd&category=${encodeURIComponent(category)}&order=market_cap_desc&per_page=${n2}&page=1`,
     `the ${category} category`
   );
-  if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE10, `the ${category} category returned no coin`);
+  if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE11, `the ${category} category returned no coin`);
   const symbols = [...new Set(r3.data.filter((c) => typeof c?.id === "string").map((c) => coinSubject(c.symbol, c.id)))];
   return { symbols, url: r3.url, fetchedAt: r3.fetchedAt };
 }
 async function coingeckoCoin(id, vs = "usd") {
-  if (!/^[a-z0-9-]{1,80}$/i.test(id)) throw new ProviderError(SOURCE10, `"${id}" is not a CoinGecko coin id (use coingeckoSearch to find one)`, 400);
+  if (!/^[a-z0-9-]{1,80}$/i.test(id)) throw new ProviderError(SOURCE11, `"${id}" is not a CoinGecko coin id (use coingeckoSearch to find one)`, 400);
   const path2 = `/coins/${id.toLowerCase()}?localization=false&tickers=false&market_data=true&community_data=false&developer_data=false&sparkline=false`;
   const r3 = await get3(path2, `coin ${id}`);
   const points = coinPoints(r3.data, vs.toLowerCase());
@@ -20692,7 +21114,7 @@ async function coingeckoCoin(id, vs = "usd") {
     title: `${s} supply, valuation and profile`,
     subject: s,
     points,
-    provenance: { source: SOURCE10, url: r3.url, fetchedAt: r3.fetchedAt, delay: "~1-5min", official: false, asOf: r3.data.market_data?.last_updated?.slice(0, 10) },
+    provenance: { source: SOURCE11, url: r3.url, fetchedAt: r3.fetchedAt, delay: "~1-5min", official: false, asOf: r3.data.market_data?.last_updated?.slice(0, 10) },
     notes: [
       "supply figures are CoinGecko's count; unlocks and treasury holdings can move circulating supply",
       "description, categories and links are the project's own claims",
@@ -20706,7 +21128,7 @@ function parseCoinSearch(body) {
 async function coingeckoSearch(query2, limit = 10) {
   const r3 = await get3(`/search?query=${encodeURIComponent(query2)}`, "coin search");
   const hits = parseCoinSearch(r3.data).slice(0, limit);
-  if (!hits.length) throw new ProviderError(SOURCE10, "no coin matches the query", 404);
+  if (!hits.length) throw new ProviderError(SOURCE11, "no coin matches the query", 404);
   const points = [];
   hits.forEach((h, i) => {
     const n2 = i + 1;
@@ -20718,14 +21140,14 @@ async function coingeckoSearch(query2, limit = 10) {
     kind: "crypto-search",
     title: "CoinGecko coin search",
     points,
-    provenance: { source: SOURCE10, url: r3.url, fetchedAt: r3.fetchedAt, official: false },
+    provenance: { source: SOURCE11, url: r3.url, fetchedAt: r3.fetchedAt, official: false },
     notes: ["a ticker is not unique: check the id and rank before using a hit", ...keyNote()]
   };
 }
 
 // src/providers/crypto/coinmetrics.ts
 var BASE14 = "https://community-api.coinmetrics.io/v4";
-var SOURCE11 = "coinmetrics";
+var SOURCE12 = "coinmetrics";
 var CM_METRICS = {
   PriceUSD: { key: "market.price", label: "reference price", unit: () => "USD" },
   CapMrktCurUSD: { key: "market.mcap", label: "market cap", unit: () => "USD" },
@@ -20806,15 +21228,15 @@ function coinmetricsPoints(asset, rows) {
 async function coinmetricsSeries(asset, days = 30) {
   const a = asset.toLowerCase();
   const metrics = COMMUNITY_METRICS[a];
-  if (!metrics) throw new ProviderError(SOURCE11, `${asset}: no community-tier metrics verified for this asset (btc, eth are)`, 403);
+  if (!metrics) throw new ProviderError(SOURCE12, `${asset}: no community-tier metrics verified for this asset (btc, eth are)`, 403);
   const n2 = Math.min(Math.max(Math.round(days), 2), 1e3);
   const url = `${BASE14}/timeseries/asset-metrics?assets=${a}&metrics=${metrics.join(",")}&frequency=1d&page_size=${n2}&paging_from=end`;
   const res = await fetchJson(url, { hostIntervalMs: 700 });
-  if (res.status === 403) throw new ProviderError(SOURCE11, `${asset}: a requested metric is not on the community tier (403)`, 403);
+  if (res.status === 403) throw new ProviderError(SOURCE12, `${asset}: a requested metric is not on the community tier (403)`, 403);
   if (!res.ok || !Array.isArray(res.data?.data))
-    throw new ProviderError(SOURCE11, `asset metrics for ${asset} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+    throw new ProviderError(SOURCE12, `asset metrics for ${asset} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   const rows = parseCoinmetricsRows(res.data.data);
-  if (!rows.length) throw new ProviderError(SOURCE11, `no rows for ${asset}`, 404);
+  if (!rows.length) throw new ProviderError(SOURCE12, `no rows for ${asset}`, 404);
   return { asset: a, rows, url: res.url, fetchedAt: res.fetchedAt };
 }
 function coinmetricsToDataset(s) {
@@ -20823,7 +21245,7 @@ function coinmetricsToDataset(s) {
     title: `${s.asset.toUpperCase()} on-chain metrics (Coin Metrics, daily)`,
     subject: s.asset.toUpperCase(),
     points: coinmetricsPoints(s.asset, s.rows),
-    provenance: { source: SOURCE11, url: s.url, fetchedAt: s.fetchedAt, delay: "daily", official: false, asOf: s.rows[s.rows.length - 1]?.date },
+    provenance: { source: SOURCE12, url: s.url, fetchedAt: s.fetchedAt, delay: "daily", official: false, asOf: s.rows[s.rows.length - 1]?.date },
     notes: [
       "daily values, stamped at the start of the UTC day they cover",
       "NVT is not computed: the community tier does not serve adjusted transfer value (TxTfrValAdjUSD)",
@@ -20836,7 +21258,7 @@ async function coinmetricsAssetMetrics(asset, days = 30) {
 }
 
 // src/providers/crypto/defillama.ts
-var SOURCE12 = "defillama";
+var SOURCE13 = "defillama";
 var API2 = "https://api.llama.fi";
 var BIG = { maxBytes: 96 * 1024 * 1024, timeoutMs: 6e4 };
 var finite2 = (v) => typeof v === "number" && Number.isFinite(v);
@@ -20849,12 +21271,12 @@ function llamaText(raw) {
 }
 async function get4(url, what, opts = {}) {
   const res = await fetchJson(url, opts);
-  if (res.status === 400 || res.status === 404) throw new ProviderError(SOURCE12, `${what}: not found`, 404);
-  if (!res.ok || res.data === void 0) throw new ProviderError(SOURCE12, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  if (res.status === 400 || res.status === 404) throw new ProviderError(SOURCE13, `${what}: not found`, 404);
+  if (!res.ok || res.data === void 0) throw new ProviderError(SOURCE13, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   return { data: res.data, url: res.url, fetchedAt: res.fetchedAt };
 }
 var prov = (r3) => ({
-  source: SOURCE12,
+  source: SOURCE13,
   url: r3.url,
   fetchedAt: r3.fetchedAt,
   delay: "~1h",
@@ -20870,7 +21292,7 @@ function chainPoints(rows, limit = 20) {
 }
 async function llamaChains(limit = 20) {
   const r3 = await get4(`${API2}/v2/chains`, "chain TVL");
-  if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE12, "no chains returned");
+  if (!Array.isArray(r3.data) || !r3.data.length) throw new ProviderError(SOURCE13, "no chains returned");
   return {
     kind: "defi",
     title: "DeFi TVL by chain",
@@ -20939,7 +21361,7 @@ async function llamaProtocol(slug2) {
   const id = llamaId(slug2.toLowerCase());
   const r3 = await get4(`${API2}/protocol/${encodeURIComponent(slug2.toLowerCase())}`, `protocol ${id}`, BIG);
   const points = protocolSummaryPoints(id, r3.data);
-  if (!points.some((p) => p.key === `${id}.defi.tvl`)) throw new ProviderError(SOURCE12, `protocol ${id} has no TVL history`, 404);
+  if (!points.some((p) => p.key === `${id}.defi.tvl`)) throw new ProviderError(SOURCE13, `protocol ${id} has no TVL history`, 404);
   return {
     kind: "defi",
     title: `${id} TVL history summary`,
@@ -20996,7 +21418,7 @@ function stablecoinPoints(rows, limit = 15) {
 async function llamaStablecoins(limit = 15) {
   const r3 = await get4("https://stablecoins.llama.fi/stablecoins?includePrices=true", "stablecoins", BIG);
   const rows = r3.data.peggedAssets ?? [];
-  if (!rows.length) throw new ProviderError(SOURCE12, "no stablecoins returned");
+  if (!rows.length) throw new ProviderError(SOURCE13, "no stablecoins returned");
   return {
     kind: "defi",
     title: "Stablecoin supply",
@@ -21046,7 +21468,7 @@ function poolPoints(rows) {
 async function llamaYields(f3 = {}) {
   const all = await cachedJson("defillama:pools", TTL.intraday * 12, async () => {
     const r3 = await get4("https://yields.llama.fi/pools", "yield pools", BIG);
-    if (!Array.isArray(r3.data.data)) throw new ProviderError(SOURCE12, "yield pools: no data array");
+    if (!Array.isArray(r3.data.data)) throw new ProviderError(SOURCE13, "yield pools: no data array");
     const rows2 = r3.data.data.map((p) => ({
       pool: p.pool,
       chain: p.chain,
@@ -21063,9 +21485,9 @@ async function llamaYields(f3 = {}) {
     }));
     return { rows: rows2, url: r3.url, fetchedAt: r3.fetchedAt };
   });
-  if (!all) throw new ProviderError(SOURCE12, "yield pools unavailable (offline, nothing cached)", 0);
+  if (!all) throw new ProviderError(SOURCE13, "yield pools unavailable (offline, nothing cached)", 0);
   const rows = filterPools(all.rows, f3);
-  if (!rows.length) throw new ProviderError(SOURCE12, "no yield pool matches the filter", 404);
+  if (!rows.length) throw new ProviderError(SOURCE13, "no yield pool matches the filter", 404);
   const shares = rows.map((p) => rewardShare(p.apyBase, p.apyReward)).filter((x) => x !== void 0);
   const notes = ["APY is variable and backward-looking; reward APY is paid in the protocol's token at its current price"];
   const heavy = shares.filter((x) => x >= 50).length;
@@ -21104,7 +21526,7 @@ async function llamaFees(opts = {}) {
   const r3 = await get4(`${API2}${path2}?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true`, "fees overview", BIG);
   const scope = opts.chain ? llamaText(opts.chain) : "DeFi";
   const points = feesPoints(r3.data, scope, opts.limit ?? 15);
-  if (!points.length) throw new ProviderError(SOURCE12, `no fee figures for ${scope}`, 404);
+  if (!points.length) throw new ProviderError(SOURCE13, `no fee figures for ${scope}`, 404);
   return {
     kind: "defi",
     title: `Protocol fees (${scope})`,
@@ -21117,11 +21539,11 @@ async function llamaFees(opts = {}) {
 
 // src/providers/crypto/mempool.ts
 var BASE15 = "https://mempool.space/api/v1";
-var SOURCE13 = "mempool.space";
+var SOURCE14 = "mempool.space";
 var PACE4 = { hostIntervalMs: 300 };
 async function get5(path2) {
   const res = await fetchJson(`${BASE15}${path2}`, PACE4);
-  if (!res.ok || res.data === void 0) throw new ProviderError(SOURCE13, `${path2} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  if (!res.ok || res.data === void 0) throw new ProviderError(SOURCE14, `${path2} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   return { data: res.data, url: res.url, fetchedAt: res.fetchedAt };
 }
 function feePoints(f3, asOf) {
@@ -21165,7 +21587,7 @@ async function mempoolNetwork() {
   const fees = await get5("/fees/recommended");
   const hash = await get5("/mining/hashrate/3d");
   const diff = await get5("/difficulty-adjustment");
-  const prov5 = (r3) => ({ source: SOURCE13, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: false });
+  const prov5 = (r3) => ({ source: SOURCE14, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: false });
   const day4 = fees.fetchedAt.slice(0, 10);
   return [
     {
@@ -21225,7 +21647,7 @@ function sortObservations(obs) {
 }
 
 // src/providers/macro/treasury.ts
-var SOURCE14 = "us-treasury";
+var SOURCE15 = "us-treasury";
 var BASE16 = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv";
 var treasuryCsvUrl = (year) => `${BASE16}/${year}/all?type=daily_treasury_yield_curve&field_tdr_date_value=${year}&page&_format=csv`;
 function tenorOf(header2) {
@@ -21249,7 +21671,7 @@ function parseTreasuryCsv(text2) {
 }
 async function readYear(year) {
   const res = await fetchText(treasuryCsvUrl(year), { accept: "text/csv" });
-  requireOk(SOURCE14, res, `the ${year} par yield curve`);
+  requireOk(SOURCE15, res, `the ${year} par yield curve`);
   return { rows: parseTreasuryCsv(res.body), url: res.url, fetchedAt: res.fetchedAt };
 }
 async function treasuryRows(days, now = clockNow()) {
@@ -21259,7 +21681,7 @@ async function treasuryRows(days, now = clockNow()) {
   let rows = cur.rows;
   if (from.slice(0, 4) < String(year) || !rows.length) rows = [...(await readYear(year - 1)).rows, ...rows];
   rows = rows.filter((r3) => r3.date >= from);
-  if (!rows.length) throw new ProviderError(SOURCE14, `no par yield curve published since ${from}`);
+  if (!rows.length) throw new ProviderError(SOURCE15, `no par yield curve published since ${from}`);
   return { rows, url: cur.url, fetchedAt: cur.fetchedAt };
 }
 var spread = (key2, label2, long, short, row) => {
@@ -21302,7 +21724,7 @@ async function treasuryCurve(now = clockNow()) {
     title: `US Treasury par yield curve \u2014 ${last2.date}`,
     subject: "US",
     points,
-    provenance: { source: SOURCE14, url, fetchedAt, delay: "eod", official: true, asOf: last2.date },
+    provenance: { source: SOURCE15, url, fetchedAt, delay: "eod", official: true, asOf: last2.date },
     notes: ["Par yields (bond-equivalent, %), published by the US Treasury each business day after the close."]
   };
 }
@@ -21404,7 +21826,7 @@ function chainDataset(chain2, source2, now, maxExpiries = 12) {
 
 // src/providers/options/cboe.ts
 var BASE17 = "https://cdn.cboe.com/api/global/delayed_quotes/options";
-var SOURCE15 = "cboe";
+var SOURCE16 = "cboe";
 var INDEX_ROOTS = /* @__PURE__ */ new Set(["SPX", "XSP", "NDX", "RUT", "VIX", "DJX", "OEX", "XEO", "MXEA", "MXEF"]);
 function cboeSymbol(symbol) {
   const s = symbol.toUpperCase().trim().replace(/^[\^$]/, "");
@@ -21447,13 +21869,15 @@ async function cboeChain(symbol) {
   const url = `${BASE17}/${file}.json`;
   const res = await fetchJson(url, { maxBytes: 64 * 1024 * 1024, timeoutMs: 6e4 });
   if (!res.ok || !res.data?.data) {
-    if (res.status === 403 || res.status === 404) throw new ProviderError(SOURCE15, `CBOE lists no options on ${symbol} (${file})`, 404);
-    throw new ProviderError(SOURCE15, `option chain for ${file} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+    if (missingObject(res)) throw new ProviderError(SOURCE16, `CBOE lists no options on ${symbol} (${file})`, 404);
+    if (res.status === 403)
+      throw new ProviderError(SOURCE16, `CBOE refused the request for ${file} (HTTP 403) \u2014 whether it has listed options is unknown from this network`, 403);
+    throw new ProviderError(SOURCE16, `option chain for ${file} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
   }
   const d = res.data.data;
   const contracts = parseCboeOptions(d.options ?? []);
   const price = num4(d.current_price) ?? num4(d.close);
-  if (!contracts.length || price === void 0) throw new ProviderError(SOURCE15, `CBOE's file for ${file} holds no contracts`, 404);
+  if (!contracts.length || price === void 0) throw new ProviderError(SOURCE16, `CBOE's file for ${file} holds no contracts`, 404);
   const underlying = file.replace(/^_/, "");
   const session = d.last_trade_time?.slice(0, 10) ?? res.fetchedAt.slice(0, 10);
   return {
@@ -21464,7 +21888,7 @@ async function cboeChain(symbol) {
     asOf: session,
     contracts,
     ...pos(d.iv30) !== void 0 ? { iv30: d.iv30 } : {},
-    provenance: { source: SOURCE15, url: res.url, fetchedAt: res.fetchedAt, delay: "15min", official: true, asOf: session },
+    provenance: { source: SOURCE16, url: res.url, fetchedAt: res.fetchedAt, delay: "15min", official: true, asOf: session },
     notes: [
       `CBOE delayed quotes (15 minutes); file stamped ${res.data.timestamp ?? "without a time"} (US Eastern, as published)`,
       "premiums per share; one contract is usually 100 shares"
@@ -21473,7 +21897,7 @@ async function cboeChain(symbol) {
 }
 async function cboeOptions(symbol, opts = {}) {
   const chain2 = await cboeChain(symbol);
-  const dataset3 = chainDataset(chain2, SOURCE15, opts.now ?? clockNow(), opts.maxExpiries);
+  const dataset3 = chainDataset(chain2, SOURCE16, opts.now ?? clockNow(), opts.maxExpiries);
   if (chain2.iv30 !== void 0)
     dataset3.points.splice(1, 0, {
       key: `${chain2.underlying}.opt.iv30`,
@@ -21487,7 +21911,7 @@ async function cboeOptions(symbol, opts = {}) {
 
 // src/providers/options/deribit.ts
 var BASE18 = "https://www.deribit.com/api/v2/public";
-var SOURCE16 = "deribit";
+var SOURCE17 = "deribit";
 var PACE5 = { hostIntervalMs: 100 };
 var MONTHS4 = {
   JAN: "01",
@@ -21530,8 +21954,8 @@ async function rpc(path2, what) {
   const url = `${BASE18}${path2}`;
   const res = await fetchJson(url, PACE5);
   if (res.ok && res.data?.result !== void 0) return { result: res.data.result, url: res.url, fetchedAt: res.fetchedAt };
-  if (res.status === 400) throw new ProviderError(SOURCE16, `Deribit refused ${what} (invalid parameters)`, 400);
-  throw new ProviderError(SOURCE16, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  if (res.status === 400) throw new ProviderError(SOURCE17, `Deribit refused ${what} (invalid parameters)`, 400);
+  throw new ProviderError(SOURCE17, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
 }
 async function deribitChain(currency, base3) {
   const cur = currency.toUpperCase();
@@ -21539,7 +21963,7 @@ async function deribitChain(currency, base3) {
   const r3 = await rpc(`/get_book_summary_by_currency?currency=${encodeURIComponent(cur)}&kind=option`, `the ${cur} option book`);
   const rows = r3.result.filter((x) => (x.base_currency ?? cur) === und);
   const contracts = parseDeribitBook(rows);
-  if (!contracts.length) throw new ProviderError(SOURCE16, `Deribit lists no ${und} options settled in ${cur}`, 404);
+  if (!contracts.length) throw new ProviderError(SOURCE17, `Deribit lists no ${und} options settled in ${cur}`, 404);
   const spot = rows.find((x) => val(x.estimated_delivery_price) !== void 0)?.estimated_delivery_price ?? contracts[0].underlyingPrice ?? 0;
   const premium = rows[0]?.quote_currency ?? cur;
   return {
@@ -21549,7 +21973,7 @@ async function deribitChain(currency, base3) {
     premiumCurrency: premium,
     asOf: r3.fetchedAt,
     contracts,
-    provenance: { source: SOURCE16, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: r3.fetchedAt.slice(0, 10) },
+    provenance: { source: SOURCE17, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: r3.fetchedAt.slice(0, 10) },
     notes: [
       premium === und ? `premiums quoted in ${und} (inverse options), strikes in USD; one contract = 1 ${und}` : `premiums and strikes in ${premium}`,
       "each expiry prices off its own future: ATM is the strike nearest that expiry's underlying",
@@ -21559,7 +21983,7 @@ async function deribitChain(currency, base3) {
 }
 async function deribitOptions(currency, opts = {}) {
   const chain2 = await deribitChain(currency, opts.base);
-  return { dataset: chainDataset(chain2, SOURCE16, opts.now ?? clockNow(), opts.maxExpiries), chain: chain2 };
+  return { dataset: chainDataset(chain2, SOURCE17, opts.now ?? clockNow(), opts.maxExpiries), chain: chain2 };
 }
 function parseDvol(rows) {
   return rows.map(([t, open2, high, low, close]) => ({ date: new Date(t).toISOString().slice(0, 10), open: open2, high, low, close })).sort((a, b) => a.date.localeCompare(b.date));
@@ -21592,7 +22016,7 @@ async function deribitDvol(currency, days = 90, now = clockNow()) {
     `DVOL for ${cur}`
   );
   const candles = parseDvol(r3.result.data ?? []);
-  if (!candles.length) throw new ProviderError(SOURCE16, `no DVOL candles for ${cur}`, 404);
+  if (!candles.length) throw new ProviderError(SOURCE17, `no DVOL candles for ${cur}`, 404);
   return {
     candles,
     dataset: {
@@ -21600,7 +22024,7 @@ async function deribitDvol(currency, days = 90, now = clockNow()) {
       title: `${cur} DVOL (Deribit)`,
       subject: cur,
       points: dvolPoints(cur, candles),
-      provenance: { source: SOURCE16, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: candles[candles.length - 1].date },
+      provenance: { source: SOURCE17, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: candles[candles.length - 1].date },
       notes: ["DVOL is Deribit's 30-day forward implied volatility index, annualised (a VIX-style measure); the latest candle may still be forming"]
     }
   };
@@ -21672,7 +22096,7 @@ function bookPoints(prefix2, subject, book2, currency, levels = 10) {
 
 // src/providers/prediction/kalshi.ts
 var BASE19 = "https://api.elections.kalshi.com/trade-api/v2";
-var SOURCE17 = "kalshi";
+var SOURCE18 = "kalshi";
 var PACE6 = { hostIntervalMs: 120 };
 var NOTE_UNITS = "prices in USD per contract paying 1 USD on YES (price \xD7 100 = implied probability %); volume and open interest in contracts";
 function parseKalshiMarket(r3) {
@@ -21759,11 +22183,11 @@ function parseKalshiOrderbook(raw) {
   return sortBook(levels(raw.orderbook_fp?.yes_dollars, false), levels(raw.orderbook_fp?.no_dollars, true));
 }
 function failure2(status2, what, error) {
-  if (status2 === 404) return new ProviderError(SOURCE17, `${what}: not found`, 404);
-  return new ProviderError(SOURCE17, `${what} failed (${status2}${error ? `, ${error}` : ""})`, status2);
+  if (status2 === 404) return new ProviderError(SOURCE18, `${what}: not found`, 404);
+  return new ProviderError(SOURCE18, `${what} failed (${status2}${error ? `, ${error}` : ""})`, status2);
 }
 var prov2 = (res) => ({
-  source: SOURCE17,
+  source: SOURCE18,
   url: res.url,
   fetchedAt: res.fetchedAt,
   delay: "realtime",
@@ -21779,7 +22203,7 @@ async function kalshiMarkets(q = {}) {
   if (!res.ok || !Array.isArray(res.data?.markets)) throw failure2(res.status, "market list", res.error);
   const markets = res.data.markets.map(parseKalshiMarket);
   const scope = q.eventTicker ?? q.seriesTicker;
-  if (!markets.length) throw new ProviderError(SOURCE17, `no ${q.status ?? "open"} markets${scope ? ` for ${scope.toUpperCase()}` : ""}`, 404);
+  if (!markets.length) throw new ProviderError(SOURCE18, `no ${q.status ?? "open"} markets${scope ? ` for ${scope.toUpperCase()}` : ""}`, 404);
   const notes = [NOTE_UNITS, ...liquidityNotes(markets)];
   if (!scope)
     notes.push("no series given: these are the first open markets Kalshi lists, often thin sports lines \u2014 pass a series (KXFED, KXCPI, KXRECSSNBER\u2026)");
@@ -21812,7 +22236,7 @@ async function kalshiOrderbook(ticker, levels = 10) {
   const res = await fetchJson(`${BASE19}/markets/${encodeURIComponent(t)}/orderbook`, PACE6);
   if (!res.ok || !res.data) throw failure2(res.status, `orderbook ${t}`, res.error);
   const book2 = parseKalshiOrderbook(res.data);
-  if (!book2.bids.length && !book2.asks.length) throw new ProviderError(SOURCE17, `orderbook ${t} is empty (unknown ticker, or no resting orders)`, 404);
+  if (!book2.bids.length && !book2.asks.length) throw new ProviderError(SOURCE18, `orderbook ${t} is empty (unknown ticker, or no resting orders)`, 404);
   return {
     book: book2,
     dataset: {
@@ -21843,7 +22267,7 @@ async function kalshiEvents(q = {}) {
   const res = await fetchJson(`${BASE19}/events?${params}`, PACE6);
   if (!res.ok || !Array.isArray(res.data?.events)) throw failure2(res.status, "event list", res.error);
   const events = res.data.events;
-  if (!events.length) throw new ProviderError(SOURCE17, `no ${q.status ?? "open"} events${q.seriesTicker ? ` for ${q.seriesTicker.toUpperCase()}` : ""}`, 404);
+  if (!events.length) throw new ProviderError(SOURCE18, `no ${q.status ?? "open"} events${q.seriesTicker ? ` for ${q.seriesTicker.toUpperCase()}` : ""}`, 404);
   const notes = [];
   if (res.data.cursor) notes.push(`first ${events.length} events only: more are available`);
   return {
@@ -21865,7 +22289,7 @@ async function kalshiSeriesFees(seriesTicker) {
   const s = res.data.series;
   const multiplier = num5(s.fee_multiplier);
   if (typeof s.fee_type !== "string" || !s.fee_type || multiplier === void 0)
-    throw new ProviderError(SOURCE17, `series ${t} gives no fee_type and fee_multiplier`, 502);
+    throw new ProviderError(SOURCE18, `series ${t} gives no fee_type and fee_multiplier`, 502);
   return { series: t, feeType: s.fee_type, feeMultiplier: multiplier, url: res.url, fetchedAt: res.fetchedAt };
 }
 async function kalshiSeriesOfMarket(ticker) {
@@ -22026,7 +22450,7 @@ function venueFact(key2, opts = {}) {
 
 // src/providers/prediction/manifold.ts
 var BASE20 = "https://api.manifold.markets/v0";
-var SOURCE18 = "manifold";
+var SOURCE19 = "manifold";
 var PACE7 = { hostIntervalMs: 150 };
 var PLAY_MONEY_NOTE = "play money (MANA, not redeemable) \u2014 a signal, not a market";
 function manifoldMarketPoints(m) {
@@ -22060,11 +22484,11 @@ function manifoldMarketPoints(m) {
   return out;
 }
 function failure3(status2, what, error) {
-  if (status2 === 404) return new ProviderError(SOURCE18, `${what}: not found`, 404);
-  return new ProviderError(SOURCE18, `${what} failed (${status2}${error ? `, ${error}` : ""})`, status2);
+  if (status2 === 404) return new ProviderError(SOURCE19, `${what}: not found`, 404);
+  return new ProviderError(SOURCE19, `${what} failed (${status2}${error ? `, ${error}` : ""})`, status2);
 }
 var prov3 = (res) => ({
-  source: SOURCE18,
+  source: SOURCE19,
   url: res.url,
   fetchedAt: res.fetchedAt,
   delay: "realtime",
@@ -22076,7 +22500,7 @@ async function manifoldSearch(term, opts = {}) {
   if (opts.filter) params.set("filter", opts.filter);
   const res = await fetchJson(`${BASE20}/search-markets?${params}`, PACE7);
   if (!res.ok || !Array.isArray(res.data)) throw failure3(res.status, "market search", res.error);
-  if (!res.data.length) throw new ProviderError(SOURCE18, "no market matches the search", 404);
+  if (!res.data.length) throw new ProviderError(SOURCE19, "no market matches the search", 404);
   const notes = [PLAY_MONEY_NOTE];
   if (res.data.some((m) => m.outcomeType && m.outcomeType !== "BINARY"))
     notes.push("non-binary markets carry no single probability in search results: read them one by one for their answers");
@@ -22133,347 +22557,11 @@ function mergedProvenance(provs, asOf) {
     ...asOf ? { asOf } : {}
   };
 }
-var fmt = (x, d = 2) => Number.isFinite(x) ? x.toFixed(d) : String(x);
+var fmt2 = (x, d = 2) => Number.isFinite(x) ? x.toFixed(d) : String(x);
 var moveKey = (m) => `${m >= 0 ? "+" : ""}${Number((m * 100).toFixed(2))}`;
 
 // src/analyze/regime/common.ts
 import { resolve as resolve8 } from "path";
-
-// src/core/calendar.ts
-import { existsSync as existsSync17, statSync as statSync11 } from "fs";
-var MARKETS = {
-  XNYS: { id: "XNYS", name: "NYSE / Nasdaq", timeZone: "America/New_York", mics: ["XNYS", "XNAS", "ARCX", "BATS"] },
-  XPAR: {
-    id: "XPAR",
-    name: "Euronext (Paris, Amsterdam, Brussels, Lisbon, Dublin)",
-    timeZone: "Europe/Paris",
-    mics: ["XPAR", "XAMS", "XBRU", "XLIS", "XMSM", "ALXP", "XMLI", "ETFP", "TNLA", "ALXB", "ALXL", "XESM"]
-  },
-  XMIL: { id: "XMIL", name: "Euronext Milan", timeZone: "Europe/Rome", mics: ["MTAA", "EXGM"] },
-  XOSL: { id: "XOSL", name: "Euronext Oslo", timeZone: "Europe/Oslo", mics: ["XOSL", "MERK", "XOAS"] },
-  CRYPTO: { id: "CRYPTO", name: "Crypto venues (24/7)", timeZone: "UTC", mics: [] }
-};
-var MARKET_COUNTRY = { XNYS: "US", XPAR: "FR", XMIL: "IT", XOSL: "NO" };
-var SOURCE19 = {
-  XNYS: "https://www.nyse.com/markets/hours-calendars",
-  XPAR: "https://www.euronext.com/en/trade/trading-hours-holidays",
-  XMIL: "https://www.borsaitaliana.it/borsaitaliana/calendario-e-orari-di-negoziazione/calendario-borsa-orari-di-negoziazione.en.htm",
-  XOSL: "https://www.euronext.com/en/trade/trading-hours-holidays"
-};
-var BUILT_IN_HOURS = {
-  checkedAt: "2026-10-24",
-  hours: { XNYS: ["09:30", "16:00"], XPAR: ["09:00", "17:30"], XMIL: ["09:00", "17:30"], XOSL: ["09:00", "16:20"] }
-};
-var PAST_SPECIAL_CLOSURES = [
-  {
-    market: "XNYS",
-    date: "2025-01-09",
-    name: "National Day of Mourning (President Carter)",
-    kind: "closed",
-    source: "https://www.nyse.com/markets/hours-calendars"
-  }
-];
-var CLOSURES_CHECKED_THROUGH = "2026-10-24";
-var keysOf = (m) => [
-  {
-    key: `${m}.open`,
-    label: `${MARKETS[m].name}: regular session open, local time (${MARKETS[m].timeZone})`,
-    type: "time",
-    unit: "HH:MM local time",
-    query: `${MARKETS[m].name} trading hours {period}`,
-    prefer: SOURCE19[m],
-    maxAgeDays: 120
-  },
-  {
-    key: `${m}.close`,
-    label: `${MARKETS[m].name}: regular session close (closing auction included), local time (${MARKETS[m].timeZone})`,
-    type: "time",
-    unit: "HH:MM local time",
-    query: `${MARKETS[m].name} trading hours close {period}`,
-    prefer: SOURCE19[m],
-    maxAgeDays: 120
-  },
-  {
-    key: `${m}.specialClosures`,
-    label: `${MARKETS[m].name}: one-off full-day closures in the year that the regular holiday calendar does not list (a day of mourning, an outage) \u2014 [] for none`,
-    type: "dates",
-    unit: "YYYY-MM-DD dates",
-    query: `${MARKETS[m].name} market closed unscheduled closure {period}`,
-    prefer: SOURCE19[m],
-    maxAgeDays: 120,
-    note: "name each closure in the fact's note"
-  }
-];
-var marketsOf = (country2) => Object.keys(MARKET_COUNTRY).filter((m) => MARKET_COUNTRY[m] === country2);
-var CALENDAR = defineDomain({
-  name: "calendar",
-  period: "year",
-  keysFor: (c) => marketsOf(c).flatMap(keysOf),
-  strict: (c) => marketsOf(c).length > 0,
-  templateCommand: (c, year) => factsTemplateCommand("calendar", c, { year: Number(year) }),
-  setCommand: factsSetCommand("calendar"),
-  about: (c, year) => `TEMPLATE to fill by research: the trading hours and the one-off closures of ${marketsOf(c).join(", ") || "no calendar ultrastock computes"} in ${year}, read on the exchange's own calendar page. The regular holidays are computed from the rules (\`ultrastock calendar verify --year ${year}\` lists them to compare).`
-});
-var FACTS2 = /* @__PURE__ */ new Map();
-function calendarFacts(market, year, which = "current") {
-  const country2 = MARKET_COUNTRY[market];
-  const path2 = factsPath(CALENDAR, country2, year);
-  const stamp2 = existsSync17(path2) ? String(statSync11(path2).mtimeMs) : "none";
-  const hit = FACTS2.get(path2);
-  if (hit && hit.stamp === stamp2) return which === "current" ? hit.facts : hit.stored;
-  let facts = {};
-  let stored = {};
-  try {
-    if (stamp2 !== "none")
-      ({
-        current: facts,
-        file: { facts: stored }
-      } = loadFacts(CALENDAR, country2, year));
-  } catch {
-    facts = stored = {};
-  }
-  FACTS2.set(path2, { stamp: stamp2, facts, stored });
-  return which === "current" ? facts : stored;
-}
-function marketHours(market, year = clockNow().getUTCFullYear()) {
-  if (market === "CRYPTO") return { open: "00:00", close: "24:00", origin: "built-in", sources: [], asOf: BUILT_IN_HOURS.checkedAt };
-  const f3 = calendarFacts(market, year);
-  const open2 = f3[`${market}.open`];
-  const close = f3[`${market}.close`];
-  if (open2 && close)
-    return {
-      open: open2.value,
-      close: close.value,
-      origin: "researched",
-      sources: [.../* @__PURE__ */ new Set([...open2.sources, ...close.sources])],
-      asOf: [open2.verifiedAt, close.verifiedAt].sort()[0]
-    };
-  const [o, c] = BUILT_IN_HOURS.hours[market];
-  return { open: o, close: c, origin: "built-in", sources: [SOURCE19[market]], asOf: BUILT_IN_HOURS.checkedAt };
-}
-function hoursNote(market, h, year = clockNow().getUTCFullYear()) {
-  if (market === "CRYPTO" || h.origin === "researched") return void 0;
-  return `${MARKETS[market].name} hours ${h.open}\u2013${h.close} are ultrastock's built-in ones (as published on ${h.sources.join(", ")} on ${h.asOf}), not a current research \u2014 \`${researchCommand("calendar", MARKET_COUNTRY[market], { year })}\``;
-}
-var misfiled = (market, year, date) => {
-  const own = Number(date.slice(0, 4));
-  return own === year ? "" : `; dated ${own}, stored with the ${year} facts \u2014 it belongs in ${MARKET_COUNTRY[market]}-${own}.json: \`${researchCommand("calendar", MARKET_COUNTRY[market], { year: own })}\``;
-};
-var CLOSURES_HORIZON_DAYS = 7;
-function specialClosures(market, year) {
-  if (market === "CRYPTO") return { closures: [], researched: true, knownThrough: "9999-12-31" };
-  const recorded = PAST_SPECIAL_CLOSURES.filter((s) => s.market === market && s.date.startsWith(String(year))).map((s) => ({
-    date: s.date,
-    name: s.name,
-    kind: s.kind
-  }));
-  const key2 = `${market}.specialClosures`;
-  const f3 = calendarFacts(market, year, "stored")[key2];
-  if (!f3) return { closures: recorded, researched: false, knownThrough: CLOSURES_CHECKED_THROUGH };
-  const today2 = clockNow().toISOString().slice(0, 10);
-  const maxAge = keysOf(market).find((k) => k.key === key2).maxAgeDays;
-  const stale = Date.parse(`${today2}T00:00:00Z`) - Date.parse(`${f3.verifiedAt}T00:00:00Z`) > maxAge * 864e5;
-  const names2 = f3.note ? ` \u2014 ${f3.note}` : "";
-  const closures = f3.value.filter((date) => !stale || date < today2).map((date) => ({ date, name: `one-off closure (researched${names2}${misfiled(market, year, date)})`, kind: "closed" }));
-  const horizon = fmt2(addDays(/* @__PURE__ */ new Date(`${f3.verifiedAt}T00:00:00Z`), CLOSURES_HORIZON_DAYS));
-  return {
-    closures: [...closures, ...recorded.filter((r3) => !closures.some((c) => c.date === r3.date))],
-    researched: true,
-    knownThrough: horizon > CLOSURES_CHECKED_THROUGH ? horizon : CLOSURES_CHECKED_THROUGH
-  };
-}
-function sessionCountCaveat(market, from, to) {
-  if (!market || market === "CRYPTO") return void 0;
-  const [lo, hi] = from <= to ? [from, to] : [to, from];
-  if (hi <= CLOSURES_CHECKED_THROUGH) return void 0;
-  const gaps2 = /* @__PURE__ */ new Map();
-  for (let y = Math.max(Number(lo.slice(0, 4)), Number(CLOSURES_CHECKED_THROUGH.slice(0, 4))); y <= Number(hi.slice(0, 4)); y++) {
-    const c = specialClosures(market, y);
-    const last2 = [hi, `${y}-12-31`].sort()[0];
-    if (last2 <= c.knownThrough) continue;
-    const what = c.researched ? `are researched only through ${c.knownThrough} for` : `after ${CLOSURES_CHECKED_THROUGH} are not researched for`;
-    gaps2.set(what, [...gaps2.get(what) ?? [], y]);
-  }
-  if (!gaps2.size) return void 0;
-  const years = [...gaps2.values()].flat().sort();
-  return `${MARKETS[market].name}: one-off closures (a day of mourning, an outage) ${[...gaps2].map(([what, ys]) => `${what} ${ys.join(", ")}`).join("; ")} \u2014 the session count counts every rule-computed session as open and may be off by a day; research them with ${years.map((year) => `\`${researchCommand("calendar", MARKET_COUNTRY[market], { year })}\``).join(", ")}`;
-}
-function localTimeToUtc(day4, hhmm, timeZone) {
-  const [y, m, d] = day4.split("-").map(Number);
-  const [hh, mm] = hhmm.split(":").map(Number);
-  const wall = Date.UTC(y, m - 1, d, hh, mm);
-  const fmt9 = new Intl.DateTimeFormat("en-US", {
-    timeZone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit"
-  });
-  const offset = (at) => {
-    const p = Object.fromEntries(fmt9.formatToParts(new Date(at)).map((x) => [x.type, x.value]));
-    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second)) - Math.floor(at / 1e3) * 1e3;
-  };
-  const first = wall - offset(wall);
-  return new Date(wall - offset(first));
-}
-var utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
-var fmt2 = (d) => d.toISOString().slice(0, 10);
-var addDays = (d, n2) => new Date(d.getTime() + n2 * 864e5);
-function easterSunday(year) {
-  const a = year % 19;
-  const b = Math.floor(year / 100);
-  const c = year % 100;
-  const d = Math.floor(b / 4);
-  const e = b % 4;
-  const f3 = Math.floor((b + 8) / 25);
-  const g = Math.floor((b - f3 + 1) / 3);
-  const h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4);
-  const k = c % 4;
-  const l = (32 + 2 * e + 2 * i - h - k) % 7;
-  const m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31);
-  const day4 = (h + l - 7 * m + 114) % 31 + 1;
-  return utc(year, month, day4);
-}
-function nthWeekday(year, month, weekday, n2) {
-  if (n2 > 0) {
-    const first = utc(year, month, 1);
-    const offset2 = (weekday - first.getUTCDay() + 7) % 7;
-    return addDays(first, offset2 + (n2 - 1) * 7);
-  }
-  const last2 = utc(year, month + 1, 0);
-  const offset = (last2.getUTCDay() - weekday + 7) % 7;
-  return addDays(last2, -offset);
-}
-function observed(d) {
-  const w = d.getUTCDay();
-  return w === 6 ? addDays(d, -1) : w === 0 ? addDays(d, 1) : d;
-}
-function holidays(market, year) {
-  const out = [];
-  const closed = (d, name) => out.push({ date: fmt2(d), name, kind: "closed" });
-  const early = (d, name, closeAt2) => {
-    const w = d.getUTCDay();
-    if (w !== 0 && w !== 6) out.push({ date: fmt2(d), name, kind: "early-close", closeAt: closeAt2 });
-  };
-  const easter = easterSunday(year);
-  if (market === "XNYS") {
-    const ny = utc(year, 1, 1);
-    if (ny.getUTCDay() !== 6) closed(observed(ny), "New Year's Day");
-    closed(nthWeekday(year, 1, 1, 3), "Martin Luther King Jr. Day");
-    closed(nthWeekday(year, 2, 1, 3), "Washington's Birthday");
-    closed(addDays(easter, -2), "Good Friday");
-    closed(nthWeekday(year, 5, 1, -1), "Memorial Day");
-    if (year >= 2022) closed(observed(utc(year, 6, 19)), "Juneteenth");
-    const july4 = utc(year, 7, 4);
-    closed(observed(july4), "Independence Day");
-    if (july4.getUTCDay() >= 2 && july4.getUTCDay() <= 5) early(utc(year, 7, 3), "Day before Independence Day", "13:00");
-    closed(nthWeekday(year, 9, 1, 1), "Labor Day");
-    const thanksgiving = nthWeekday(year, 11, 4, 4);
-    closed(thanksgiving, "Thanksgiving Day");
-    early(addDays(thanksgiving, 1), "Day after Thanksgiving", "13:00");
-    const xmas = utc(year, 12, 25);
-    closed(observed(xmas), "Christmas Day");
-    if (xmas.getUTCDay() >= 2 && xmas.getUTCDay() <= 5) early(utc(year, 12, 24), "Christmas Eve", "13:00");
-  } else if (market === "XPAR") {
-    closed(utc(year, 1, 1), "New Year's Day");
-    closed(addDays(easter, -2), "Good Friday");
-    closed(addDays(easter, 1), "Easter Monday");
-    closed(utc(year, 5, 1), "Labour Day");
-    closed(utc(year, 12, 25), "Christmas Day");
-    closed(utc(year, 12, 26), "Boxing Day");
-    early(utc(year, 12, 24), "Christmas Eve", "14:05");
-    early(utc(year, 12, 31), "New Year's Eve", "14:05");
-  } else if (market === "XMIL") {
-    closed(utc(year, 1, 1), "New Year's Day");
-    closed(addDays(easter, -2), "Good Friday");
-    closed(addDays(easter, 1), "Easter Monday");
-    closed(utc(year, 5, 1), "Labour Day");
-    closed(utc(year, 8, 15), "Assumption Day");
-    closed(utc(year, 12, 24), "Christmas Eve");
-    closed(utc(year, 12, 25), "Christmas Day");
-    closed(utc(year, 12, 26), "St Stephen's Day");
-    closed(utc(year, 12, 31), "New Year's Eve");
-  } else if (market === "XOSL") {
-    closed(utc(year, 1, 1), "New Year's Day");
-    closed(addDays(easter, -3), "Maundy Thursday");
-    closed(addDays(easter, -2), "Good Friday");
-    closed(addDays(easter, 1), "Easter Monday");
-    closed(utc(year, 5, 1), "Labour Day");
-    closed(utc(year, 5, 17), "Constitution Day");
-    closed(addDays(easter, 39), "Ascension Day");
-    closed(addDays(easter, 50), "Whit Monday");
-    closed(utc(year, 12, 24), "Christmas Eve");
-    closed(utc(year, 12, 25), "Christmas Day");
-    closed(utc(year, 12, 26), "Boxing Day");
-    closed(utc(year, 12, 31), "New Year's Eve");
-  }
-  for (const h of specialClosures(market, year).closures) if (!out.some((x) => x.date === h.date && x.kind === "closed")) out.push(h);
-  return out.filter((h) => ![0, 6].includes((/* @__PURE__ */ new Date(`${h.date}T00:00:00Z`)).getUTCDay())).sort((a, b) => a.date.localeCompare(b.date));
-}
-function marketForMic(mic) {
-  if (!mic) return "XNYS";
-  for (const m of Object.values(MARKETS)) if (m.mics.includes(mic)) return m.id;
-  return /^X?NAS|NYSE|ARCA|AMEX|BATS/i.test(mic) ? "XNYS" : "XPAR";
-}
-function calendarFor(i) {
-  if (i.market === "crypto") return "CRYPTO";
-  if (i.market === "us") return "XNYS";
-  if (i.market === "euronext") return marketForMic(i.mic);
-  return void 0;
-}
-var YEARS = /* @__PURE__ */ new Map();
-function yearOf(market, year) {
-  const stamp2 = (y2) => {
-    const path2 = market === "CRYPTO" ? "" : factsPath(CALENDAR, MARKET_COUNTRY[market], y2);
-    return path2 && existsSync17(path2) ? `${path2}@${statSync11(path2).mtimeMs}` : "none";
-  };
-  const key2 = `${market}:${year}:${clockNow().toISOString().slice(0, 10)}:${[year - 1, year, year + 1].map(stamp2).join("|")}`;
-  let y = YEARS.get(key2);
-  if (!y) {
-    const list = holidays(market, year);
-    const strays = [year - 1, year + 1].flatMap((n2) => specialClosures(market, n2).closures.filter((c) => c.date.startsWith(`${year}-`)));
-    y = {
-      closed: new Set([...list.filter((h) => h.kind === "closed"), ...strays].map((h) => h.date)),
-      early: new Map(list.filter((h) => h.kind === "early-close").map((h) => [h.date, h]))
-    };
-    YEARS.set(key2, y);
-  }
-  return y;
-}
-function isTradingDay(market, date) {
-  if (market === "CRYPTO") return true;
-  const d = /* @__PURE__ */ new Date(`${date}T00:00:00Z`);
-  if ([0, 6].includes(d.getUTCDay())) return false;
-  if (!market) return true;
-  return !yearOf(market, d.getUTCFullYear()).closed.has(date);
-}
-function nextSessions(market, from, n2) {
-  const out = [];
-  let d = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
-  for (let guard = 0; out.length < n2 && guard < 400; guard++, d = addDays(d, 1)) {
-    const day4 = fmt2(d);
-    if (!isTradingDay(market, day4)) continue;
-    const e = yearOf(market, d.getUTCFullYear()).early.get(day4);
-    out.push({ date: day4, closeAt: e?.closeAt ?? marketHours(market, d.getUTCFullYear()).close, early: !!e });
-  }
-  return out;
-}
-function addSessions(market, from, n2) {
-  let d = /* @__PURE__ */ new Date(`${from}T00:00:00Z`);
-  let left = n2;
-  for (let guard = 0; left > 0 && guard < 2e3; guard++) {
-    d = addDays(d, 1);
-    if (isTradingDay(market, fmt2(d))) left--;
-  }
-  return fmt2(d);
-}
-
-// src/analyze/regime/common.ts
 var FETCH_CONCURRENCY = 4;
 var DAY2 = 864e5;
 var shiftDay = (iso5, days) => isoDayOf(new Date(Date.parse(`${iso5}T00:00:00Z`) + days * DAY2));
@@ -22608,7 +22696,7 @@ function chooseBenchmark(convention) {
 function listingConvention(market, mic) {
   if (market === "crypto") return void 0;
   if (market === "us") return { symbol: "SPY", why: "convention: a US listing is measured against SPY (S&P 500)" };
-  if (mic === "XPAR" || mic === "ETFP") return { symbol: "FR0003500008", why: "convention: a Paris listing is measured against the CAC 40" };
+  if (mic === "XPAR") return { symbol: "FR0003500008", why: "convention: a Paris listing is measured against the CAC 40" };
   return { symbol: "CW8.PA", why: "convention: a listing outside the US and Paris is measured against CW8.PA (MSCI World, EUR)" };
 }
 function bookConvention(base3) {
@@ -23250,8 +23338,8 @@ function leverageHeat(fundingAnnualPct, oiChangePct) {
   const hot = fundingAnnualPct > HOT_FUNDING_PCT;
   const rising = oiChangePct > 0;
   const reasons = [
-    `funding ${fmt(fundingAnnualPct, 1)} %/yr annualised ${hot ? ">" : "\u2264"} ${HOT_FUNDING_PCT} %/yr`,
-    `open interest ${rising ? "rising" : "not rising"} (${fmt(oiChangePct, 1)} % over the window)`
+    `funding ${fmt2(fundingAnnualPct, 1)} %/yr annualised ${hot ? ">" : "\u2264"} ${HOT_FUNDING_PCT} %/yr`,
+    `open interest ${rising ? "rising" : "not rising"} (${fmt2(oiChangePct, 1)} % over the window)`
   ];
   if (hot && rising) return { label: "crowded", reasons };
   if (fundingAnnualPct < 0 && rising) return { label: "short-crowded", reasons: [...reasons, "negative funding: shorts pay longs"] };
@@ -23314,14 +23402,14 @@ function poolsFromPoints(points) {
 function yieldSustainability(p) {
   const reasons = [];
   const share = p.rewardShare ?? (p.apyReward !== void 0 && p.apyBase === void 0 ? 100 : 0);
-  if (share > FRAGILE_REWARD_SHARE) reasons.push(`${fmt(share, 0)} % of the APY is token emissions (> ${FRAGILE_REWARD_SHARE} %)`);
-  if (p.tvl !== void 0 && p.tvl < FRAGILE_TVL_USD) reasons.push(`TVL ${fmt(p.tvl / 1e6, 1)} M USD < ${FRAGILE_TVL_USD / 1e6} M`);
+  if (share > FRAGILE_REWARD_SHARE) reasons.push(`${fmt2(share, 0)} % of the APY is token emissions (> ${FRAGILE_REWARD_SHARE} %)`);
+  if (p.tvl !== void 0 && p.tvl < FRAGILE_TVL_USD) reasons.push(`TVL ${fmt2(p.tvl / 1e6, 1)} M USD < ${FRAGILE_TVL_USD / 1e6} M`);
   if (reasons.length) return { verdict: "fragile", reasons };
   return {
     verdict: "sustainable-looking",
     reasons: [
-      `emissions ${fmt(share, 0)} % of APY (\u2264 ${FRAGILE_REWARD_SHARE} %)`,
-      ...p.tvl !== void 0 ? [`TVL ${fmt(p.tvl / 1e6, 1)} M USD \u2265 ${FRAGILE_TVL_USD / 1e6} M`] : [],
+      `emissions ${fmt2(share, 0)} % of APY (\u2264 ${FRAGILE_REWARD_SHARE} %)`,
+      ...p.tvl !== void 0 ? [`TVL ${fmt2(p.tvl / 1e6, 1)} M USD \u2265 ${FRAGILE_TVL_USD / 1e6} M`] : [],
       "smart-contract, depeg and governance risk are not measured here"
     ]
   };
@@ -23618,7 +23706,7 @@ function expiryPoints(q, expiry, out) {
         `${s} one-standard-deviation move from ATM IV`,
         fwd * em.atmIv * Math.sqrt(t),
         q.currency,
-        `underlying \xD7 IV \xD7 \u221AT, T = ${fmt(t, 4)} years`
+        `underlying \xD7 IV \xD7 \u221AT, T = ${fmt2(t, 4)} years`
       );
     }
   }
@@ -23664,7 +23752,7 @@ function expiryPoints(q, expiry, out) {
   );
 }
 function termStructure(q, maxDays = 400) {
-  const quoted = (o) => !!o && o.bid !== void 0 && o.ask !== void 0 && o.bid > 0 && o.ask > 0 && o.iv !== void 0;
+  const quoted2 = (o) => !!o && o.bid !== void 0 && o.ask !== void 0 && o.bid > 0 && o.ask > 0 && o.iv !== void 0;
   const points = [];
   const skipped = [];
   for (const { expiry, dte } of q.expiries) {
@@ -23675,7 +23763,7 @@ function termStructure(q, maxDays = 400) {
     for (const k of new Set(at.map((o) => o.strike))) {
       const c = at.find((o) => o.strike === k && o.right === "call");
       const p = at.find((o) => o.strike === k && o.right === "put");
-      if (!quoted(c) || !quoted(p)) continue;
+      if (!quoted2(c) || !quoted2(p)) continue;
       if (!best || Math.abs(k - fwd) < Math.abs(best.strike - fwd)) best = { strike: k, iv: (c.iv + p.iv) / 2 * 100 };
     }
     if (best && Math.abs(best.strike / fwd - 1) <= 0.1) points.push({ expiry, dte, atmIv: best.iv, strike: best.strike });
@@ -23850,7 +23938,7 @@ function strategyPoints(q, expiry, spec, legs, out, opts = {}) {
   const fwd = q.options.find((o) => o.expiry === expiry)?.forward ?? q.spot;
   out.text(`${k}.spec`, `${U} strategy analysed`, name);
   legs.forEach((l, i) => {
-    const what = l.right === "stock" ? `long 1 unit of ${U} at ${fmt(l.price, 4)}` : `${l.quantity > 0 ? "long" : "short"} ${l.right} ${l.strike}`;
+    const what = l.right === "stock" ? `long 1 unit of ${U} at ${fmt2(l.price, 4)}` : `${l.quantity > 0 ? "long" : "short"} ${l.right} ${l.strike}`;
     out.num(
       `${k}.leg${i + 1}.price`,
       `${s} leg ${i + 1} entry price (${what})`,
@@ -23906,7 +23994,7 @@ function strategyPoints(q, expiry, spec, legs, out, opts = {}) {
         q.currency,
         "lowest short-call strike (else the short put strike): above it the expiry payoff stops growing"
       );
-      const msg = `capped upside: ${spec.kind} stops gaining above ${fmt(cap2, 2)} ${q.currency} (${moveKey(cap2 / fwd - 1)} % from ${fmt(fwd, 2)}), at a maximum of ${fmt(p.maxProfit, 2)} per unit \u2014 if your thesis is strongly bullish, a capped structure caps the payoff of being right; long stock or a long call keeps the move beyond the cap`;
+      const msg = `capped upside: ${spec.kind} stops gaining above ${fmt2(cap2, 2)} ${q.currency} (${moveKey(cap2 / fwd - 1)} % from ${fmt2(fwd, 2)}), at a maximum of ${fmt2(p.maxProfit, 2)} per unit \u2014 if your thesis is strongly bullish, a capped structure caps the payoff of being right; long stock or a long call keeps the move beyond the cap`;
       out.text(`${k}.upsideCapped`, `${s} upside capped`, true, msg);
       notes.push(msg);
     }
@@ -24034,7 +24122,7 @@ function kalshiReadingPoints(q, book2, o, out) {
     out.num(`${k}.spread`, `${s} YES bid-ask spread`, spread2, "USD", "yes ask \u2212 yes bid");
     out.num(`${k}.spreadPct`, `${s} spread as % of mid`, spread2 / mid2 * 100, "%", "spread / mid \xD7 100");
     if (spread2 > WIDE_SPREAD)
-      notes.push(`${q.ticker}: spread ${fmt(spread2, 2)} USD (> ${WIDE_SPREAD}) \u2014 the mid is not a reliable probability and sizing on it is fragile`);
+      notes.push(`${q.ticker}: spread ${fmt2(spread2, 2)} USD (> ${WIDE_SPREAD}) \u2014 the mid is not a reliable probability and sizing on it is fragile`);
   } else notes.push(`${q.ticker}: no two-sided YES quote \u2014 no implied probability or sizing`);
   if (q.yesAsk !== void 0 && q.noAsk !== void 0 && q.yesAsk > 0 && q.noAsk > 0 && q.yesAsk < 1 && q.noAsk < 1) {
     const C = o.contracts;
@@ -24055,14 +24143,14 @@ function kalshiReadingPoints(q, book2, o, out) {
   if (o.myProbability !== void 0 && mid2 !== void 0 && spread2 !== void 0) {
     const feePer = kalshiFee(o.contracts, mid2, o.feeCoefficient) / o.contracts;
     const kk = discountedKelly(o.myProbability, mid2, spread2, feePer);
-    out.text(`${k}.kelly.side`, `${s} side your probability favours`, kk.side, `your P(YES) ${o.myProbability} vs mid ${fmt(mid2, 4)}`);
+    out.text(`${k}.kelly.side`, `${s} side your probability favours`, kk.side, `your P(YES) ${o.myProbability} vs mid ${fmt2(mid2, 4)}`);
     out.num(`${k}.kelly.pAdj`, `${s} your probability of ${kk.side}, discounted by half the spread`, kk.pAdj * 100, "%", "belief \u2212 spread / 2");
     out.num(
       `${k}.kelly.half`,
       `${s} half-Kelly stake (share of bankroll) on ${kk.side}`,
       kk.fraction * 100,
       "%",
-      `0.5 \xD7 (p \u2212 (1 \u2212 p) / b), b = (1 \u2212 price) / price, price ${fmt(kk.price, 4)} (mid${feePer ? " + fee" : ""})`
+      `0.5 \xD7 (p \u2212 (1 \u2212 p) / b), b = (1 \u2212 price) / price, price ${fmt2(kk.price, 4)} (mid${feePer ? " + fee" : ""})`
     );
     if (kk.fraction === 0)
       notes.push(`${q.ticker}: after discounting half the spread${feePer ? " and fees" : ""}, your probability shows no edge \u2014 Kelly says do not bet`);
@@ -24087,13 +24175,13 @@ function manifoldReadingPoints(q, o, out) {
   out.num(`${k}.daysToClose`, `${s} days until the market closes`, daysUntil(q.closeDate, o.now), "days", "close date \u2212 now");
   if (o.myProbability === void 0 || q.probability === void 0 || q.probability <= 0 || q.probability >= 1) return;
   const kk = discountedKelly(o.myProbability, q.probability, 0, 0);
-  out.text(`${k}.kelly.side`, `${s} side your probability favours`, kk.side, `your P(YES) ${o.myProbability} vs market ${fmt(q.probability, 4)}`);
+  out.text(`${k}.kelly.side`, `${s} side your probability favours`, kk.side, `your P(YES) ${o.myProbability} vs market ${fmt2(q.probability, 4)}`);
   out.num(
     `${k}.kelly.half`,
     `${s} half-Kelly stake on ${kk.side} (illustrative, play money)`,
     kk.fraction * 100,
     "%",
-    `0.5 \xD7 (p \u2212 (1 \u2212 p) / b), b = (1 \u2212 price) / price, price = market probability ${fmt(kk.price, 4)}`
+    `0.5 \xD7 (p \u2212 (1 \u2212 p) / b), b = (1 \u2212 price) / price, price = market probability ${fmt2(kk.price, 4)}`
   );
 }
 
@@ -24187,9 +24275,9 @@ function singleStatsPoints(sym3, bars, perYear, out) {
         );
       else
         notes.push(
-          `${sym3}: GARCH persistence ${fmt(g.persistence, 4)} \u2248 1 (integrated): shocks barely decay and the long-run volatility is not identified \u2014 not reported`
+          `${sym3}: GARCH persistence ${fmt2(g.persistence, 4)} \u2248 1 (integrated): shocks barely decay and the long-run volatility is not identified \u2014 not reported`
         );
-      out.num(`${k}.garch.persistence`, `${sym3} GARCH(1,1) persistence \u03B1 + \u03B2`, g.persistence, "ratio", `\u03B1 ${fmt(g.alpha, 4)} + \u03B2 ${fmt(g.beta, 4)}`);
+      out.num(`${k}.garch.persistence`, `${sym3} GARCH(1,1) persistence \u03B1 + \u03B2`, g.persistence, "ratio", `\u03B1 ${fmt2(g.alpha, 4)} + \u03B2 ${fmt2(g.beta, 4)}`);
     } catch (e) {
       notes.push(`${sym3}: GARCH(1,1) did not fit (${e.message})`);
     }
@@ -24249,7 +24337,7 @@ function singleStatsPoints(sym3, bars, perYear, out) {
       `${sym3} 1-day historical VaR ${pc} %`,
       historicalVar(sr, c) * 100,
       "%",
-      `\u2212quantile(daily simple returns, ${fmt(1 - c, 2)}) \xD7 100 (a positive loss)`
+      `\u2212quantile(daily simple returns, ${fmt2(1 - c, 2)}) \xD7 100 (a positive loss)`
     );
     out.num(
       `${k}.cvar${pc}`,
@@ -32621,6 +32709,7 @@ function orderFingerprint(o) {
   ).slice(0, 24);
 }
 var pct = (x) => `${x.toFixed(2)} %`;
+var ageText = (ms) => ms < 3 * 36e5 ? `${Math.round(ms / 6e4)} min` : ms < 48 * 36e5 ? `${Math.round(ms / 36e5)} h` : `${Math.round(ms / 864e5)} days`;
 function riskGate(o, c) {
   const checks = [];
   const add2 = (code, status2, reason) => checks.push({ code, status: status2, reason });
@@ -32636,13 +32725,19 @@ function riskGate(o, c) {
   else if (c.breaker.sizeMultiplier < 1 && !riskReducing)
     add2("DRAWDOWN_SIZING", "warn", `in drawdown: sizes are cut to ${(c.breaker.sizeMultiplier * 100).toFixed(0)} % of normal`);
   const age = c.now.getTime() - Date.parse(c.quoteAt);
-  if (!Number.isFinite(age) || age > c.maxQuoteAgeMs)
+  if (Number.isFinite(age) && age > c.maxQuoteAgeMs && age <= (c.oldestQuoteMs ?? 0))
+    add2(
+      "DELAYED_QUOTE",
+      "warn",
+      `the last price is ${ageText(age)} old (a delayed feed, or a closed market): fine to plan on paper, read a live price before a real order`
+    );
+  else if (!Number.isFinite(age) || age > c.maxQuoteAgeMs)
     add2(
       "STALE_QUOTE",
       "block",
-      `the last price is ${Number.isFinite(age) ? `${Math.round(age / 6e4)} min` : "of unknown"} old (limit ${Math.round(c.maxQuoteAgeMs / 6e4)} min) \u2014 refresh before ordering`
+      `the last price is ${Number.isFinite(age) ? ageText(age) : "of unknown age,"} old (limit ${Math.round(c.maxQuoteAgeMs / 6e4)} min) \u2014 refresh before ordering`
     );
-  else add2("FRESH_QUOTE", "pass", age < 0 ? "last price is today's close" : `last price ${Math.round(age / 6e4)} min old`);
+  else add2("FRESH_QUOTE", "pass", age < 0 ? "last price is today's close" : `last price ${ageText(age)} old`);
   const band = Math.abs(o.price / c.lastPrice - 1) * 100;
   if (o.orderType === "market") add2("MARKET_ORDER", "warn", "a market order accepts any price: prefer a limit inside the spread");
   if (band > 10) add2("PRICE_BAND", "block", `the order price is ${pct(band)} away from the last price ${c.lastPrice}: a typo?`);
@@ -37159,9 +37254,11 @@ async function cboePutCall(now = clockNow()) {
   let day4 = isoDayOf(now);
   if (!isTradingDay("XNYS", day4) || now.getUTCHours() < 22) day4 = previousSession(day4);
   let lastStatus = 0;
+  let refused = false;
   for (let i = 0; i < 3; i++, day4 = previousSession(day4)) {
     const res = await fetchJson(`https://cdn.cboe.com/data/us/options/market_statistics/daily/${day4}_daily_options`);
     lastStatus = res.status;
+    refused = res.status === 403 && !missingObject(res);
     if (!res.ok || !res.data) continue;
     const points = parseCboePutCall(res.data, day4);
     if (!points.length) continue;
@@ -37181,6 +37278,7 @@ async function cboePutCall(now = clockNow()) {
       notes: ["Volume-based ratios for Cboe's own options exchanges, not the whole US options market."]
     };
   }
+  if (refused) throw new ProviderError("cboe", "Cboe refused the request for the put/call statistics (HTTP 403)", 403);
   throw new ProviderError("cboe", `no put/call statistics for the last 3 sessions (HTTP ${lastStatus})`, lastStatus === 403 ? 404 : lastStatus);
 }
 
@@ -38367,7 +38465,7 @@ function cribleRowsToDataset(r3, opts) {
     title: `Screen \u2014 crible ${pid ? `preset ${pid}` : "DSL query"}`,
     subject: pid ?? "crible",
     points,
-    provenance: { source: SOURCE8, url: CRIBLE_REPO_URL, fetchedAt, official: false, delay: "filing", ...latest2 ? { asOf: latest2 } : {} },
+    provenance: { source: SOURCE9, url: CRIBLE_REPO_URL, fetchedAt, official: false, delay: "filing", ...latest2 ? { asOf: latest2 } : {} },
     notes
   };
 }
@@ -50445,10 +50543,16 @@ async function gateContextFor(order, opts = {}) {
     quoteAt: eod ? `${quote2.at.slice(0, 10)}T23:59:59Z` : quote2.at,
     now,
     maxQuoteAgeMs: eod ? 4 * 864e5 : 15 * 6e4,
+    // A paper order fills at the last price known, whenever that is: the delayed venues (Xetra, London…) and a market
+    // that has closed can be planned on, with a warning. A live order, and a coin that trades at all hours, cannot.
+    ...order.venue === "paper" && kinds[order.symbol] !== "crypto" && kinds[order.symbol] !== "prediction" ? { oldestQuoteMs: 4 * 864e5 } : {},
     breaker: breakerState(readEquity(bookName, warn), closedTradeResults(txs), profile.limits, now),
     events: opts.events
   };
-  if (eod) notes.push(`${order.symbol}: end-of-day prices \u2014 the order is checked against the last official close of ${quote2.at.slice(0, 10)}`);
+  if (eod)
+    notes.push(
+      `${order.symbol}: end-of-day prices \u2014 the order is checked against the last ${quote2.provenance.official ? "official " : ""}close of ${quote2.at.slice(0, 10)}`
+    );
   return { ctx, quote: quote2, profile, notes, equityBase: valued2.totalBase, pegs: fx.pegs };
 }
 
@@ -57478,7 +57582,7 @@ async function rebalanceAnalysis(m, f3, o) {
   const targets2 = {};
   const unknown2 = [];
   const fresh = Object.keys(o.targets).filter((s) => s !== "CASH" && !m.holdings.some((h) => h.symbol === s));
-  const quoted = await mapLimit(fresh, 4, async (s) => {
+  const quoted2 = await mapLimit(fresh, 4, async (s) => {
     try {
       const r3 = await resolveSymbol(s);
       return { r: r3, q: await getQuote(r3, m.now) };
@@ -57488,7 +57592,7 @@ async function rebalanceAnalysis(m, f3, o) {
   });
   const extra = [];
   fresh.forEach((s, i) => {
-    const x = quoted[i];
+    const x = quoted2[i];
     if (!x.r || !x.q) {
       unknown2.push(s);
       f3.note(`target ${s} left out: ${x.error}`);
@@ -59166,7 +59270,7 @@ function csvRowsWithLines(text2, delimiter3) {
   const rows = [];
   let row = [];
   let cell4 = "";
-  let quoted = false;
+  let quoted2 = false;
   let line2 = 1;
   let start = 1;
   const flush = () => {
@@ -59177,12 +59281,12 @@ function csvRowsWithLines(text2, delimiter3) {
   };
   for (let i = 0; i < src2.length; i++) {
     const ch = src2[i];
-    if (quoted) {
+    if (quoted2) {
       if (ch === '"') {
         if (src2[i + 1] === '"') {
           cell4 += '"';
           i++;
-        } else quoted = false;
+        } else quoted2 = false;
       } else {
         if (ch === "\n") line2++;
         cell4 += ch;
@@ -59190,7 +59294,7 @@ function csvRowsWithLines(text2, delimiter3) {
       continue;
     }
     if (ch === '"' && cell4.trim() === "") {
-      quoted = true;
+      quoted2 = true;
       cell4 = "";
     } else if (ch === sep4) {
       row.push(cell4);
@@ -66322,12 +66426,12 @@ var UsRegime = class extends TaxRegime {
     const out = [];
     for (const l of r3.open) {
       if (l.sheltered) continue;
-      const quoted = prices[l.symbol];
-      if (quoted === void 0) continue;
+      const quoted2 = prices[l.symbol];
+      if (quoted2 === void 0) continue;
       const c = isStablecoin(l.currency) ? l.currency.startsWith("EUR") ? "EUR" : "USD" : l.currency;
       const toUsd = c === "USD" ? 1 : input.fx(c, asOf);
       if (toUsd === void 0) continue;
-      const px = quoted * toUsd;
+      const px = quoted2 * toUsd;
       const unrealized = (px - l.basis) * l.remaining;
       if (unrealized >= 0) continue;
       const term = this.longTerm(l.acquired, asOf) ? "long" : "short";
@@ -66346,7 +66450,7 @@ var UsRegime = class extends TaxRegime {
         formula: `min(${round22(-unrealized)}, gains ${round22(Math.max(0, realized))} + ${this.param("capitalLoss.ordinaryLimit")}) \xD7 ${rate2 ?? "your marginal rate"}${input.marginalRate === void 0 ? " (pass --marginal-rate)" : ""}`,
         notes: [
           `lot bought ${l.bought}${l.acquired !== l.bought ? ` (holding period from ${l.acquired})` : ""}`,
-          c !== "USD" ? `priced ${quoted} ${l.currency} = ${round22(px)} $ at the ${asOf} rate` : "",
+          c !== "USD" ? `priced ${quoted2} ${l.currency} = ${round22(px)} $ at the ${asOf} rate` : "",
           recent.length ? `WASH-SALE RISK: ${l.symbol} was bought on ${recent.map((x) => `${x.bought} (${x.account})`).join(", ")} within the last ${window} days` : "",
           l.crypto && !this.param("washSale.appliesToCrypto") ? "crypto: no wash-sale rule applied (the researched rule for the year)" : `do not buy ${l.symbol} or a substantially identical ${l.crypto ? "asset" : "security"} (in any account, IRA included) before ${addDays2(asOf, window + 1)}`
         ].filter(Boolean)
@@ -66727,9 +66831,9 @@ async function ledgerFx(txs, currency, year, opts) {
   notes.push(...ecb.notes);
   let fx = ecb.fx;
   if (opts.cryptoQuotes) {
-    const quoted = await withCryptoQuotes(fx, currencies, from, end);
-    fx = quoted.fx;
-    notes.push(...quoted.notes);
+    const quoted2 = await withCryptoQuotes(fx, currencies, from, end);
+    fx = quoted2.fx;
+    notes.push(...quoted2.notes);
   }
   return { fx, notes };
 }
@@ -68041,7 +68145,7 @@ function listText(engine) {
 }
 async function listCommand(engine, asJson) {
   if (engine === "crible") {
-    if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
+    if (!cribleAvailable()) throw new ProviderError(SOURCE9, NOT_RUNNABLE, 0);
     const presets = await criblePresets();
     if (asJson) return void process.stdout.write(jsonLine({ engine: "crible", presets }));
     process.stdout.write(
@@ -68095,11 +68199,11 @@ function universeArg(args) {
   return { symbols: argList(args, "universe") };
 }
 async function cribleRun(query2, args) {
-  if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
+  if (!cribleAvailable()) throw new ProviderError(SOURCE9, NOT_RUNNABLE, 0);
   if (!cribleBootstrapped()) {
     if (!argBool(args, "bootstrap"))
       throw new ProviderError(
-        SOURCE8,
+        SOURCE9,
         `crible has no dataset in ${cribleDataDir()} \u2014 rerun with --bootstrap to download it once (about a minute), or set ULTRASTOCK_CRIBLE_DATA_DIR to an existing one`,
         400
       );
@@ -68128,7 +68232,7 @@ async function cribleRun(query2, args) {
   return warn(cribleRowsToDataset({ total: r3.total, rows: rows.slice(0, limit) }, { query: dsl, preset, dsl: run3, dropped }));
 }
 async function cribleRefresh(asJson) {
-  if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
+  if (!cribleAvailable()) throw new ProviderError(SOURCE9, NOT_RUNNABLE, 0);
   const existing = cribleBootstrapped();
   process.stderr.write(
     `${existing ? "replacing the local crible dataset with the published one" : "downloading crible's published dataset"} into ${cribleDataDir()} (about a minute)\u2026
@@ -68482,7 +68586,7 @@ async function etfTargetSymbol(m, listings = [m]) {
   if (isin && !isin.startsWith("US"))
     try {
       const r3 = await resolveSymbol(isin);
-      if (/\.(?:PA|AS|BR|LS|IR)$/.test(r3.instrument.symbol)) return r3.instrument.symbol;
+      if (/\.(?:PA|AS|BR|LS|IR)$/.test(r3.instrument.symbol) && !MULTI_CURRENCY.has(r3.instrument.mic ?? "")) return r3.instrument.symbol;
     } catch (e) {
       if (e instanceof FixtureMiss) throw e;
     }
@@ -70126,10 +70230,10 @@ async function valueCommand(args, asJson) {
     throw new UsageError(`--research-with is one of ${SEARCH_DELEGATES.join(", ")}, not "${researchWith}"`);
   const researchTop = argInt(args, "research-top", { min: 1, max: 30 });
   if (researchTop !== void 0 && !researchWith) throw new UsageError("--research-top goes with --research-with claude|codex|ccs");
-  if (!cribleAvailable()) throw new ProviderError(SOURCE8, NOT_RUNNABLE, 0);
+  if (!cribleAvailable()) throw new ProviderError(SOURCE9, NOT_RUNNABLE, 0);
   if (!cribleBootstrapped())
     throw new ProviderError(
-      SOURCE8,
+      SOURCE9,
       `crible has no dataset in ${cribleDataDir()} \u2014 run \`ultrastock screen --engine crible --bootstrap\` once (about a minute), or set ULTRASTOCK_CRIBLE_DATA_DIR`,
       400
     );

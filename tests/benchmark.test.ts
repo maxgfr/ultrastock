@@ -20,7 +20,7 @@ describe("benchmarks", () => {
   it("keeps the conventions when the profile sets none, and says they are conventions", () => {
     expect(defaultBenchmark("us")).toBe("SPY");
     expect(defaultBenchmark("euronext", "XPAR")).toBe("FR0003500008");
-    expect(defaultBenchmark("euronext", "ETFP")).toBe("FR0003500008");
+    expect(defaultBenchmark("euronext", "ETFP")).toBe("CW8.PA");
     expect(defaultBenchmark("euronext", "XAMS")).toBe("CW8.PA");
     expect(defaultBenchmark("crypto")).toBeUndefined();
     expect(bookBenchmark("EUR")).toBe("CW8.PA");
