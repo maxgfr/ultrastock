@@ -13,7 +13,10 @@ describe("what a failed network case means", () => {
   });
   it("calls an answer in another shape a drift", () => {
     expect(failed("ultrastock: yahoo: no price for SAP.DE")).toBe("drift");
-    expect(judge({ status: 0, json: { notes: [] }, missing: ["US.rates.ust."] })).toMatchObject({ verdict: "drift", detail: expect.stringMatching(/US\.rates/) });
+    expect(judge({ status: 0, json: { notes: [] }, missing: ["US.rates.ust."] })).toMatchObject({
+      verdict: "drift",
+      detail: expect.stringMatching(/US\.rates/),
+    });
   });
   it("reads why a run that exits 0 came back without its keys", () => {
     const json = { notes: ["binance unavailable (HTTP 451) — kraken stood in"] };

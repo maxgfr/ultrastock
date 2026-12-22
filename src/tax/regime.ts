@@ -42,14 +42,7 @@ export interface TaxInput {
 }
 
 export type EventKind =
-  | "securities-disposal"
-  | "crypto-disposal"
-  | "crypto-exchange"
-  | "sheltered-disposal"
-  | "dividend"
-  | "interest"
-  | "withholding"
-  | "envelope-withdrawal";
+  "securities-disposal" | "crypto-disposal" | "crypto-exchange" | "sheltered-disposal" | "dividend" | "interest" | "withholding" | "envelope-withdrawal";
 
 export interface TaxEvent {
   kind: EventKind;

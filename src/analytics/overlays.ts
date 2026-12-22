@@ -78,18 +78,7 @@ export interface OverlayZone {
 }
 
 export type LineKind =
-  | "trendline"
-  | "stop"
-  | "target"
-  | "bos"
-  | "choch"
-  | "neckline"
-  | "fib"
-  | "liquidity-buy"
-  | "liquidity-sell"
-  | "key-level"
-  | "sma200"
-  | "poc";
+  "trendline" | "stop" | "target" | "bos" | "choch" | "neckline" | "fib" | "liquidity-buy" | "liquidity-sell" | "key-level" | "sma200" | "poc";
 
 export interface OverlayLine {
   id: string;

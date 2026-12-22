@@ -67,7 +67,6 @@ function bookTransactions(args: CommandArgs): Transaction[] {
 async function ledgerFx(txs: readonly Transaction[], currency: string, year: number, opts: { asOf?: string; cryptoQuotes: boolean }) {
   const notes: string[] = [];
   const today = day(clockNow().toISOString());
-  // biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
   const end = opts.asOf ?? (`${year}-12-31` < today ? `${year}-12-31` : today);
   // A ledger that starts after the tax year still needs a valid (non-inverted) range.
   const first = txs.map((t) => day(t.date)).sort()[0] ?? end;

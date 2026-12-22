@@ -387,16 +387,7 @@ export function ivRankPoints(U: string, history: IvHistory, current: number, out
 // --- Strategies -----------------------------------------------------------------------
 
 export type StrategyKind =
-  | "long-call"
-  | "long-put"
-  | "bull-call"
-  | "bear-put"
-  | "iron-condor"
-  | "straddle"
-  | "strangle"
-  | "covered-call"
-  | "cash-secured-put"
-  | "collar";
+  "long-call" | "long-put" | "bull-call" | "bear-put" | "iron-condor" | "straddle" | "strangle" | "covered-call" | "cash-secured-put" | "collar";
 
 const ARITY: Record<StrategyKind, number> = {
   "long-call": 1,

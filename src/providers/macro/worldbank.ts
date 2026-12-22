@@ -17,8 +17,7 @@ const BASE = "https://api.worldbank.org/v2/country";
 
 type WbRow = { indicator?: { id?: string }; countryiso3code?: string; date?: string; value?: number | null };
 type WbAnswer =
-  | [{ total?: number; message?: Array<{ value?: string }>; lastupdated?: string | null }, WbRow[] | null]
-  | [{ message?: Array<{ value?: string }> }];
+  [{ total?: number; message?: Array<{ value?: string }>; lastupdated?: string | null }, WbRow[] | null] | [{ message?: Array<{ value?: string }> }];
 
 export const WB_INDICATORS = {
   gdpGrowth: { code: "NY.GDP.MKTP.KD.ZG", key: "macro.gdp.growth", label: "real GDP growth (annual)", unit: "%" },
