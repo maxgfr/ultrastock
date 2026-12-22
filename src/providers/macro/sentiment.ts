@@ -9,7 +9,8 @@
 //   Cboe               https://cdn.cboe.com/api/global/delayed_quotes/quotes/_<SYM>.json — delayed index quotes
 //                      for the VIX family (the JSON behind cboe.com; undocumented → unofficial);
 //                      https://cdn.cboe.com/api/global/us_indices/daily_prices/<SYM>_History.csv — the
-//                      published daily history (official; whole history in one file, hundreds of KB);
+//                      published daily history (official; whole history in one file, hundreds of KB), read
+//                      instead of the delayed quotes when Cboe refuses them (HTTP 403);
 //                      https://cdn.cboe.com/data/us/options/market_statistics/daily/<YYYY-MM-DD>_daily_options —
 //                      the day's put/call ratios and volumes (403 on a non-trading day).
 import { mapLimit } from "../../engine.js";
@@ -154,11 +155,14 @@ interface CboeQuote {
   data?: { symbol?: string; current_price?: number; prev_day_close?: number; price_change?: number; last_trade_time?: string };
 }
 
-/** Delayed Cboe index quotes for the VIX family, with the term-structure ratios (VIX9D/VIX, VIX/VIX3M, VIX3M/VIX6M). */
+/**
+ * The VIX family with its term-structure ratios (VIX9D/VIX, VIX/VIX3M, VIX3M/VIX6M): Cboe's delayed quotes or, when it
+ * refuses one of them, its official daily closes for all — a ratio of a live quote to a close would mean nothing.
+ */
 export async function vixTermStructure(symbols: readonly string[] = VIX_FAMILY): Promise<Dataset> {
   const quotes = new Map<string, { price: number; asOf?: string; change?: number }>();
   let fetchedAt = "";
-  const notes: string[] = [];
+  const missing: string[] = [];
   // Six files off Cboe's CDN, none depending on another: three at a time, kept in the order asked.
   const answers = await mapLimit([...symbols], 3, (s) =>
     fetchJson<CboeQuote>(`https://cdn.cboe.com/api/global/delayed_quotes/quotes/_${encodeURIComponent(s)}.json`),
@@ -167,16 +171,37 @@ export async function vixTermStructure(symbols: readonly string[] = VIX_FAMILY):
     const res = answers[i]!;
     const d = res.data?.data;
     if (!res.ok || typeof d?.current_price !== "number") {
-      notes.push(`no Cboe quote for ${s} (HTTP ${res.status})`);
+      missing.push(`${s} (HTTP ${res.status})`);
       continue;
     }
     fetchedAt ||= res.fetchedAt;
     quotes.set(s, { price: d.current_price, asOf: d.last_trade_time?.slice(0, 10), change: d.price_change });
   }
-  if (!quotes.size) throw new ProviderError("cboe", `no VIX-family quote (${notes.join("; ")})`, 0);
+  const notes: string[] = missing.length ? [`no delayed Cboe quote for ${missing.join(", ")}`] : [];
+  let closes = false;
+  if (missing.length) {
+    const read = await mapLimit([...symbols], 3, (s) => cboeIndexHistory(s, 10).catch((e: Error) => e));
+    const failed = read.flatMap((r) => (r instanceof Error ? [r.message.replace(/^cboe: /, "")] : []));
+    notes.push(...failed);
+    closes = failed.length < symbols.length;
+    if (closes) {
+      quotes.clear();
+      for (const [i, s] of symbols.entries()) {
+        const ds = read[i]!;
+        if (ds instanceof Error) continue;
+        const key = `US.vol.${s.toLowerCase()}`;
+        const last = ds.points.find((p) => p.key === key)!;
+        fetchedAt = ds.provenance.fetchedAt;
+        quotes.set(s, { price: last.value as number, asOf: last.asOf, change: ds.points.find((p) => p.key === `${key}.chg`)?.value as number | undefined });
+      }
+      notes[0] = `Cboe refused or did not serve its delayed quotes for ${missing.join(", ")}: every figure here is its official daily close`;
+    }
+  }
+  if (!quotes.size) throw new ProviderError("cboe", `no VIX-family figure (${notes.join("; ")})`, 0);
+  const what = closes ? "index, daily close" : "index";
   const points: Point[] = [];
   for (const [s, q] of quotes) {
-    points.push({ key: `US.vol.${s.toLowerCase()}`, label: `Cboe ${s} index`, value: q.price, unit: "index", asOf: q.asOf });
+    points.push({ key: `US.vol.${s.toLowerCase()}`, label: `Cboe ${s} ${what}`, value: q.price, unit: "index", asOf: q.asOf });
     if (q.change !== undefined)
       points.push({ key: `US.vol.${s.toLowerCase()}.chg`, label: `Cboe ${s} index, change on the day`, value: q.change, unit: "index", asOf: q.asOf });
   }
@@ -187,7 +212,9 @@ export async function vixTermStructure(symbols: readonly string[] = VIX_FAMILY):
   ] as const) {
     const qa = quotes.get(a);
     const qb = quotes.get(b);
-    if (qa && qb && qb.price > 0)
+    // Two days' levels make no term structure.
+    if (qa && qb && qa.asOf !== qb.asOf) notes.push(`no ${a} / ${b} ratio: ${a} is of ${qa.asOf}, ${b} of ${qb.asOf}`);
+    else if (qa && qb && qb.price > 0)
       points.push({
         key: `US.vol.ratio.${a.toLowerCase()}_${b.toLowerCase()}`,
         label: `${a} / ${b} ratio (above 1 = inverted term structure)`,
@@ -199,10 +226,19 @@ export async function vixTermStructure(symbols: readonly string[] = VIX_FAMILY):
   }
   return {
     kind: "sentiment",
-    title: "VIX term structure (Cboe, delayed)",
+    title: closes ? "VIX term structure (Cboe, daily closes)" : "VIX term structure (Cboe, delayed)",
     subject: "US",
     points,
-    provenance: { source: "cboe", url: "https://www.cboe.com/tradable_products/vix/", fetchedAt, delay: "delayed", official: false },
+    provenance: closes
+      ? {
+          source: "cboe",
+          url: "https://cdn.cboe.com/api/global/us_indices/daily_prices/",
+          fetchedAt,
+          delay: "eod",
+          official: true,
+          asOf: [...quotes.values()].map((q) => q.asOf ?? "").sort()[0],
+        }
+      : { source: "cboe", url: "https://www.cboe.com/tradable_products/vix/", fetchedAt, delay: "delayed", official: false },
     notes: [...notes, "VIX/VIX3M below 1 is the usual contango; above 1 (backwardation) marks stress."],
   };
 }

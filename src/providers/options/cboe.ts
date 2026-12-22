@@ -9,10 +9,9 @@
 // 30-day IV index. Large underlyings are large files (AAPL ≈ 1.5 MB, SPX ≈
 // 13 MB): read once, summarised per expiry, and the raw chain kept typed for
 // analytics. An unknown symbol is an S3 "AccessDenied" (403): not found. Any other 403 is a refusal: unknown.
-import type { Dataset } from "../../core/datasets.js";
-import { clockNow, fetchJson, missingObject } from "../../core/net.js";
+import { fetchJson, missingObject } from "../../core/net.js";
 import { ProviderError } from "../types.js";
-import { chainDataset, type OptionChain, type OptionContract } from "./chain.js";
+import type { OptionChain, OptionContract } from "./chain.js";
 
 const BASE = "https://cdn.cboe.com/api/global/delayed_quotes/options";
 export const SOURCE = "cboe";
@@ -125,19 +124,4 @@ export async function cboeChain(symbol: string): Promise<OptionChain & { iv30?: 
       "premiums per share; one contract is usually 100 shares",
     ],
   };
-}
-
-/** The chain summarised per expiry (ATM IV, put/call ratios, OI), with CBOE's 30-day IV index. */
-export async function cboeOptions(symbol: string, opts: { now?: Date; maxExpiries?: number } = {}): Promise<{ dataset: Dataset; chain: OptionChain }> {
-  const chain = await cboeChain(symbol);
-  const dataset = chainDataset(chain, SOURCE, opts.now ?? clockNow(), opts.maxExpiries);
-  if (chain.iv30 !== undefined)
-    dataset.points.splice(1, 0, {
-      key: `${chain.underlying}.opt.iv30`,
-      label: `${chain.underlying} 30-day implied volatility (CBOE)`,
-      value: chain.iv30,
-      unit: "%",
-      asOf: chain.asOf,
-    });
-  return { dataset, chain };
 }

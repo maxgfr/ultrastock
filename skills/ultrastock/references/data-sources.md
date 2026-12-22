@@ -76,7 +76,7 @@ listing", a jurisdiction block) is reported, never routed around.
 | Calendars | Nasdaq, ForexFactory (events); exchange holidays computed from the rules |
 | News | Google News, GDELT, Yahoo (external text) |
 | Research literature | OpenAlex (a paper's venue, year, type, citations, retraction — `research --kind strategy`; keyless, only the DOI is sent) |
-| Options | CBOE ✓ (US, 15 min), Deribit ✓ (BTC, ETH) |
+| Options | CBOE ✓ (US, 15 min) → Nasdaq (US stocks and ETFs, IV computed), Deribit ✓ (BTC, ETH) |
 | Crypto | Binance futures ✓, CoinGecko, DefiLlama, CoinMetrics, mempool.space, DexScreener, Solana RPC |
 | Prediction | Kalshi ✓, Manifold, Polymarket (where lawful) |
 | Snapshot, screens | TradingView scanner (unofficial), maxgfr/crible (fundamentals, at a pinned tag: a Homebrew crible of that version, else uvx; its local dataset is dated — see below) |

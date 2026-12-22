@@ -12,8 +12,8 @@ import { ftFundProfile } from "../providers/funds/ft.js";
 import { mempoolNetwork } from "../providers/crypto/mempool.js";
 import { solanaTokenConcentration } from "../providers/crypto/solana.js";
 import { tradingviewSnapshot } from "../providers/markets/tradingview.js";
-import { cboeOptions } from "../providers/options/cboe.js";
 import { deribitDvol, deribitOptions } from "../providers/options/deribit.js";
+import { usOptions } from "../providers/options/us.js";
 import { kalshiEvents, kalshiMarket, kalshiMarkets, kalshiOrderbook } from "../providers/prediction/kalshi.js";
 import { manifoldMarket, manifoldSearch } from "../providers/prediction/manifold.js";
 import { polymarketBook, polymarketMarkets } from "../providers/prediction/polymarket.js";
@@ -28,13 +28,13 @@ const DERIBIT = new Set(["BTC", "ETH", "BTCUSDT", "ETHUSDT", "BTC-USD", "ETH-USD
 
 export async function optionsCommand(args: CommandArgs, asJson: boolean): Promise<void> {
   const sym = args.positional[0]?.toUpperCase();
-  if (!sym) throw new UsageError("usage: ultrastock options <symbol> [--expiries <n>] [--out <dir>] — US listings from CBOE, BTC/ETH from Deribit");
+  if (!sym) throw new UsageError("usage: ultrastock options <symbol> [--expiries <n>] [--out <dir>] — US listings from CBOE or Nasdaq, BTC/ETH from Deribit");
   const maxExpiries = argInt(args, "expiries", { min: 1, max: 40 }) ?? 8;
   const out: Dataset[] = [];
   if (DERIBIT.has(sym)) {
     const cur = sym.slice(0, 3);
     out.push((await deribitOptions(cur, { maxExpiries })).dataset, (await deribitDvol(cur, 90)).dataset);
-  } else out.push((await cboeOptions(sym, { maxExpiries })).dataset);
+  } else out.push((await usOptions(sym, { maxExpiries })).dataset);
   emitDatasets(args, out, asJson);
 }
 

@@ -20,8 +20,8 @@ import { coinmetricsAssetMetrics } from "../providers/crypto/coinmetrics.js";
 import { llamaYields } from "../providers/crypto/defillama.js";
 import { mempoolNetwork } from "../providers/crypto/mempool.js";
 import { treasuryCurve } from "../providers/macro/treasury.js";
-import { cboeChain } from "../providers/options/cboe.js";
 import { deribitChain, deribitDvol } from "../providers/options/deribit.js";
+import { usChain } from "../providers/options/us.js";
 import type { OrderBook } from "../providers/prediction/common.js";
 import { kalshiMarket, kalshiMarkets, kalshiOrderbook, kalshiSeriesFees, kalshiSeriesOfMarket } from "../providers/prediction/kalshi.js";
 import { KALSHI_QUADRATIC, venueFact } from "../trading/venue-facts.js";
@@ -113,7 +113,8 @@ export async function optionsAnalysisCommand(args: CommandArgs, asJson: boolean)
   const spec = argValue(args, "strategy") ? parseStrategySpec(argValue(args, "strategy")!) : undefined;
   const movesArg = argList(args, "spot-moves");
   const moves = movesArg.length ? movesArg.map((m) => fraction(m.replace(/%$/, ""), "spot-moves", -95, 500)! / 100).sort((a, b) => a - b) : undefined;
-  const chain = venue === "deribit" ? await deribitChain(raw.slice(0, 3)) : await cboeChain(raw);
+  const chain =
+    venue === "deribit" ? await deribitChain(raw.slice(0, 3)) : await usChain(raw, { rate: rateFlag === undefined ? undefined : rateFlag / 100, now });
   // Deribit's coin-settled marks carry no rate; a US chain's Black–Scholes marks need one, read live or given.
   const bs = venue === "cboe" ? await blackScholesRate(rateFlag, now) : undefined;
   const rate = bs?.rate ?? 0;

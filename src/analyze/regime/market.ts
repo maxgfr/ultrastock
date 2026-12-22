@@ -375,7 +375,7 @@ export async function usRegime(now: Date = clockNow()): Promise<Report> {
     vol = vixTermSignal(vixNow, vix3m);
     const p = { ...vix.provenance, asOf: vix.points.find((x) => x.key === "US.vol.vix")?.asOf };
     provs.push(p);
-    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], "VIX term structure (Cboe, delayed)"));
+    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], vix.title));
     sec.add("US volatility and sentiment signals", p, signalPoints(ns, vol, "VIX/VIX3M ≥ 1.05 → −1, ≥ 1 → −0.5, ≥ 0.9 → +0.2, below → +1", p.asOf));
     signals.push(vol);
   } else if (vix) notes.push("VIX or VIX3M missing from Cboe's answer — volatility component unavailable");
@@ -596,7 +596,7 @@ export async function euRegime(now: Date = clockNow()): Promise<Report> {
     });
   }
 
-  const vix = side.ok["Cboe VIX term structure"];
+  const vix = side.ok["Cboe VIX term structure"] as Dataset | undefined;
   let vol: Signal | undefined;
   const vixNow = pointNumber(vix, "US.vol.vix");
   const vix3m = pointNumber(vix, "US.vol.vix3m");
@@ -604,7 +604,7 @@ export async function euRegime(now: Date = clockNow()): Promise<Report> {
     vol = vixTermSignal(vixNow, vix3m);
     const p = { ...vix.provenance, asOf: vix.points.find((x) => x.key === "US.vol.vix")?.asOf };
     provs.push(p);
-    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], "VIX term structure (Cboe, delayed) — global risk gauge"));
+    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], `${vix.title} — global risk gauge`));
     sec.add("EU volatility signal (global)", p, signalPoints(ns, vol, "VIX/VIX3M ≥ 1.05 → −1, ≥ 1 → −0.5, ≥ 0.9 → +0.2, below → +1", p.asOf));
     signals.push(vol);
   }

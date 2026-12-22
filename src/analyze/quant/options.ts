@@ -115,7 +115,7 @@ export function toQuantChain(chain: OptionChain, venue: OptionVenue, now: Date, 
     });
   }
   if (inverse) notes.push(`premiums quoted in ${chain.underlying} converted to ${chain.strikeCurrency} at the index price ${chain.underlyingPrice}`);
-  if (filled) notes.push(`${filled} contract(s) had no greeks from the venue: delta and gamma are Black–Scholes from their IV (r = ${r})`);
+  if (filled) notes.push(`${filled} contract(s) had no greeks from the venue: delta and gamma are Black–Scholes from their IV (r = ${Number(r.toFixed(6))})`);
   // The time to a US expiry runs to the New York close: when those hours are the built-in ones, the output says so.
   if (venue === "cboe")
     for (const y of new Set(options.map((o) => Number(o.expiry.slice(0, 4))))) {

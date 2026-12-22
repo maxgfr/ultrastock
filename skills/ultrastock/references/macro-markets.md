@@ -35,7 +35,8 @@ rates (euro per currency), the rates to use for a portfolio in EUR.
   Tuesday positions, published Friday.
 - `sentiment`: CNN Fear & Greed (0–100 with its seven parts), the crypto Fear &
   Greed index, the VIX term structure (VIX9D/VIX/VIX3M/VIX6M; VIX above VIX3M
-  is an inverted, stressed curve) and Cboe put/call ratios. Sentiment is a
+  is an inverted, stressed curve; Cboe's official daily closes when it refuses its
+  delayed quotes — a close, not a live level) and Cboe put/call ratios. Sentiment is a
   contrarian input at extremes and noise in between — never a signal alone.
 
 ## Calendars

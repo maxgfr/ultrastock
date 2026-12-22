@@ -32,7 +32,7 @@ import { secInsiders } from "../../providers/fundamentals/sec-insiders.js";
 import { forexFactoryCalendar, nasdaqEconomicCalendar } from "../../providers/macro/calendars.js";
 import { toTradingViewTicker, tradingviewScan } from "../../providers/markets/tradingview.js";
 import { monthDayYear } from "../../providers/nasdaq.js";
-import { cboeChain } from "../../providers/options/cboe.js";
+import { usChain } from "../../providers/options/us.js";
 import { resultsReactionsDataset } from "../events/earnings.js";
 import { settlementAt } from "../quant/options.js";
 import type { OptionContract } from "../../providers/options/chain.js";
@@ -399,12 +399,12 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
       : {}),
     ...(region ? { "ForexFactory high-impact week": () => forexFactoryCalendar({ now, minImpact: "high" }) } : {}),
     ...(region ? { "Nasdaq economic calendar": () => macroCalendar(macroDays) } : {}),
-    ...(us && full ? { "CBOE option chain": () => cboeChain(sym) } : {}),
+    ...(us && full ? { "US option chain": () => usChain(sym, { now }) } : {}),
   });
   const ok = side.ok;
   for (const f of side.failed) {
     if (/SEC 8-K filings: .*no 8-K/.test(f)) notes.push("no 8-K filed in the last 30 days");
-    else if (/CBOE option chain: .*lists no options/.test(f)) notes.push(`no listed options on ${sym} at CBOE — no expected move`);
+    else if (/US option chain: .*lists no options/.test(f)) notes.push(`no listed options on ${sym} — no expected move`);
     else notes.push(`unavailable — ${f}`);
   }
 
@@ -613,7 +613,7 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
   } else if (full && !market) notes.push(`no exchange calendar for ${inst.mic ?? inst.market} here: holidays not listed, sessions counted as weekdays`);
 
   // Options expected move to the first expiry after the window
-  const chain = ok["CBOE option chain"] as Awaited<ReturnType<typeof cboeChain>> | undefined;
+  const chain = ok["US option chain"] as Awaited<ReturnType<typeof usChain>> | undefined;
   if (chain) {
     const expiry = [...new Set(chain.contracts.map((c) => c.expiry))].sort().find((e) => e >= end);
     const em = expiry ? expectedMove(toChainOptions(chain.contracts, now), chain.underlyingPrice, expiry) : undefined;
@@ -660,8 +660,9 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
             ]
           : []),
       ];
-      push(`${sym} options-implied move (CBOE, delayed)`, { ...chain.provenance }, pts, [
-        "mids of a 15-minute delayed chain; a wide spread makes the straddle a rough figure",
+      push(`${sym} options-implied move (${chain.provenance.source === "cboe" ? "CBOE" : "Nasdaq"}, delayed)`, { ...chain.provenance }, pts, [
+        "mids of a delayed chain; a wide spread makes the straddle a rough figure",
+        ...(chain.provenance.source === "cboe" ? [] : chain.notes),
       ]);
       timeline.push({
         date: expiry,
@@ -669,7 +670,7 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
         keys: [`${ns}.options.move1sd`, `${ns}.options.move1sdPct`],
       });
     } else notes.push(expiry ? `no two-sided ATM quote at ${expiry} — no expected move` : `no option expiry on or after ${end}`);
-  } else if (!us && full) notes.push("options-implied move: US listings only (CBOE)");
+  } else if (!us && full) notes.push("options-implied move: US listings only");
 
   // What past results did to the stock: the base rate beside the options' price of the next one.
   const past: string[] = [];

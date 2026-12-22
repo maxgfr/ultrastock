@@ -603,8 +603,9 @@ COMMANDS
   watchlist The names followed without holding them (state/watchlist.json),
             stored as the listing they resolve to; \`morning\` reads them.
   options   An option chain summary per expiry — ATM IV, put/call open interest
-            and volume, totals: US listings from CBOE (15 min delayed), BTC and
-            ETH from Deribit with the DVOL volatility index.
+            and volume, totals: US listings from CBOE (15 min delayed) or, when it
+            refuses, Nasdaq (stocks and ETFs, IV computed), BTC and ETH from
+            Deribit with the DVOL volatility index.
   options-analysis  Per expiry: expected move (straddle and 1 sd), max pain, dealer
             gamma exposure (total, flip, call and put walls), put/call ratios,
             25-delta skew; the ATM-IV term structure, unusual activity, and IV

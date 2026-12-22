@@ -129,6 +129,22 @@ export async function nasdaqHistory(instrument: Instrument, from: Date, to: Date
   };
 }
 
+/** The price US options are quoted against: the last sale while the market is open, else the last regular close (`closed`), and its instant. */
+export async function regularSessionPrice(instrument: Instrument): Promise<{ price: number; at: string; closed: boolean }> {
+  const sym = instrument.venueId.split("|")[0]!;
+  const { res, data } = await info(sym, assetClassOf(instrument));
+  const open = data?.marketStatus === "Open";
+  // Out of hours the close is the secondary price; with no trade since, it is the primary one, stamped "Closed at".
+  for (const p of open ? [data.primaryData] : [data?.secondaryData, data?.primaryData]) {
+    const stamp = p?.lastTradeTimestamp ?? "";
+    if (!open && !/^closed at/i.test(stamp)) continue;
+    const price = parseLooseNumber(p?.lastSalePrice);
+    const at = easternInstant(stamp.replace(/^closed at\s*/i, ""));
+    if (price !== undefined && at) return { price, at, closed: !open };
+  }
+  throw new ProviderError(SOURCE, `no regular-session price for ${sym} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+}
+
 /** The last sale (Nasdaq Last Sale, or the delayed consolidated price when the API says it is not real time). */
 export async function nasdaqQuote(instrument: Instrument): Promise<QuoteResult> {
   const sym = instrument.venueId.split("|")[0]!;

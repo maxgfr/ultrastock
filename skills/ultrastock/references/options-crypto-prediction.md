@@ -2,10 +2,13 @@
 
 ## Options — `options <symbol>`
 
-US listings come from CBOE's delayed quotes (15 minutes), BTC and ETH from
+US listings come from CBOE's delayed quotes (15 minutes) or, when CBOE refuses
+them, from Nasdaq's delayed chain (stocks and ETFs, not indices); BTC and ETH from
 Deribit (with the DVOL volatility index). The summary gives, per expiry, the
 at-the-money implied volatility, put/call open-interest and volume ratios and
-the open interest, plus CBOE's 30-day IV. Read IV against its own history, not
+the open interest, plus CBOE's 30-day IV when CBOE answers. Nasdaq sends no IV
+and no greeks: they are computed from the bid/ask mids against the regular-session
+price, and the notes say for how many contracts — say so when you quote them. Read IV against its own history, not
 in isolation: high IV makes options expensive to buy and pays to sell — with
 the risk that comes with it. ultrastock places no option order.
 

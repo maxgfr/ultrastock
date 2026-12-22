@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { cboeOptions, cboeSymbol, parseCboeOptions, parseOccSymbol } from "../src/providers/options/cboe.js";
+import { cboeSymbol, parseCboeOptions, parseOccSymbol } from "../src/providers/options/cboe.js";
 import { summarizeChain } from "../src/providers/options/chain.js";
+import { usOptions } from "../src/providers/options/us.js";
 import { withFixture } from "./helpers/fixtures.js";
 
 describe("cboe parsers", () => {
@@ -30,7 +31,7 @@ describe("cboe parsers", () => {
 
 describe("cboe fixture", () => {
   it("replays a small US chain (GPRO)", async () => {
-    const { dataset, chain } = await withFixture("options-cboe-gpro", () => cboeOptions("GPRO"));
+    const { dataset, chain } = await withFixture("options-cboe-gpro", () => usOptions("GPRO"));
     expect(chain.contracts.length).toBeGreaterThan(50);
     expect(dataset.provenance).toMatchObject({ source: "cboe", official: true, delay: "15min" });
     expect(dataset.points.find((p) => p.key === "GPRO.opt.oi.total")!.value as number).toBeGreaterThan(0);

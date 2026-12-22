@@ -16876,6 +16876,19 @@ async function nasdaqHistory(instrument, from, to) {
     notes: []
   };
 }
+async function regularSessionPrice(instrument) {
+  const sym3 = instrument.venueId.split("|")[0];
+  const { res, data } = await info(sym3, assetClassOf(instrument));
+  const open2 = data?.marketStatus === "Open";
+  for (const p of open2 ? [data.primaryData] : [data?.secondaryData, data?.primaryData]) {
+    const stamp2 = p?.lastTradeTimestamp ?? "";
+    if (!open2 && !/^closed at/i.test(stamp2)) continue;
+    const price = parseLooseNumber(p?.lastSalePrice);
+    const at = easternInstant(stamp2.replace(/^closed at\s*/i, ""));
+    if (price !== void 0 && at) return { price, at, closed: !open2 };
+  }
+  throw new ProviderError(SOURCE8, `no regular-session price for ${sym3} (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+}
 async function nasdaqQuote(instrument) {
   const sym3 = instrument.venueId.split("|")[0];
   const { res, data } = await info(sym3, assetClassOf(instrument));
@@ -21862,94 +21875,9 @@ function chainDataset(chain2, source2, now, maxExpiries = 12) {
   };
 }
 
-// src/providers/options/cboe.ts
-var BASE17 = "https://cdn.cboe.com/api/global/delayed_quotes/options";
-var SOURCE16 = "cboe";
-var INDEX_ROOTS = /* @__PURE__ */ new Set(["SPX", "XSP", "NDX", "RUT", "VIX", "DJX", "OEX", "XEO", "MXEA", "MXEF"]);
-function cboeSymbol(symbol) {
-  const s = symbol.toUpperCase().trim().replace(/^[\^$]/, "");
-  if (s.startsWith("_")) return s;
-  return INDEX_ROOTS.has(s) ? `_${s}` : s;
-}
-function parseOccSymbol(occ) {
-  const m = /^([A-Z0-9.]{1,6}?)(\d{2})(\d{2})(\d{2})([CP])(\d{8})$/.exec(occ.replace(/\s+/g, ""));
-  if (!m) return void 0;
-  return { root: m[1], expiry: `20${m[2]}-${m[3]}-${m[4]}`, right: m[5] === "C" ? "call" : "put", strike: Number(m[6]) / 1e3 };
-}
-var num4 = (v) => v === void 0 || v === null || !Number.isFinite(v) ? void 0 : v;
-var pos = (v) => num4(v) !== void 0 && v > 0 ? v : void 0;
-function parseCboeOptions(options) {
-  const out = [];
-  for (const o of options) {
-    const occ = parseOccSymbol(o.option);
-    if (!occ) continue;
-    const iv = pos(o.iv);
-    out.push({
-      contract: o.option,
-      ...occ,
-      ...num4(o.bid) !== void 0 ? { bid: o.bid } : {},
-      ...num4(o.ask) !== void 0 ? { ask: o.ask } : {},
-      ...pos(o.last_trade_price) !== void 0 ? { last: o.last_trade_price } : {},
-      ...pos(o.theo) !== void 0 ? { mark: o.theo } : {},
-      ...iv !== void 0 ? { iv: iv * 100 } : {},
-      ...num4(o.delta) !== void 0 ? { delta: o.delta } : {},
-      ...num4(o.gamma) !== void 0 ? { gamma: o.gamma } : {},
-      ...num4(o.theta) !== void 0 ? { theta: o.theta } : {},
-      ...num4(o.vega) !== void 0 ? { vega: o.vega } : {},
-      openInterest: num4(o.open_interest) ?? 0,
-      volume: num4(o.volume) ?? 0
-    });
-  }
-  return out;
-}
-async function cboeChain(symbol) {
-  const file = cboeSymbol(symbol);
-  const url = `${BASE17}/${file}.json`;
-  const res = await fetchJson(url, { maxBytes: 64 * 1024 * 1024, timeoutMs: 6e4 });
-  if (!res.ok || !res.data?.data) {
-    if (missingObject(res)) throw new ProviderError(SOURCE16, `CBOE lists no options on ${symbol} (${file})`, 404);
-    if (res.status === 403)
-      throw new ProviderError(SOURCE16, `CBOE refused the request for ${file} (HTTP 403) \u2014 whether it has listed options is unknown from this network`, 403);
-    throw new ProviderError(SOURCE16, `option chain for ${file} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
-  }
-  const d = res.data.data;
-  const contracts = parseCboeOptions(d.options ?? []);
-  const price = num4(d.current_price) ?? num4(d.close);
-  if (!contracts.length || price === void 0) throw new ProviderError(SOURCE16, `CBOE's file for ${file} holds no contracts`, 404);
-  const underlying = file.replace(/^_/, "");
-  const session = d.last_trade_time?.slice(0, 10) ?? res.fetchedAt.slice(0, 10);
-  return {
-    underlying,
-    underlyingPrice: price,
-    strikeCurrency: "USD",
-    premiumCurrency: "USD",
-    asOf: session,
-    contracts,
-    ...pos(d.iv30) !== void 0 ? { iv30: d.iv30 } : {},
-    provenance: { source: SOURCE16, url: res.url, fetchedAt: res.fetchedAt, delay: "15min", official: true, asOf: session },
-    notes: [
-      `CBOE delayed quotes (15 minutes); file stamped ${res.data.timestamp ?? "without a time"} (US Eastern, as published)`,
-      "premiums per share; one contract is usually 100 shares"
-    ]
-  };
-}
-async function cboeOptions(symbol, opts = {}) {
-  const chain2 = await cboeChain(symbol);
-  const dataset3 = chainDataset(chain2, SOURCE16, opts.now ?? clockNow(), opts.maxExpiries);
-  if (chain2.iv30 !== void 0)
-    dataset3.points.splice(1, 0, {
-      key: `${chain2.underlying}.opt.iv30`,
-      label: `${chain2.underlying} 30-day implied volatility (CBOE)`,
-      value: chain2.iv30,
-      unit: "%",
-      asOf: chain2.asOf
-    });
-  return { dataset: dataset3, chain: chain2 };
-}
-
 // src/providers/options/deribit.ts
-var BASE18 = "https://www.deribit.com/api/v2/public";
-var SOURCE17 = "deribit";
+var BASE17 = "https://www.deribit.com/api/v2/public";
+var SOURCE16 = "deribit";
 var PACE5 = { hostIntervalMs: 100 };
 var MONTHS4 = {
   JAN: "01",
@@ -21989,11 +21917,11 @@ function parseDeribitBook(rows) {
   return out;
 }
 async function rpc(path2, what) {
-  const url = `${BASE18}${path2}`;
+  const url = `${BASE17}${path2}`;
   const res = await fetchJson(url, PACE5);
   if (res.ok && res.data?.result !== void 0) return { result: res.data.result, url: res.url, fetchedAt: res.fetchedAt };
-  if (res.status === 400) throw new ProviderError(SOURCE17, `Deribit refused ${what} (invalid parameters)`, 400);
-  throw new ProviderError(SOURCE17, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  if (res.status === 400) throw new ProviderError(SOURCE16, `Deribit refused ${what} (invalid parameters)`, 400);
+  throw new ProviderError(SOURCE16, `${what} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
 }
 async function deribitChain(currency, base3) {
   const cur = currency.toUpperCase();
@@ -22001,7 +21929,7 @@ async function deribitChain(currency, base3) {
   const r3 = await rpc(`/get_book_summary_by_currency?currency=${encodeURIComponent(cur)}&kind=option`, `the ${cur} option book`);
   const rows = r3.result.filter((x) => (x.base_currency ?? cur) === und);
   const contracts = parseDeribitBook(rows);
-  if (!contracts.length) throw new ProviderError(SOURCE17, `Deribit lists no ${und} options settled in ${cur}`, 404);
+  if (!contracts.length) throw new ProviderError(SOURCE16, `Deribit lists no ${und} options settled in ${cur}`, 404);
   const spot = rows.find((x) => val(x.estimated_delivery_price) !== void 0)?.estimated_delivery_price ?? contracts[0].underlyingPrice ?? 0;
   const premium = rows[0]?.quote_currency ?? cur;
   return {
@@ -22011,7 +21939,7 @@ async function deribitChain(currency, base3) {
     premiumCurrency: premium,
     asOf: r3.fetchedAt,
     contracts,
-    provenance: { source: SOURCE17, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: r3.fetchedAt.slice(0, 10) },
+    provenance: { source: SOURCE16, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: r3.fetchedAt.slice(0, 10) },
     notes: [
       premium === und ? `premiums quoted in ${und} (inverse options), strikes in USD; one contract = 1 ${und}` : `premiums and strikes in ${premium}`,
       "each expiry prices off its own future: ATM is the strike nearest that expiry's underlying",
@@ -22021,7 +21949,7 @@ async function deribitChain(currency, base3) {
 }
 async function deribitOptions(currency, opts = {}) {
   const chain2 = await deribitChain(currency, opts.base);
-  return { dataset: chainDataset(chain2, SOURCE17, opts.now ?? clockNow(), opts.maxExpiries), chain: chain2 };
+  return { dataset: chainDataset(chain2, SOURCE16, opts.now ?? clockNow(), opts.maxExpiries), chain: chain2 };
 }
 function parseDvol(rows) {
   return rows.map(([t, open2, high, low, close]) => ({ date: new Date(t).toISOString().slice(0, 10), open: open2, high, low, close })).sort((a, b) => a.date.localeCompare(b.date));
@@ -22054,7 +21982,7 @@ async function deribitDvol(currency, days = 90, now = clockNow()) {
     `DVOL for ${cur}`
   );
   const candles = parseDvol(r3.result.data ?? []);
-  if (!candles.length) throw new ProviderError(SOURCE17, `no DVOL candles for ${cur}`, 404);
+  if (!candles.length) throw new ProviderError(SOURCE16, `no DVOL candles for ${cur}`, 404);
   return {
     candles,
     dataset: {
@@ -22062,10 +21990,854 @@ async function deribitDvol(currency, days = 90, now = clockNow()) {
       title: `${cur} DVOL (Deribit)`,
       subject: cur,
       points: dvolPoints(cur, candles),
-      provenance: { source: SOURCE17, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: candles[candles.length - 1].date },
+      provenance: { source: SOURCE16, url: r3.url, fetchedAt: r3.fetchedAt, delay: "realtime", official: true, asOf: candles[candles.length - 1].date },
       notes: ["DVOL is Deribit's 30-day forward implied volatility index, annualised (a VIX-style measure); the latest candle may still be forming"]
     }
   };
+}
+
+// src/providers/options/cboe.ts
+var BASE18 = "https://cdn.cboe.com/api/global/delayed_quotes/options";
+var SOURCE17 = "cboe";
+var INDEX_ROOTS = /* @__PURE__ */ new Set(["SPX", "XSP", "NDX", "RUT", "VIX", "DJX", "OEX", "XEO", "MXEA", "MXEF"]);
+function cboeSymbol(symbol) {
+  const s = symbol.toUpperCase().trim().replace(/^[\^$]/, "");
+  if (s.startsWith("_")) return s;
+  return INDEX_ROOTS.has(s) ? `_${s}` : s;
+}
+function parseOccSymbol(occ) {
+  const m = /^([A-Z0-9.]{1,6}?)(\d{2})(\d{2})(\d{2})([CP])(\d{8})$/.exec(occ.replace(/\s+/g, ""));
+  if (!m) return void 0;
+  return { root: m[1], expiry: `20${m[2]}-${m[3]}-${m[4]}`, right: m[5] === "C" ? "call" : "put", strike: Number(m[6]) / 1e3 };
+}
+var num4 = (v) => v === void 0 || v === null || !Number.isFinite(v) ? void 0 : v;
+var pos = (v) => num4(v) !== void 0 && v > 0 ? v : void 0;
+function parseCboeOptions(options) {
+  const out = [];
+  for (const o of options) {
+    const occ = parseOccSymbol(o.option);
+    if (!occ) continue;
+    const iv = pos(o.iv);
+    out.push({
+      contract: o.option,
+      ...occ,
+      ...num4(o.bid) !== void 0 ? { bid: o.bid } : {},
+      ...num4(o.ask) !== void 0 ? { ask: o.ask } : {},
+      ...pos(o.last_trade_price) !== void 0 ? { last: o.last_trade_price } : {},
+      ...pos(o.theo) !== void 0 ? { mark: o.theo } : {},
+      ...iv !== void 0 ? { iv: iv * 100 } : {},
+      ...num4(o.delta) !== void 0 ? { delta: o.delta } : {},
+      ...num4(o.gamma) !== void 0 ? { gamma: o.gamma } : {},
+      ...num4(o.theta) !== void 0 ? { theta: o.theta } : {},
+      ...num4(o.vega) !== void 0 ? { vega: o.vega } : {},
+      openInterest: num4(o.open_interest) ?? 0,
+      volume: num4(o.volume) ?? 0
+    });
+  }
+  return out;
+}
+async function cboeChain(symbol) {
+  const file = cboeSymbol(symbol);
+  const url = `${BASE18}/${file}.json`;
+  const res = await fetchJson(url, { maxBytes: 64 * 1024 * 1024, timeoutMs: 6e4 });
+  if (!res.ok || !res.data?.data) {
+    if (missingObject(res)) throw new ProviderError(SOURCE17, `CBOE lists no options on ${symbol} (${file})`, 404);
+    if (res.status === 403)
+      throw new ProviderError(SOURCE17, `CBOE refused the request for ${file} (HTTP 403) \u2014 whether it has listed options is unknown from this network`, 403);
+    throw new ProviderError(SOURCE17, `option chain for ${file} failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  }
+  const d = res.data.data;
+  const contracts = parseCboeOptions(d.options ?? []);
+  const price = num4(d.current_price) ?? num4(d.close);
+  if (!contracts.length || price === void 0) throw new ProviderError(SOURCE17, `CBOE's file for ${file} holds no contracts`, 404);
+  const underlying = file.replace(/^_/, "");
+  const session = d.last_trade_time?.slice(0, 10) ?? res.fetchedAt.slice(0, 10);
+  return {
+    underlying,
+    underlyingPrice: price,
+    strikeCurrency: "USD",
+    premiumCurrency: "USD",
+    asOf: session,
+    contracts,
+    ...pos(d.iv30) !== void 0 ? { iv30: d.iv30 } : {},
+    provenance: { source: SOURCE17, url: res.url, fetchedAt: res.fetchedAt, delay: "15min", official: true, asOf: session },
+    notes: [
+      `CBOE delayed quotes (15 minutes); file stamped ${res.data.timestamp ?? "without a time"} (US Eastern, as published)`,
+      "premiums per share; one contract is usually 100 shares"
+    ]
+  };
+}
+
+// src/analytics/stats.ts
+function mean(xs) {
+  if (!xs.length) return Number.NaN;
+  let s = 0;
+  for (const x of xs) s += x;
+  return s / xs.length;
+}
+function variance(xs) {
+  if (xs.length < 2) return Number.NaN;
+  const m = mean(xs);
+  let s = 0;
+  for (const x of xs) s += (x - m) ** 2;
+  return s / (xs.length - 1);
+}
+function stdev(xs) {
+  return Math.sqrt(variance(xs));
+}
+function skewness(xs) {
+  const n2 = xs.length;
+  if (n2 < 3) return Number.NaN;
+  const m = mean(xs);
+  const sd = stdev(xs);
+  let s = 0;
+  for (const x of xs) s += ((x - m) / sd) ** 3;
+  return n2 / ((n2 - 1) * (n2 - 2)) * s;
+}
+function excessKurtosis(xs) {
+  const n2 = xs.length;
+  if (n2 < 4) return Number.NaN;
+  const m = mean(xs);
+  const sd = stdev(xs);
+  let s = 0;
+  for (const x of xs) s += ((x - m) / sd) ** 4;
+  return n2 * (n2 + 1) / ((n2 - 1) * (n2 - 2) * (n2 - 3)) * s - 3 * (n2 - 1) ** 2 / ((n2 - 2) * (n2 - 3));
+}
+function quantile(xs, p) {
+  if (!xs.length) return Number.NaN;
+  const s = [...xs].sort((a, b) => a - b);
+  const h = (s.length - 1) * Math.min(1, Math.max(0, p));
+  const lo = Math.floor(h);
+  return s[lo] + (h - lo) * ((s[Math.min(lo + 1, s.length - 1)] ?? s[lo]) - s[lo]);
+}
+function covariance(a, b) {
+  const n2 = Math.min(a.length, b.length);
+  if (n2 < 2) return Number.NaN;
+  const ma = mean(a.slice(0, n2));
+  const mb = mean(b.slice(0, n2));
+  let s = 0;
+  for (let i = 0; i < n2; i++) s += (a[i] - ma) * (b[i] - mb);
+  return s / (n2 - 1);
+}
+function correlation(a, b) {
+  const n2 = Math.min(a.length, b.length);
+  return covariance(a.slice(0, n2), b.slice(0, n2)) / (stdev(a.slice(0, n2)) * stdev(b.slice(0, n2)));
+}
+function ranks(xs) {
+  const idx = xs.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]);
+  const r3 = new Array(xs.length);
+  for (let i = 0; i < idx.length; ) {
+    let j = i;
+    while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
+    const avg = (i + j) / 2 + 1;
+    for (let k = i; k <= j; k++) r3[idx[k][1]] = avg;
+    i = j + 1;
+  }
+  return r3;
+}
+function spearman(a, b) {
+  const n2 = Math.min(a.length, b.length);
+  return correlation(ranks(a.slice(0, n2)), ranks(b.slice(0, n2)));
+}
+function correlationMatrix(series) {
+  return series.map((a, i) => series.map((b, j) => i === j ? 1 : correlation(a, b)));
+}
+function normCdf(x) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = 0.3989422804014327 * Math.exp(-x * x / 2);
+  const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x >= 0 ? 1 - p : p;
+}
+function normPdf(x) {
+  return 0.3989422804014327 * Math.exp(-x * x / 2);
+}
+function normInv(p) {
+  if (p <= 0) return Number.NEGATIVE_INFINITY;
+  if (p >= 1) return Number.POSITIVE_INFINITY;
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  const lo = 0.02425;
+  if (p < lo) {
+    const q2 = Math.sqrt(-2 * Math.log(p));
+    return (((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
+  }
+  if (p > 1 - lo) {
+    const q2 = Math.sqrt(-2 * Math.log(1 - p));
+    return -(((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
+  }
+  const q = p - 0.5;
+  const r3 = q * q;
+  return (((((a[0] * r3 + a[1]) * r3 + a[2]) * r3 + a[3]) * r3 + a[4]) * r3 + a[5]) * q / (((((b[0] * r3 + b[1]) * r3 + b[2]) * r3 + b[3]) * r3 + b[4]) * r3 + 1);
+}
+function solve(A, b) {
+  const n2 = A.length;
+  const M2 = A.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < n2; col++) {
+    let piv = col;
+    for (let r3 = col + 1; r3 < n2; r3++) if (Math.abs(M2[r3][col]) > Math.abs(M2[piv][col])) piv = r3;
+    [M2[col], M2[piv]] = [M2[piv], M2[col]];
+    const p = M2[col][col];
+    if (Math.abs(p) < 1e-14) throw new Error("singular matrix: regressors are collinear");
+    for (let r3 = 0; r3 < n2; r3++) {
+      if (r3 === col) continue;
+      const f3 = M2[r3][col] / p;
+      for (let k = col; k <= n2; k++) M2[r3][k] -= f3 * M2[col][k];
+    }
+  }
+  return M2.map((row, i) => row[n2] / row[i]);
+}
+function inverse(A) {
+  const n2 = A.length;
+  const cols = Array.from(
+    { length: n2 },
+    (_, j) => solve(
+      A,
+      Array.from({ length: n2 }, (_2, i) => i === j ? 1 : 0)
+    )
+  );
+  return Array.from({ length: n2 }, (_, i) => Array.from({ length: n2 }, (_2, j) => cols[j][i]));
+}
+function ols(y, X, opts = {}) {
+  const n2 = y.length;
+  const rows = Array.from({ length: n2 }, (_, i) => [...opts.intercept === false ? [] : [1], ...X.map((col) => col[i])]);
+  const k = rows[0].length;
+  if (n2 <= k) throw new Error(`ols needs more observations (${n2}) than coefficients (${k})`);
+  const XtX = Array.from({ length: k }, (_, a) => Array.from({ length: k }, (_2, b) => rows.reduce((s, r3) => s + r3[a] * r3[b], 0)));
+  const Xty = Array.from({ length: k }, (_, a) => rows.reduce((s, r3, i) => s + r3[a] * y[i], 0));
+  const coef = solve(XtX, Xty);
+  const fitted = rows.map((r3) => r3.reduce((s, v, j) => s + v * coef[j], 0));
+  const residuals = y.map((v, i) => v - fitted[i]);
+  const sse = residuals.reduce((s, e) => s + e * e, 0);
+  const ym = mean(y);
+  const sst = y.reduce((s, v) => s + (v - ym) ** 2, 0);
+  const inv = inverse(XtX);
+  const s2 = sse / (n2 - k);
+  const se = inv.map((row, j) => Math.sqrt(s2 * row[j]));
+  const L = opts.hacLags ?? Math.floor(4 * (n2 / 100) ** (2 / 9));
+  const S = Array.from({ length: k }, () => new Array(k).fill(0));
+  for (let t = 0; t < n2; t++) for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += residuals[t] ** 2 * rows[t][a] * rows[t][b];
+  for (let l = 1; l <= L; l++) {
+    const w = 1 - l / (L + 1);
+    for (let t = l; t < n2; t++) {
+      const ee = residuals[t] * residuals[t - l];
+      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += w * ee * (rows[t][a] * rows[t - l][b] + rows[t - l][a] * rows[t][b]);
+    }
+  }
+  const mul = (A, B) => A.map((r3) => B[0].map((_, j) => r3.reduce((s, v, m) => s + v * B[m][j], 0)));
+  const V2 = mul(mul(inv, S), inv);
+  const hacSe = V2.map((row, j) => Math.sqrt(Math.max(0, row[j])));
+  return {
+    coef,
+    se,
+    t: coef.map((c, j) => c / se[j]),
+    r2: sst > 0 ? 1 - sse / sst : Number.NaN,
+    residuals,
+    n: n2,
+    hacSe,
+    hacT: coef.map((c, j) => c / hacSe[j]),
+    hacLags: L
+  };
+}
+function ewmaVol(returns, lambda = 0.94) {
+  if (!returns.length) return Number.NaN;
+  let v = returns[0] ** 2;
+  for (let i = 1; i < returns.length; i++) v = lambda * v + (1 - lambda) * returns[i] ** 2;
+  return Math.sqrt(v);
+}
+function parkinsonVol(bars) {
+  if (!bars.length) return Number.NaN;
+  const s = bars.reduce((acc, b) => acc + Math.log(b.high / b.low) ** 2, 0);
+  return Math.sqrt(s / (4 * Math.log(2) * bars.length));
+}
+function garmanKlassVol(bars) {
+  if (!bars.length) return Number.NaN;
+  const s = bars.reduce((acc, b) => acc + 0.5 * Math.log(b.high / b.low) ** 2 - (2 * Math.log(2) - 1) * Math.log(b.close / b.open) ** 2, 0);
+  return Math.sqrt(s / bars.length);
+}
+function yangZhangVol(bars) {
+  const n2 = bars.length - 1;
+  if (n2 < 2) return Number.NaN;
+  const o = [];
+  const c = [];
+  let rs = 0;
+  for (let i = 1; i <= n2; i++) {
+    const b = bars[i];
+    o.push(Math.log(b.open / bars[i - 1].close));
+    c.push(Math.log(b.close / b.open));
+    rs += Math.log(b.high / b.close) * Math.log(b.high / b.open) + Math.log(b.low / b.close) * Math.log(b.low / b.open);
+  }
+  const k = 0.34 / (1.34 + (n2 + 1) / (n2 - 1));
+  return Math.sqrt(variance(o) + k * variance(c) + (1 - k) * (rs / n2));
+}
+function nelderMead(f3, x0, opts = {}) {
+  const n2 = x0.length;
+  const step = opts.step ?? 0.1;
+  let simplex = [x0, ...x0.map((_, i) => x0.map((v, j) => i === j ? v + (v === 0 ? step : step * Math.abs(v)) : v))];
+  let values = simplex.map(f3);
+  let it = 0;
+  for (; it < (opts.maxIter ?? 2e3); it++) {
+    const order = values.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
+    simplex = order.map(([, i]) => simplex[i]);
+    values = order.map(([v]) => v);
+    if (Math.abs(values[n2] - values[0]) < (opts.tol ?? 1e-10)) break;
+    const centroid = x0.map((_, j) => simplex.slice(0, n2).reduce((s, p) => s + p[j], 0) / n2);
+    const along = (t) => centroid.map((c, j) => c + t * (simplex[n2][j] - c));
+    const xr = along(-1);
+    const fr = f3(xr);
+    if (fr < values[0]) {
+      const xe = along(-2);
+      const fe = f3(xe);
+      [simplex[n2], values[n2]] = fe < fr ? [xe, fe] : [xr, fr];
+    } else if (fr < values[n2 - 1]) [simplex[n2], values[n2]] = [xr, fr];
+    else {
+      const xc = along(fr < values[n2] ? -0.5 : 0.5);
+      const fc = f3(xc);
+      if (fc < Math.min(fr, values[n2])) [simplex[n2], values[n2]] = [xc, fc];
+      else {
+        simplex = simplex.map((p, i) => i === 0 ? p : p.map((v, j) => simplex[0][j] + 0.5 * (v - simplex[0][j])));
+        values = simplex.map(f3);
+      }
+    }
+  }
+  const best = values.indexOf(Math.min(...values));
+  return { x: simplex[best], fx: values[best], iterations: it };
+}
+function garch11(returns, horizon = 10) {
+  if (returns.length < 50) throw new Error("GARCH(1,1) needs at least 50 returns");
+  const m = mean(returns);
+  const e = returns.map((r3) => r3 - m);
+  const v0 = variance(e);
+  const map = (p) => {
+    const omega3 = Math.exp(p[0]);
+    const ea = Math.exp(p[1]);
+    const eb = Math.exp(p[2]);
+    const scale = 1 / (1 + ea + eb);
+    return { omega: omega3, alpha: ea * scale, beta: eb * scale };
+  };
+  const nll = (p) => {
+    const { omega: omega3, alpha: alpha2, beta: beta2 } = map(p);
+    let h2 = v0;
+    let ll = 0;
+    for (const x2 of e) {
+      ll += Math.log(h2) + x2 * x2 / h2;
+      h2 = omega3 + alpha2 * x2 * x2 + beta2 * h2;
+      if (!(h2 > 0) || !Number.isFinite(h2)) return 1e12;
+    }
+    return 0.5 * ll;
+  };
+  const start = [Math.log(v0 * 0.05), Math.log(0.08 / 0.04), Math.log(0.9 / 0.04)];
+  const { x, fx } = nelderMead(nll, start, { step: 0.5, maxIter: 4e3 });
+  const { omega: omega2, alpha, beta } = map(x);
+  let h = v0;
+  for (const r3 of e) h = omega2 + alpha * r3 * r3 + beta * h;
+  const persistence = alpha + beta;
+  const longRun = omega2 / (1 - persistence);
+  const forecast = [];
+  for (let k = 1; k <= horizon; k++) forecast.push(Math.sqrt(longRun + persistence ** (k - 1) * (h - longRun)));
+  return {
+    omega: omega2,
+    alpha,
+    beta,
+    persistence,
+    longRunVol: Math.sqrt(longRun),
+    currentVol: Math.sqrt(h),
+    logLikelihood: -fx - 0.5 * e.length * Math.log(2 * Math.PI),
+    forecast
+  };
+}
+function hurstExponent(series, minWindow = 8) {
+  const xs = [];
+  const ys = [];
+  for (let w = minWindow; w <= Math.floor(series.length / 2); w *= 2) {
+    const rs = [];
+    for (let start = 0; start + w <= series.length; start += w) {
+      const chunk = series.slice(start, start + w);
+      const m = mean(chunk);
+      let cum = 0;
+      let lo = 0;
+      let hi = 0;
+      for (const v of chunk) {
+        cum += v - m;
+        lo = Math.min(lo, cum);
+        hi = Math.max(hi, cum);
+      }
+      const sd = Math.sqrt(chunk.reduce((s, v) => s + (v - m) ** 2, 0) / w);
+      if (sd > 0) rs.push((hi - lo) / sd);
+    }
+    if (rs.length) {
+      xs.push(Math.log(w));
+      ys.push(Math.log(mean(rs)));
+    }
+  }
+  if (xs.length < 2) return Number.NaN;
+  return ols(ys, [xs]).coef[1];
+}
+function adfTest(series, lags, critical = { "1%": -3.43, "5%": -2.86, "10%": -2.57 }) {
+  const p = lags ?? Math.min(12, Math.floor((series.length - 1) ** (1 / 3)));
+  const dy = series.slice(1).map((v, i) => v - series[i]);
+  const y = [];
+  const lag1 = [];
+  const lagged = Array.from({ length: p }, () => []);
+  for (let t = p; t < dy.length; t++) {
+    y.push(dy[t]);
+    lag1.push(series[t]);
+    for (let i = 0; i < p; i++) lagged[i].push(dy[t - i - 1]);
+  }
+  const r3 = ols(y, [lag1, ...lagged]);
+  const stat2 = r3.t[1];
+  return { stat: stat2, lags: p, critical, stationary5: stat2 < critical["5%"] };
+}
+function halfLife(series) {
+  const dy = series.slice(1).map((v, i) => v - series[i]);
+  const lambda = ols(dy, [series.slice(0, -1)]).coef[1];
+  return lambda < 0 ? Math.log(2) / -lambda : Number.POSITIVE_INFINITY;
+}
+function engleGranger(y, x) {
+  const n2 = Math.min(y.length, x.length);
+  const r3 = ols(y.slice(0, n2), [x.slice(0, n2)]);
+  const spread2 = r3.residuals;
+  const adf = adfTest(spread2, void 0, { "1%": -3.9, "5%": -3.34, "10%": -3.04 });
+  const sd = stdev(spread2);
+  return {
+    alpha: r3.coef[0],
+    beta: r3.coef[1],
+    spread: spread2,
+    adf,
+    halfLife: halfLife(spread2),
+    zScore: (spread2[spread2.length - 1] - mean(spread2)) / sd,
+    cointegrated5: adf.stationary5
+  };
+}
+function lowerTailDependence(a, b, q = 0.05) {
+  const n2 = Math.min(a.length, b.length);
+  const qa = quantile(a.slice(0, n2), q);
+  const qb = quantile(b.slice(0, n2), q);
+  let both2 = 0;
+  let inA = 0;
+  for (let i = 0; i < n2; i++) {
+    if (a[i] <= qa) {
+      inA++;
+      if (b[i] <= qb) both2++;
+    }
+  }
+  return inA ? both2 / inA : Number.NaN;
+}
+function hmm2(returns, maxIter = 200) {
+  const n2 = returns.length;
+  if (n2 < 30) throw new Error("a regime model needs at least 30 returns");
+  const sd = stdev(returns);
+  let mu = [mean(returns), mean(returns)];
+  let sig = [sd * 0.6, sd * 1.6];
+  let A = [
+    [0.95, 0.05],
+    [0.1, 0.9]
+  ];
+  let pi = [0.5, 0.5];
+  const pdf = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI)) + 1e-300;
+  let ll = Number.NEGATIVE_INFINITY;
+  let it = 0;
+  let alphaHat = [];
+  for (; it < maxIter; it++) {
+    alphaHat = [];
+    const c = [];
+    for (let t = 0; t < n2; t++) {
+      const prev = t === 0 ? pi : [0, 1].map((j) => alphaHat[t - 1][0] * A[0][j] + alphaHat[t - 1][1] * A[1][j]);
+      const a = [0, 1].map((j) => prev[j] * pdf(returns[t], mu[j], sig[j]));
+      const s = a[0] + a[1];
+      c.push(s);
+      alphaHat.push([a[0] / s, a[1] / s]);
+    }
+    const beta = new Array(n2);
+    beta[n2 - 1] = [1, 1];
+    for (let t = n2 - 2; t >= 0; t--) {
+      const b = [0, 1].map((i) => [0, 1].reduce((s, j) => s + A[i][j] * pdf(returns[t + 1], mu[j], sig[j]) * beta[t + 1][j], 0));
+      beta[t] = [b[0] / c[t + 1], b[1] / c[t + 1]];
+    }
+    const gamma = alphaHat.map((a, t) => {
+      const g = [a[0] * beta[t][0], a[1] * beta[t][1]];
+      const s = g[0] + g[1];
+      return [g[0] / s, g[1] / s];
+    });
+    const xi = [
+      [0, 0],
+      [0, 0]
+    ];
+    for (let t = 0; t < n2 - 1; t++) {
+      let tot = 0;
+      const m = [
+        [0, 0],
+        [0, 0]
+      ];
+      for (let i = 0; i < 2; i++)
+        for (let j = 0; j < 2; j++) {
+          m[i][j] = alphaHat[t][i] * A[i][j] * pdf(returns[t + 1], mu[j], sig[j]) * beta[t + 1][j];
+          tot += m[i][j];
+        }
+      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) xi[i][j] += m[i][j] / tot;
+    }
+    const newLl = c.reduce((s, v) => s + Math.log(v), 0);
+    pi = [gamma[0][0], gamma[0][1]];
+    A = [0, 1].map((i) => {
+      const row = xi[i];
+      const s = row[0] + row[1];
+      return [row[0] / s, row[1] / s];
+    });
+    for (let j = 0; j < 2; j++) {
+      const w = gamma.reduce((s, g) => s + g[j], 0);
+      mu[j] = gamma.reduce((s, g, t) => s + g[j] * returns[t], 0) / w;
+      sig[j] = Math.max(1e-8, Math.sqrt(gamma.reduce((s, g, t) => s + g[j] * (returns[t] - mu[j]) ** 2, 0) / w));
+    }
+    if (Math.abs(newLl - ll) < 1e-8) {
+      ll = newLl;
+      break;
+    }
+    ll = newLl;
+  }
+  const swap = sig[0] > sig[1];
+  if (swap) {
+    mu = [mu[1], mu[0]];
+    sig = [sig[1], sig[0]];
+    A = [
+      [A[1][1], A[1][0]],
+      [A[0][1], A[0][0]]
+    ];
+  }
+  return {
+    means: mu,
+    vols: sig,
+    transition: A,
+    turbulentProbability: alphaHat.map((a) => swap ? a[0] : a[1]),
+    logLikelihood: ll,
+    iterations: it
+  };
+}
+
+// src/analytics/options.ts
+function d1d2({ spot, strike, t, r: r3, vol, q = 0 }) {
+  const d1 = (Math.log(spot / strike) + (r3 - q + vol * vol / 2) * t) / (vol * Math.sqrt(t));
+  return [d1, d1 - vol * Math.sqrt(t)];
+}
+function atExpiry(right, spot, strike) {
+  const intrinsic = right === "call" ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
+  const itm = right === "call" ? spot > strike : spot < strike;
+  return { price: intrinsic, delta: itm ? right === "call" ? 1 : -1 : 0, gamma: 0, vega: 0, theta: 0, rho: 0 };
+}
+function blackScholes(right, input) {
+  const { spot, strike, t, r: r3, vol, q = 0 } = input;
+  if (t <= 0) return atExpiry(right, spot, strike);
+  if (vol <= 0) {
+    const dq2 = Math.exp(-q * t);
+    const dr2 = Math.exp(-r3 * t);
+    const fwd = spot * dq2 - strike * dr2;
+    const sign2 = right === "call" ? 1 : -1;
+    if (sign2 * fwd <= 0) return { price: 0, delta: 0, gamma: 0, vega: 0, theta: 0, rho: 0 };
+    return { price: sign2 * fwd, delta: sign2 * dq2, gamma: 0, vega: 0, theta: sign2 * (q * spot * dq2 - r3 * strike * dr2), rho: sign2 * strike * t * dr2 };
+  }
+  const [d1, d2] = d1d2(input);
+  const dq = Math.exp(-q * t);
+  const dr = Math.exp(-r3 * t);
+  const sq = Math.sqrt(t);
+  const gamma = dq * normPdf(d1) / (spot * vol * sq);
+  const vega = spot * dq * normPdf(d1) * sq;
+  if (right === "call") {
+    return {
+      price: spot * dq * normCdf(d1) - strike * dr * normCdf(d2),
+      delta: dq * normCdf(d1),
+      gamma,
+      vega,
+      theta: -spot * dq * normPdf(d1) * vol / (2 * sq) - r3 * strike * dr * normCdf(d2) + q * spot * dq * normCdf(d1),
+      rho: strike * t * dr * normCdf(d2)
+    };
+  }
+  return {
+    price: strike * dr * normCdf(-d2) - spot * dq * normCdf(-d1),
+    delta: -dq * normCdf(-d1),
+    gamma,
+    vega,
+    theta: -spot * dq * normPdf(d1) * vol / (2 * sq) + r3 * strike * dr * normCdf(-d2) - q * spot * dq * normCdf(-d1),
+    rho: -strike * t * dr * normCdf(-d2)
+  };
+}
+function impliedVol(right, price, input) {
+  const { spot, strike, t, r: r3, q = 0 } = input;
+  if (t <= 0 || price <= 0) return void 0;
+  const lower = right === "call" ? Math.max(0, spot * Math.exp(-q * t) - strike * Math.exp(-r3 * t)) : Math.max(0, strike * Math.exp(-r3 * t) - spot * Math.exp(-q * t));
+  const upper = right === "call" ? spot * Math.exp(-q * t) : strike * Math.exp(-r3 * t);
+  if (price < lower - 1e-9 || price > upper + 1e-9) return void 0;
+  let lo = 1e-4;
+  let hi = 5;
+  let v = Math.max(0.05, Math.min(2, Math.sqrt(2 * Math.PI / t) * (price / spot)));
+  for (let i = 0; i < 100; i++) {
+    const g = blackScholes(right, { ...input, vol: v });
+    const diff = g.price - price;
+    if (Math.abs(diff) < 1e-8) return v;
+    if (diff > 0) hi = v;
+    else lo = v;
+    const next2 = g.vega > 1e-10 ? v - diff / g.vega : Number.NaN;
+    v = next2 > lo && next2 < hi ? next2 : (lo + hi) / 2;
+  }
+  return Math.abs(blackScholes(right, { ...input, vol: v }).price - price) < 1e-5 ? v : void 0;
+}
+function payoffAtExpiry(legs, spotAtExpiry) {
+  let pnl = 0;
+  for (const l of legs) {
+    if (l.right === "stock") pnl += l.quantity * (spotAtExpiry - l.price);
+    else {
+      const intrinsic = l.right === "call" ? Math.max(0, spotAtExpiry - l.strike) : Math.max(0, l.strike - spotAtExpiry);
+      pnl += l.quantity * (intrinsic - l.price);
+    }
+  }
+  return pnl;
+}
+function strategyProfile(legs, reference) {
+  const strikes = legs.map((l) => l.strike ?? l.price).filter((x) => x > 0);
+  const top = Math.max(reference, ...strikes) * 3;
+  const pts = [];
+  const grid = 3e3;
+  for (let i = 0; i <= grid; i++) pts.push(top * i / grid);
+  for (const k of strikes) pts.push(k);
+  pts.sort((a, b) => a - b);
+  const pnl = pts.map((s) => payoffAtExpiry(legs, s));
+  const breakevens = [];
+  for (let i = 1; i < pts.length; i++) {
+    const a = pnl[i - 1];
+    const b = pnl[i];
+    if (a < 0 && b >= 0 || a > 0 && b <= 0) breakevens.push(pts[i - 1] + (0 - a) * (pts[i] - pts[i - 1]) / (b - a));
+  }
+  const slopeUp = legs.reduce((s, l) => s + (l.right === "stock" || l.right === "call" ? l.quantity : 0), 0);
+  const slopeDownAtZero = payoffAtExpiry(legs, 0);
+  return {
+    maxProfit: slopeUp > 0 ? Number.POSITIVE_INFINITY : Math.max(...pnl),
+    maxLoss: slopeUp < 0 ? Number.NEGATIVE_INFINITY : Math.min(...pnl, slopeDownAtZero),
+    breakevens: [...new Set(breakevens.map((b) => Number(b.toFixed(4))))],
+    netDebit: legs.reduce((s, l) => s + (l.right === "stock" ? 0 : l.quantity * l.price), 0),
+    unlimitedUpside: slopeUp > 0,
+    unlimitedDownside: slopeUp < 0
+  };
+}
+function pnlMatrix(legs, spot, r3, opts = {}) {
+  const moves = opts.moves ?? [-0.3, -0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.5];
+  const days = opts.daysForward ?? [0, 7, 30];
+  const pnl = moves.map(
+    (m) => days.map(
+      (dd) => legs.reduce((s, l) => {
+        const sp = spot * (1 + m);
+        if (l.right === "stock") return s + l.quantity * (sp - l.price);
+        const t = Math.max(0, (l.t ?? 0) - dd / 365);
+        const mark = blackScholes(l.right, { spot: sp, strike: l.strike, t, r: r3, vol: Math.max(0.01, (l.vol ?? 0.3) + (opts.volShift ?? 0)) }).price;
+        return s + l.quantity * (mark - l.price);
+      }, 0)
+    )
+  );
+  return { moves, days, pnl };
+}
+var mid = (o) => o.bid !== void 0 && o.ask !== void 0 && o.ask > 0 ? (o.bid + o.ask) / 2 : o.last;
+function expectedMove(chain2, spot, expiry) {
+  const at = chain2.filter((o) => o.expiry === expiry);
+  if (!at.length) return void 0;
+  const strikes = [...new Set(at.map((o) => o.strike))];
+  const atmStrike = strikes.reduce((a, b) => Math.abs(b - spot) < Math.abs(a - spot) ? b : a);
+  const call2 = at.find((o) => o.strike === atmStrike && o.right === "call");
+  const put = at.find((o) => o.strike === atmStrike && o.right === "put");
+  const c = call2 ? mid(call2) : void 0;
+  const p = put ? mid(put) : void 0;
+  if (c === void 0 || p === void 0) return void 0;
+  const ivs = [call2?.iv, put?.iv].filter((x) => x !== void 0 && x > 0);
+  return { straddle: c + p, move1sd: (c + p) * Math.sqrt(Math.PI / 2), atmStrike, atmIv: ivs.length ? ivs.reduce((a, b) => a + b) / ivs.length : void 0 };
+}
+function maxPain(chain2, expiry) {
+  const at = chain2.filter((o) => o.expiry === expiry && (o.openInterest ?? 0) > 0);
+  if (!at.length) return void 0;
+  let best;
+  for (const k of [...new Set(at.map((o) => o.strike))]) {
+    const payout = at.reduce((s, o) => s + (o.openInterest ?? 0) * (o.right === "call" ? Math.max(0, k - o.strike) : Math.max(0, o.strike - k)), 0);
+    if (!best || payout < best.payout) best = { strike: k, payout };
+  }
+  return best;
+}
+function gammaExposure(chain2, spot, multiplier = 100) {
+  const by = /* @__PURE__ */ new Map();
+  let total = 0;
+  for (const o of chain2) {
+    if (o.gamma === void 0 || !o.openInterest) continue;
+    const g = o.gamma * o.openInterest * multiplier * spot * spot * 0.01 * (o.right === "call" ? 1 : -1);
+    by.set(o.strike, (by.get(o.strike) ?? 0) + g);
+    total += g;
+  }
+  const byStrike = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([strike, gex]) => ({ strike, gex }));
+  let cum = 0;
+  let flip;
+  for (const { strike, gex } of byStrike) {
+    const before = cum;
+    cum += gex;
+    if (flip === void 0 && before < 0 && cum >= 0) flip = strike;
+  }
+  const calls = chain2.filter((o) => o.right === "call" && o.openInterest);
+  const puts = chain2.filter((o) => o.right === "put" && o.openInterest);
+  const wall = (xs) => xs.reduce((a, b) => !a || (b.openInterest ?? 0) > (a.openInterest ?? 0) ? b : a, void 0)?.strike;
+  return { total, byStrike, flip, callWall: wall(calls), putWall: wall(puts) };
+}
+function chainSentiment(chain2) {
+  const sum = (right, f3) => chain2.filter((o) => o.right === right).reduce((s, o) => s + (f3(o) ?? 0), 0);
+  const coi = sum("call", (o) => o.openInterest);
+  const cv = sum("call", (o) => o.volume);
+  const near = (right, target) => chain2.filter((o) => o.right === right && o.delta !== void 0 && o.iv).reduce((a, b) => !a || Math.abs(b.delta - target) < Math.abs(a.delta - target) ? b : a, void 0);
+  const p25 = near("put", -0.25);
+  const c25 = near("call", 0.25);
+  return {
+    putCallOi: coi ? sum("put", (o) => o.openInterest) / coi : void 0,
+    putCallVolume: cv ? sum("put", (o) => o.volume) / cv : void 0,
+    skew25d: p25?.iv && c25?.iv ? p25.iv - c25.iv : void 0
+  };
+}
+function ivRank(history, current2) {
+  if (history.length < 20) return void 0;
+  const lo = Math.min(...history);
+  const hi = Math.max(...history);
+  return { rank: hi > lo ? (current2 - lo) / (hi - lo) * 100 : 50, percentile: history.filter((v) => v < current2).length / history.length * 100 };
+}
+function unusualActivity(chain2, threshold = 3.5, multiplier = 100) {
+  const rows = chain2.filter((o) => (o.volume ?? 0) > 0).map((o) => ({ ...o, premium: (mid(o) ?? 0) * (o.volume ?? 0) * multiplier, volOi: (o.volume ?? 0) / Math.max(1, o.openInterest ?? 0) }));
+  if (rows.length < 5) return [];
+  const med = (xs) => {
+    const s = [...xs].sort((a, b) => a - b);
+    const m2 = Math.floor(s.length / 2);
+    return s.length % 2 ? s[m2] : (s[m2 - 1] + s[m2]) / 2;
+  };
+  const prem = rows.map((r3) => r3.premium);
+  const m = med(prem);
+  const mad = med(prem.map((p) => Math.abs(p - m)));
+  if (mad === 0) return [];
+  return rows.map((r3) => ({ ...r3, z: 0.6745 * (r3.premium - m) / mad })).filter((r3) => r3.z > threshold && r3.volOi > 1).sort((a, b) => b.z - a.z);
+}
+
+// src/providers/options/nasdaq.ts
+var YEAR = 365 * 864e5;
+var MAX_ROWS = 2e4;
+var occCall = (url) => {
+  const m = /\/([a-z0-9.]+?)-+(\d{6})c(\d{8})$/i.exec(url ?? "");
+  return m ? `${m[1]}${m[2]}C${m[3]}`.toUpperCase() : void 0;
+};
+function parseNasdaqOptions(rows) {
+  const out = [];
+  for (const r3 of rows) {
+    const call2 = occCall(r3.drillDownURL);
+    const occ = call2 ? parseOccSymbol(call2) : void 0;
+    if (!call2 || !occ) continue;
+    for (const [side2, right] of [
+      ["c", "call"],
+      ["p", "put"]
+    ]) {
+      const n2 = (column) => parseLooseNumber(r3[`${side2}_${column}`]);
+      const [bid, ask, last2] = [n2("Bid"), n2("Ask"), n2("Last")];
+      out.push({
+        ...occ,
+        right,
+        contract: right === "call" ? call2 : call2.replace(/C(\d{8})$/, "P$1"),
+        ...bid !== void 0 ? { bid } : {},
+        ...ask !== void 0 ? { ask } : {},
+        ...last2 !== void 0 ? { last: last2 } : {},
+        openInterest: n2("Openinterest") ?? 0,
+        volume: n2("Volume") ?? 0
+      });
+    }
+  }
+  return out;
+}
+async function nasdaqChain(symbol, opts = {}) {
+  const instrument = await resolveNasdaq(symbol);
+  const sym3 = instrument.symbol;
+  if (instrument.kind === "index") throw new ProviderError(SOURCE8, `index options are not read from Nasdaq (${sym3})`);
+  const url = `https://api.nasdaq.com/api/quote/${encodeURIComponent(sym3)}/option-chain?assetclass=${instrument.kind === "etf" ? "etf" : "stocks"}&limit=${MAX_ROWS}&fromdate=all&todate=undefined&excode=oprac&callput=callput&money=all&type=all`;
+  const res = await fetchJson(url, { headers: { referer: "https://www.nasdaq.com/" }, timeoutMs: 6e4 });
+  const total = res.data?.data?.totalRecord;
+  const rows = res.data?.data?.table?.rows ?? [];
+  if (!res.ok || total === void 0)
+    throw new ProviderError(
+      SOURCE8,
+      `no option chain for ${sym3} (${res.status}${res.error ? `, ${res.error}` : ""}) \u2014 whether it has any is unknown`,
+      res.status
+    );
+  if (total === 0) throw new ProviderError(SOURCE8, `Nasdaq lists no options on ${sym3}`, 404);
+  if (rows.length < total) throw new ProviderError(SOURCE8, `the option chain of ${sym3} came cut short: ${rows.length} of ${total} rows`);
+  const contracts = parseNasdaqOptions(rows);
+  if (!contracts.length) throw new ProviderError(SOURCE8, `the option chain of ${sym3} holds no readable contract`);
+  const spot = await regularSessionPrice(instrument);
+  const notes = [
+    `Nasdaq's delayed chain (unofficial), measured against ${spot.price} USD: ${spot.closed ? `the regular close of ${spot.at.slice(0, 10)}, when these options were last quoted` : "the last sale"}`,
+    "premiums per share; one contract is usually 100 shares"
+  ];
+  let rate2 = opts.rate;
+  let basis = "as given";
+  if (rate2 === void 0)
+    try {
+      const p = (await treasuryCurve(opts.now ?? clockNow())).points.find((x) => x.key === "US.rates.ust.3M");
+      if (typeof p?.value === "number") [rate2, basis] = [p.value / 100, `the US Treasury 3-month yield of ${p.asOf}`];
+    } catch {
+    }
+  const lacks = "Nasdaq sends no implied volatility and no greeks";
+  if (rate2 === void 0) notes.push(`${lacks}, and none is computed: the risk-free rate could not be read`);
+  else {
+    let priced = 0;
+    for (const c of contracts) {
+      if (!c.bid || !c.ask || c.ask < c.bid) continue;
+      const close = localTimeToUtc(c.expiry, marketHours("XNYS", Number(c.expiry.slice(0, 4))).close, MARKETS.XNYS.timeZone);
+      const t = (close.getTime() - Date.parse(spot.at)) / YEAR;
+      const vol = impliedVol(c.right, (c.bid + c.ask) / 2, { spot: spot.price, strike: c.strike, t, r: rate2 });
+      if (vol === void 0) continue;
+      c.iv = vol * 100;
+      priced++;
+    }
+    notes.push(
+      `${lacks}: the volatility of ${priced} of ${contracts.length} contracts is computed here (Black\u2013Scholes on the bid/ask mid, r = ${Number((rate2 * 100).toFixed(3))} %, ${basis}; no dividend, no early exercise); the others have no two-sided quote or one no volatility explains, and count in no volatility or gamma figure`
+    );
+  }
+  const asOf = spot.at.slice(0, 10);
+  return {
+    underlying: sym3,
+    underlyingPrice: spot.price,
+    strikeCurrency: "USD",
+    premiumCurrency: "USD",
+    asOf,
+    contracts,
+    provenance: { source: SOURCE8, url: res.url, fetchedAt: res.fetchedAt, delay: "delayed", official: false, asOf },
+    notes
+  };
+}
+
+// src/providers/options/us.ts
+async function usChain(symbol, opts = {}) {
+  let refused;
+  try {
+    return await cboeChain(symbol);
+  } catch (e) {
+    if (!(e instanceof ProviderError) || e.status === 404) throw e;
+    refused = e;
+  }
+  const why2 = refused.message.replace(/^cboe: /, "");
+  if (cboeSymbol(symbol).startsWith("_")) throw new ProviderError("cboe", `${why2}; no other source is read for index options`, refused.status);
+  try {
+    const chain2 = await nasdaqChain(symbol, opts);
+    return { ...chain2, notes: [`read from Nasdaq: ${why2.replace(/ — whether.*$/, "")}`, ...chain2.notes] };
+  } catch (e) {
+    if (e instanceof ProviderError && e.status === 404) throw e;
+    throw new ProviderError("options", `${why2}; ${e.message}`, refused.status);
+  }
+}
+async function usOptions(symbol, opts = {}) {
+  const chain2 = await usChain(symbol, opts);
+  const dataset3 = chainDataset(chain2, chain2.provenance.source, opts.now ?? clockNow(), opts.maxExpiries);
+  if (chain2.iv30 !== void 0)
+    dataset3.points.splice(1, 0, {
+      key: `${chain2.underlying}.opt.iv30`,
+      label: `${chain2.underlying} 30-day implied volatility (CBOE)`,
+      value: chain2.iv30,
+      unit: "%",
+      asOf: chain2.asOf
+    });
+  return { dataset: dataset3, chain: chain2 };
 }
 
 // src/providers/prediction/common.ts
@@ -22742,452 +23514,6 @@ function bookConvention(base3) {
 }
 var benchmarkNote = (c) => `benchmark ${c.symbol}: ${c.why}${c.source === "convention" ? " \u2014 `profile set benchmark <symbol>` to measure against your own" : ""}`;
 
-// src/analytics/stats.ts
-function mean(xs) {
-  if (!xs.length) return Number.NaN;
-  let s = 0;
-  for (const x of xs) s += x;
-  return s / xs.length;
-}
-function variance(xs) {
-  if (xs.length < 2) return Number.NaN;
-  const m = mean(xs);
-  let s = 0;
-  for (const x of xs) s += (x - m) ** 2;
-  return s / (xs.length - 1);
-}
-function stdev(xs) {
-  return Math.sqrt(variance(xs));
-}
-function skewness(xs) {
-  const n2 = xs.length;
-  if (n2 < 3) return Number.NaN;
-  const m = mean(xs);
-  const sd = stdev(xs);
-  let s = 0;
-  for (const x of xs) s += ((x - m) / sd) ** 3;
-  return n2 / ((n2 - 1) * (n2 - 2)) * s;
-}
-function excessKurtosis(xs) {
-  const n2 = xs.length;
-  if (n2 < 4) return Number.NaN;
-  const m = mean(xs);
-  const sd = stdev(xs);
-  let s = 0;
-  for (const x of xs) s += ((x - m) / sd) ** 4;
-  return n2 * (n2 + 1) / ((n2 - 1) * (n2 - 2) * (n2 - 3)) * s - 3 * (n2 - 1) ** 2 / ((n2 - 2) * (n2 - 3));
-}
-function quantile(xs, p) {
-  if (!xs.length) return Number.NaN;
-  const s = [...xs].sort((a, b) => a - b);
-  const h = (s.length - 1) * Math.min(1, Math.max(0, p));
-  const lo = Math.floor(h);
-  return s[lo] + (h - lo) * ((s[Math.min(lo + 1, s.length - 1)] ?? s[lo]) - s[lo]);
-}
-function covariance(a, b) {
-  const n2 = Math.min(a.length, b.length);
-  if (n2 < 2) return Number.NaN;
-  const ma = mean(a.slice(0, n2));
-  const mb = mean(b.slice(0, n2));
-  let s = 0;
-  for (let i = 0; i < n2; i++) s += (a[i] - ma) * (b[i] - mb);
-  return s / (n2 - 1);
-}
-function correlation(a, b) {
-  const n2 = Math.min(a.length, b.length);
-  return covariance(a.slice(0, n2), b.slice(0, n2)) / (stdev(a.slice(0, n2)) * stdev(b.slice(0, n2)));
-}
-function ranks(xs) {
-  const idx = xs.map((x, i) => [x, i]).sort((p, q) => p[0] - q[0]);
-  const r3 = new Array(xs.length);
-  for (let i = 0; i < idx.length; ) {
-    let j = i;
-    while (j + 1 < idx.length && idx[j + 1][0] === idx[i][0]) j++;
-    const avg = (i + j) / 2 + 1;
-    for (let k = i; k <= j; k++) r3[idx[k][1]] = avg;
-    i = j + 1;
-  }
-  return r3;
-}
-function spearman(a, b) {
-  const n2 = Math.min(a.length, b.length);
-  return correlation(ranks(a.slice(0, n2)), ranks(b.slice(0, n2)));
-}
-function correlationMatrix(series) {
-  return series.map((a, i) => series.map((b, j) => i === j ? 1 : correlation(a, b)));
-}
-function normCdf(x) {
-  const t = 1 / (1 + 0.2316419 * Math.abs(x));
-  const d = 0.3989422804014327 * Math.exp(-x * x / 2);
-  const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
-  return x >= 0 ? 1 - p : p;
-}
-function normPdf(x) {
-  return 0.3989422804014327 * Math.exp(-x * x / 2);
-}
-function normInv(p) {
-  if (p <= 0) return Number.NEGATIVE_INFINITY;
-  if (p >= 1) return Number.POSITIVE_INFINITY;
-  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
-  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
-  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
-  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
-  const lo = 0.02425;
-  if (p < lo) {
-    const q2 = Math.sqrt(-2 * Math.log(p));
-    return (((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
-  }
-  if (p > 1 - lo) {
-    const q2 = Math.sqrt(-2 * Math.log(1 - p));
-    return -(((((c[0] * q2 + c[1]) * q2 + c[2]) * q2 + c[3]) * q2 + c[4]) * q2 + c[5]) / ((((d[0] * q2 + d[1]) * q2 + d[2]) * q2 + d[3]) * q2 + 1);
-  }
-  const q = p - 0.5;
-  const r3 = q * q;
-  return (((((a[0] * r3 + a[1]) * r3 + a[2]) * r3 + a[3]) * r3 + a[4]) * r3 + a[5]) * q / (((((b[0] * r3 + b[1]) * r3 + b[2]) * r3 + b[3]) * r3 + b[4]) * r3 + 1);
-}
-function solve(A, b) {
-  const n2 = A.length;
-  const M2 = A.map((row, i) => [...row, b[i]]);
-  for (let col = 0; col < n2; col++) {
-    let piv = col;
-    for (let r3 = col + 1; r3 < n2; r3++) if (Math.abs(M2[r3][col]) > Math.abs(M2[piv][col])) piv = r3;
-    [M2[col], M2[piv]] = [M2[piv], M2[col]];
-    const p = M2[col][col];
-    if (Math.abs(p) < 1e-14) throw new Error("singular matrix: regressors are collinear");
-    for (let r3 = 0; r3 < n2; r3++) {
-      if (r3 === col) continue;
-      const f3 = M2[r3][col] / p;
-      for (let k = col; k <= n2; k++) M2[r3][k] -= f3 * M2[col][k];
-    }
-  }
-  return M2.map((row, i) => row[n2] / row[i]);
-}
-function inverse(A) {
-  const n2 = A.length;
-  const cols = Array.from(
-    { length: n2 },
-    (_, j) => solve(
-      A,
-      Array.from({ length: n2 }, (_2, i) => i === j ? 1 : 0)
-    )
-  );
-  return Array.from({ length: n2 }, (_, i) => Array.from({ length: n2 }, (_2, j) => cols[j][i]));
-}
-function ols(y, X, opts = {}) {
-  const n2 = y.length;
-  const rows = Array.from({ length: n2 }, (_, i) => [...opts.intercept === false ? [] : [1], ...X.map((col) => col[i])]);
-  const k = rows[0].length;
-  if (n2 <= k) throw new Error(`ols needs more observations (${n2}) than coefficients (${k})`);
-  const XtX = Array.from({ length: k }, (_, a) => Array.from({ length: k }, (_2, b) => rows.reduce((s, r3) => s + r3[a] * r3[b], 0)));
-  const Xty = Array.from({ length: k }, (_, a) => rows.reduce((s, r3, i) => s + r3[a] * y[i], 0));
-  const coef = solve(XtX, Xty);
-  const fitted = rows.map((r3) => r3.reduce((s, v, j) => s + v * coef[j], 0));
-  const residuals = y.map((v, i) => v - fitted[i]);
-  const sse = residuals.reduce((s, e) => s + e * e, 0);
-  const ym = mean(y);
-  const sst = y.reduce((s, v) => s + (v - ym) ** 2, 0);
-  const inv = inverse(XtX);
-  const s2 = sse / (n2 - k);
-  const se = inv.map((row, j) => Math.sqrt(s2 * row[j]));
-  const L = opts.hacLags ?? Math.floor(4 * (n2 / 100) ** (2 / 9));
-  const S = Array.from({ length: k }, () => new Array(k).fill(0));
-  for (let t = 0; t < n2; t++) for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += residuals[t] ** 2 * rows[t][a] * rows[t][b];
-  for (let l = 1; l <= L; l++) {
-    const w = 1 - l / (L + 1);
-    for (let t = l; t < n2; t++) {
-      const ee = residuals[t] * residuals[t - l];
-      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) S[a][b] += w * ee * (rows[t][a] * rows[t - l][b] + rows[t - l][a] * rows[t][b]);
-    }
-  }
-  const mul = (A, B) => A.map((r3) => B[0].map((_, j) => r3.reduce((s, v, m) => s + v * B[m][j], 0)));
-  const V2 = mul(mul(inv, S), inv);
-  const hacSe = V2.map((row, j) => Math.sqrt(Math.max(0, row[j])));
-  return {
-    coef,
-    se,
-    t: coef.map((c, j) => c / se[j]),
-    r2: sst > 0 ? 1 - sse / sst : Number.NaN,
-    residuals,
-    n: n2,
-    hacSe,
-    hacT: coef.map((c, j) => c / hacSe[j]),
-    hacLags: L
-  };
-}
-function ewmaVol(returns, lambda = 0.94) {
-  if (!returns.length) return Number.NaN;
-  let v = returns[0] ** 2;
-  for (let i = 1; i < returns.length; i++) v = lambda * v + (1 - lambda) * returns[i] ** 2;
-  return Math.sqrt(v);
-}
-function parkinsonVol(bars) {
-  if (!bars.length) return Number.NaN;
-  const s = bars.reduce((acc, b) => acc + Math.log(b.high / b.low) ** 2, 0);
-  return Math.sqrt(s / (4 * Math.log(2) * bars.length));
-}
-function garmanKlassVol(bars) {
-  if (!bars.length) return Number.NaN;
-  const s = bars.reduce((acc, b) => acc + 0.5 * Math.log(b.high / b.low) ** 2 - (2 * Math.log(2) - 1) * Math.log(b.close / b.open) ** 2, 0);
-  return Math.sqrt(s / bars.length);
-}
-function yangZhangVol(bars) {
-  const n2 = bars.length - 1;
-  if (n2 < 2) return Number.NaN;
-  const o = [];
-  const c = [];
-  let rs = 0;
-  for (let i = 1; i <= n2; i++) {
-    const b = bars[i];
-    o.push(Math.log(b.open / bars[i - 1].close));
-    c.push(Math.log(b.close / b.open));
-    rs += Math.log(b.high / b.close) * Math.log(b.high / b.open) + Math.log(b.low / b.close) * Math.log(b.low / b.open);
-  }
-  const k = 0.34 / (1.34 + (n2 + 1) / (n2 - 1));
-  return Math.sqrt(variance(o) + k * variance(c) + (1 - k) * (rs / n2));
-}
-function nelderMead(f3, x0, opts = {}) {
-  const n2 = x0.length;
-  const step = opts.step ?? 0.1;
-  let simplex = [x0, ...x0.map((_, i) => x0.map((v, j) => i === j ? v + (v === 0 ? step : step * Math.abs(v)) : v))];
-  let values = simplex.map(f3);
-  let it = 0;
-  for (; it < (opts.maxIter ?? 2e3); it++) {
-    const order = values.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]);
-    simplex = order.map(([, i]) => simplex[i]);
-    values = order.map(([v]) => v);
-    if (Math.abs(values[n2] - values[0]) < (opts.tol ?? 1e-10)) break;
-    const centroid = x0.map((_, j) => simplex.slice(0, n2).reduce((s, p) => s + p[j], 0) / n2);
-    const along = (t) => centroid.map((c, j) => c + t * (simplex[n2][j] - c));
-    const xr = along(-1);
-    const fr = f3(xr);
-    if (fr < values[0]) {
-      const xe = along(-2);
-      const fe = f3(xe);
-      [simplex[n2], values[n2]] = fe < fr ? [xe, fe] : [xr, fr];
-    } else if (fr < values[n2 - 1]) [simplex[n2], values[n2]] = [xr, fr];
-    else {
-      const xc = along(fr < values[n2] ? -0.5 : 0.5);
-      const fc = f3(xc);
-      if (fc < Math.min(fr, values[n2])) [simplex[n2], values[n2]] = [xc, fc];
-      else {
-        simplex = simplex.map((p, i) => i === 0 ? p : p.map((v, j) => simplex[0][j] + 0.5 * (v - simplex[0][j])));
-        values = simplex.map(f3);
-      }
-    }
-  }
-  const best = values.indexOf(Math.min(...values));
-  return { x: simplex[best], fx: values[best], iterations: it };
-}
-function garch11(returns, horizon = 10) {
-  if (returns.length < 50) throw new Error("GARCH(1,1) needs at least 50 returns");
-  const m = mean(returns);
-  const e = returns.map((r3) => r3 - m);
-  const v0 = variance(e);
-  const map = (p) => {
-    const omega3 = Math.exp(p[0]);
-    const ea = Math.exp(p[1]);
-    const eb = Math.exp(p[2]);
-    const scale = 1 / (1 + ea + eb);
-    return { omega: omega3, alpha: ea * scale, beta: eb * scale };
-  };
-  const nll = (p) => {
-    const { omega: omega3, alpha: alpha2, beta: beta2 } = map(p);
-    let h2 = v0;
-    let ll = 0;
-    for (const x2 of e) {
-      ll += Math.log(h2) + x2 * x2 / h2;
-      h2 = omega3 + alpha2 * x2 * x2 + beta2 * h2;
-      if (!(h2 > 0) || !Number.isFinite(h2)) return 1e12;
-    }
-    return 0.5 * ll;
-  };
-  const start = [Math.log(v0 * 0.05), Math.log(0.08 / 0.04), Math.log(0.9 / 0.04)];
-  const { x, fx } = nelderMead(nll, start, { step: 0.5, maxIter: 4e3 });
-  const { omega: omega2, alpha, beta } = map(x);
-  let h = v0;
-  for (const r3 of e) h = omega2 + alpha * r3 * r3 + beta * h;
-  const persistence = alpha + beta;
-  const longRun = omega2 / (1 - persistence);
-  const forecast = [];
-  for (let k = 1; k <= horizon; k++) forecast.push(Math.sqrt(longRun + persistence ** (k - 1) * (h - longRun)));
-  return {
-    omega: omega2,
-    alpha,
-    beta,
-    persistence,
-    longRunVol: Math.sqrt(longRun),
-    currentVol: Math.sqrt(h),
-    logLikelihood: -fx - 0.5 * e.length * Math.log(2 * Math.PI),
-    forecast
-  };
-}
-function hurstExponent(series, minWindow = 8) {
-  const xs = [];
-  const ys = [];
-  for (let w = minWindow; w <= Math.floor(series.length / 2); w *= 2) {
-    const rs = [];
-    for (let start = 0; start + w <= series.length; start += w) {
-      const chunk = series.slice(start, start + w);
-      const m = mean(chunk);
-      let cum = 0;
-      let lo = 0;
-      let hi = 0;
-      for (const v of chunk) {
-        cum += v - m;
-        lo = Math.min(lo, cum);
-        hi = Math.max(hi, cum);
-      }
-      const sd = Math.sqrt(chunk.reduce((s, v) => s + (v - m) ** 2, 0) / w);
-      if (sd > 0) rs.push((hi - lo) / sd);
-    }
-    if (rs.length) {
-      xs.push(Math.log(w));
-      ys.push(Math.log(mean(rs)));
-    }
-  }
-  if (xs.length < 2) return Number.NaN;
-  return ols(ys, [xs]).coef[1];
-}
-function adfTest(series, lags, critical = { "1%": -3.43, "5%": -2.86, "10%": -2.57 }) {
-  const p = lags ?? Math.min(12, Math.floor((series.length - 1) ** (1 / 3)));
-  const dy = series.slice(1).map((v, i) => v - series[i]);
-  const y = [];
-  const lag1 = [];
-  const lagged = Array.from({ length: p }, () => []);
-  for (let t = p; t < dy.length; t++) {
-    y.push(dy[t]);
-    lag1.push(series[t]);
-    for (let i = 0; i < p; i++) lagged[i].push(dy[t - i - 1]);
-  }
-  const r3 = ols(y, [lag1, ...lagged]);
-  const stat2 = r3.t[1];
-  return { stat: stat2, lags: p, critical, stationary5: stat2 < critical["5%"] };
-}
-function halfLife(series) {
-  const dy = series.slice(1).map((v, i) => v - series[i]);
-  const lambda = ols(dy, [series.slice(0, -1)]).coef[1];
-  return lambda < 0 ? Math.log(2) / -lambda : Number.POSITIVE_INFINITY;
-}
-function engleGranger(y, x) {
-  const n2 = Math.min(y.length, x.length);
-  const r3 = ols(y.slice(0, n2), [x.slice(0, n2)]);
-  const spread2 = r3.residuals;
-  const adf = adfTest(spread2, void 0, { "1%": -3.9, "5%": -3.34, "10%": -3.04 });
-  const sd = stdev(spread2);
-  return {
-    alpha: r3.coef[0],
-    beta: r3.coef[1],
-    spread: spread2,
-    adf,
-    halfLife: halfLife(spread2),
-    zScore: (spread2[spread2.length - 1] - mean(spread2)) / sd,
-    cointegrated5: adf.stationary5
-  };
-}
-function lowerTailDependence(a, b, q = 0.05) {
-  const n2 = Math.min(a.length, b.length);
-  const qa = quantile(a.slice(0, n2), q);
-  const qb = quantile(b.slice(0, n2), q);
-  let both2 = 0;
-  let inA = 0;
-  for (let i = 0; i < n2; i++) {
-    if (a[i] <= qa) {
-      inA++;
-      if (b[i] <= qb) both2++;
-    }
-  }
-  return inA ? both2 / inA : Number.NaN;
-}
-function hmm2(returns, maxIter = 200) {
-  const n2 = returns.length;
-  if (n2 < 30) throw new Error("a regime model needs at least 30 returns");
-  const sd = stdev(returns);
-  let mu = [mean(returns), mean(returns)];
-  let sig = [sd * 0.6, sd * 1.6];
-  let A = [
-    [0.95, 0.05],
-    [0.1, 0.9]
-  ];
-  let pi = [0.5, 0.5];
-  const pdf = (x, m, s) => Math.exp(-0.5 * ((x - m) / s) ** 2) / (s * Math.sqrt(2 * Math.PI)) + 1e-300;
-  let ll = Number.NEGATIVE_INFINITY;
-  let it = 0;
-  let alphaHat = [];
-  for (; it < maxIter; it++) {
-    alphaHat = [];
-    const c = [];
-    for (let t = 0; t < n2; t++) {
-      const prev = t === 0 ? pi : [0, 1].map((j) => alphaHat[t - 1][0] * A[0][j] + alphaHat[t - 1][1] * A[1][j]);
-      const a = [0, 1].map((j) => prev[j] * pdf(returns[t], mu[j], sig[j]));
-      const s = a[0] + a[1];
-      c.push(s);
-      alphaHat.push([a[0] / s, a[1] / s]);
-    }
-    const beta = new Array(n2);
-    beta[n2 - 1] = [1, 1];
-    for (let t = n2 - 2; t >= 0; t--) {
-      const b = [0, 1].map((i) => [0, 1].reduce((s, j) => s + A[i][j] * pdf(returns[t + 1], mu[j], sig[j]) * beta[t + 1][j], 0));
-      beta[t] = [b[0] / c[t + 1], b[1] / c[t + 1]];
-    }
-    const gamma = alphaHat.map((a, t) => {
-      const g = [a[0] * beta[t][0], a[1] * beta[t][1]];
-      const s = g[0] + g[1];
-      return [g[0] / s, g[1] / s];
-    });
-    const xi = [
-      [0, 0],
-      [0, 0]
-    ];
-    for (let t = 0; t < n2 - 1; t++) {
-      let tot = 0;
-      const m = [
-        [0, 0],
-        [0, 0]
-      ];
-      for (let i = 0; i < 2; i++)
-        for (let j = 0; j < 2; j++) {
-          m[i][j] = alphaHat[t][i] * A[i][j] * pdf(returns[t + 1], mu[j], sig[j]) * beta[t + 1][j];
-          tot += m[i][j];
-        }
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) xi[i][j] += m[i][j] / tot;
-    }
-    const newLl = c.reduce((s, v) => s + Math.log(v), 0);
-    pi = [gamma[0][0], gamma[0][1]];
-    A = [0, 1].map((i) => {
-      const row = xi[i];
-      const s = row[0] + row[1];
-      return [row[0] / s, row[1] / s];
-    });
-    for (let j = 0; j < 2; j++) {
-      const w = gamma.reduce((s, g) => s + g[j], 0);
-      mu[j] = gamma.reduce((s, g, t) => s + g[j] * returns[t], 0) / w;
-      sig[j] = Math.max(1e-8, Math.sqrt(gamma.reduce((s, g, t) => s + g[j] * (returns[t] - mu[j]) ** 2, 0) / w));
-    }
-    if (Math.abs(newLl - ll) < 1e-8) {
-      ll = newLl;
-      break;
-    }
-    ll = newLl;
-  }
-  const swap = sig[0] > sig[1];
-  if (swap) {
-    mu = [mu[1], mu[0]];
-    sig = [sig[1], sig[0]];
-    A = [
-      [A[1][1], A[1][0]],
-      [A[0][1], A[0][0]]
-    ];
-  }
-  return {
-    means: mu,
-    vols: sig,
-    transition: A,
-    turbulentProbability: alphaHat.map((a) => swap ? a[0] : a[1]),
-    logLikelihood: ll,
-    iterations: it
-  };
-}
-
 // src/analytics/performance.ts
 function simpleReturns(prices) {
   const out = [];
@@ -23456,189 +23782,8 @@ function yieldSustainability(p) {
 // src/analyze/quant/options.ts
 import { existsSync as existsSync18, mkdirSync as mkdirSync12, readFileSync as readFileSync20 } from "fs";
 import { join as join22 } from "path";
-
-// src/analytics/options.ts
-function d1d2({ spot, strike, t, r: r3, vol, q = 0 }) {
-  const d1 = (Math.log(spot / strike) + (r3 - q + vol * vol / 2) * t) / (vol * Math.sqrt(t));
-  return [d1, d1 - vol * Math.sqrt(t)];
-}
-function atExpiry(right, spot, strike) {
-  const intrinsic = right === "call" ? Math.max(0, spot - strike) : Math.max(0, strike - spot);
-  const itm = right === "call" ? spot > strike : spot < strike;
-  return { price: intrinsic, delta: itm ? right === "call" ? 1 : -1 : 0, gamma: 0, vega: 0, theta: 0, rho: 0 };
-}
-function blackScholes(right, input) {
-  const { spot, strike, t, r: r3, vol, q = 0 } = input;
-  if (t <= 0) return atExpiry(right, spot, strike);
-  if (vol <= 0) {
-    const dq2 = Math.exp(-q * t);
-    const dr2 = Math.exp(-r3 * t);
-    const fwd = spot * dq2 - strike * dr2;
-    const sign2 = right === "call" ? 1 : -1;
-    if (sign2 * fwd <= 0) return { price: 0, delta: 0, gamma: 0, vega: 0, theta: 0, rho: 0 };
-    return { price: sign2 * fwd, delta: sign2 * dq2, gamma: 0, vega: 0, theta: sign2 * (q * spot * dq2 - r3 * strike * dr2), rho: sign2 * strike * t * dr2 };
-  }
-  const [d1, d2] = d1d2(input);
-  const dq = Math.exp(-q * t);
-  const dr = Math.exp(-r3 * t);
-  const sq = Math.sqrt(t);
-  const gamma = dq * normPdf(d1) / (spot * vol * sq);
-  const vega = spot * dq * normPdf(d1) * sq;
-  if (right === "call") {
-    return {
-      price: spot * dq * normCdf(d1) - strike * dr * normCdf(d2),
-      delta: dq * normCdf(d1),
-      gamma,
-      vega,
-      theta: -spot * dq * normPdf(d1) * vol / (2 * sq) - r3 * strike * dr * normCdf(d2) + q * spot * dq * normCdf(d1),
-      rho: strike * t * dr * normCdf(d2)
-    };
-  }
-  return {
-    price: strike * dr * normCdf(-d2) - spot * dq * normCdf(-d1),
-    delta: -dq * normCdf(-d1),
-    gamma,
-    vega,
-    theta: -spot * dq * normPdf(d1) * vol / (2 * sq) + r3 * strike * dr * normCdf(-d2) - q * spot * dq * normCdf(-d1),
-    rho: -strike * t * dr * normCdf(-d2)
-  };
-}
-function payoffAtExpiry(legs, spotAtExpiry) {
-  let pnl = 0;
-  for (const l of legs) {
-    if (l.right === "stock") pnl += l.quantity * (spotAtExpiry - l.price);
-    else {
-      const intrinsic = l.right === "call" ? Math.max(0, spotAtExpiry - l.strike) : Math.max(0, l.strike - spotAtExpiry);
-      pnl += l.quantity * (intrinsic - l.price);
-    }
-  }
-  return pnl;
-}
-function strategyProfile(legs, reference) {
-  const strikes = legs.map((l) => l.strike ?? l.price).filter((x) => x > 0);
-  const top = Math.max(reference, ...strikes) * 3;
-  const pts = [];
-  const grid = 3e3;
-  for (let i = 0; i <= grid; i++) pts.push(top * i / grid);
-  for (const k of strikes) pts.push(k);
-  pts.sort((a, b) => a - b);
-  const pnl = pts.map((s) => payoffAtExpiry(legs, s));
-  const breakevens = [];
-  for (let i = 1; i < pts.length; i++) {
-    const a = pnl[i - 1];
-    const b = pnl[i];
-    if (a < 0 && b >= 0 || a > 0 && b <= 0) breakevens.push(pts[i - 1] + (0 - a) * (pts[i] - pts[i - 1]) / (b - a));
-  }
-  const slopeUp = legs.reduce((s, l) => s + (l.right === "stock" || l.right === "call" ? l.quantity : 0), 0);
-  const slopeDownAtZero = payoffAtExpiry(legs, 0);
-  return {
-    maxProfit: slopeUp > 0 ? Number.POSITIVE_INFINITY : Math.max(...pnl),
-    maxLoss: slopeUp < 0 ? Number.NEGATIVE_INFINITY : Math.min(...pnl, slopeDownAtZero),
-    breakevens: [...new Set(breakevens.map((b) => Number(b.toFixed(4))))],
-    netDebit: legs.reduce((s, l) => s + (l.right === "stock" ? 0 : l.quantity * l.price), 0),
-    unlimitedUpside: slopeUp > 0,
-    unlimitedDownside: slopeUp < 0
-  };
-}
-function pnlMatrix(legs, spot, r3, opts = {}) {
-  const moves = opts.moves ?? [-0.3, -0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2, 0.35, 0.5];
-  const days = opts.daysForward ?? [0, 7, 30];
-  const pnl = moves.map(
-    (m) => days.map(
-      (dd) => legs.reduce((s, l) => {
-        const sp = spot * (1 + m);
-        if (l.right === "stock") return s + l.quantity * (sp - l.price);
-        const t = Math.max(0, (l.t ?? 0) - dd / 365);
-        const mark = blackScholes(l.right, { spot: sp, strike: l.strike, t, r: r3, vol: Math.max(0.01, (l.vol ?? 0.3) + (opts.volShift ?? 0)) }).price;
-        return s + l.quantity * (mark - l.price);
-      }, 0)
-    )
-  );
-  return { moves, days, pnl };
-}
-var mid = (o) => o.bid !== void 0 && o.ask !== void 0 && o.ask > 0 ? (o.bid + o.ask) / 2 : o.last;
-function expectedMove(chain2, spot, expiry) {
-  const at = chain2.filter((o) => o.expiry === expiry);
-  if (!at.length) return void 0;
-  const strikes = [...new Set(at.map((o) => o.strike))];
-  const atmStrike = strikes.reduce((a, b) => Math.abs(b - spot) < Math.abs(a - spot) ? b : a);
-  const call2 = at.find((o) => o.strike === atmStrike && o.right === "call");
-  const put = at.find((o) => o.strike === atmStrike && o.right === "put");
-  const c = call2 ? mid(call2) : void 0;
-  const p = put ? mid(put) : void 0;
-  if (c === void 0 || p === void 0) return void 0;
-  const ivs = [call2?.iv, put?.iv].filter((x) => x !== void 0 && x > 0);
-  return { straddle: c + p, move1sd: (c + p) * Math.sqrt(Math.PI / 2), atmStrike, atmIv: ivs.length ? ivs.reduce((a, b) => a + b) / ivs.length : void 0 };
-}
-function maxPain(chain2, expiry) {
-  const at = chain2.filter((o) => o.expiry === expiry && (o.openInterest ?? 0) > 0);
-  if (!at.length) return void 0;
-  let best;
-  for (const k of [...new Set(at.map((o) => o.strike))]) {
-    const payout = at.reduce((s, o) => s + (o.openInterest ?? 0) * (o.right === "call" ? Math.max(0, k - o.strike) : Math.max(0, o.strike - k)), 0);
-    if (!best || payout < best.payout) best = { strike: k, payout };
-  }
-  return best;
-}
-function gammaExposure(chain2, spot, multiplier = 100) {
-  const by = /* @__PURE__ */ new Map();
-  let total = 0;
-  for (const o of chain2) {
-    if (o.gamma === void 0 || !o.openInterest) continue;
-    const g = o.gamma * o.openInterest * multiplier * spot * spot * 0.01 * (o.right === "call" ? 1 : -1);
-    by.set(o.strike, (by.get(o.strike) ?? 0) + g);
-    total += g;
-  }
-  const byStrike = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([strike, gex]) => ({ strike, gex }));
-  let cum = 0;
-  let flip;
-  for (const { strike, gex } of byStrike) {
-    const before = cum;
-    cum += gex;
-    if (flip === void 0 && before < 0 && cum >= 0) flip = strike;
-  }
-  const calls = chain2.filter((o) => o.right === "call" && o.openInterest);
-  const puts = chain2.filter((o) => o.right === "put" && o.openInterest);
-  const wall = (xs) => xs.reduce((a, b) => !a || (b.openInterest ?? 0) > (a.openInterest ?? 0) ? b : a, void 0)?.strike;
-  return { total, byStrike, flip, callWall: wall(calls), putWall: wall(puts) };
-}
-function chainSentiment(chain2) {
-  const sum = (right, f3) => chain2.filter((o) => o.right === right).reduce((s, o) => s + (f3(o) ?? 0), 0);
-  const coi = sum("call", (o) => o.openInterest);
-  const cv = sum("call", (o) => o.volume);
-  const near = (right, target) => chain2.filter((o) => o.right === right && o.delta !== void 0 && o.iv).reduce((a, b) => !a || Math.abs(b.delta - target) < Math.abs(a.delta - target) ? b : a, void 0);
-  const p25 = near("put", -0.25);
-  const c25 = near("call", 0.25);
-  return {
-    putCallOi: coi ? sum("put", (o) => o.openInterest) / coi : void 0,
-    putCallVolume: cv ? sum("put", (o) => o.volume) / cv : void 0,
-    skew25d: p25?.iv && c25?.iv ? p25.iv - c25.iv : void 0
-  };
-}
-function ivRank(history, current2) {
-  if (history.length < 20) return void 0;
-  const lo = Math.min(...history);
-  const hi = Math.max(...history);
-  return { rank: hi > lo ? (current2 - lo) / (hi - lo) * 100 : 50, percentile: history.filter((v) => v < current2).length / history.length * 100 };
-}
-function unusualActivity(chain2, threshold = 3.5, multiplier = 100) {
-  const rows = chain2.filter((o) => (o.volume ?? 0) > 0).map((o) => ({ ...o, premium: (mid(o) ?? 0) * (o.volume ?? 0) * multiplier, volOi: (o.volume ?? 0) / Math.max(1, o.openInterest ?? 0) }));
-  if (rows.length < 5) return [];
-  const med = (xs) => {
-    const s = [...xs].sort((a, b) => a - b);
-    const m2 = Math.floor(s.length / 2);
-    return s.length % 2 ? s[m2] : (s[m2 - 1] + s[m2]) / 2;
-  };
-  const prem = rows.map((r3) => r3.premium);
-  const m = med(prem);
-  const mad = med(prem.map((p) => Math.abs(p - m)));
-  if (mad === 0) return [];
-  return rows.map((r3) => ({ ...r3, z: 0.6745 * (r3.premium - m) / mad })).filter((r3) => r3.z > threshold && r3.volOi > 1).sort((a, b) => b.z - a.z);
-}
-
-// src/analyze/quant/options.ts
 var DAY3 = 864e5;
-var YEAR = 365 * DAY3;
+var YEAR2 = 365 * DAY3;
 function settlementAt(venue, expiry) {
   if (venue === "deribit") return /* @__PURE__ */ new Date(`${expiry}T08:00:00Z`);
   return localTimeToUtc(expiry, marketHours("XNYS", Number(expiry.slice(0, 4))).close, MARKETS.XNYS.timeZone);
@@ -23651,7 +23796,7 @@ function toQuantChain(chain2, venue, now, rate2) {
   let filled = 0;
   const options = [];
   for (const c of chain2.contracts) {
-    const t = Math.max(0, (settlementAt(venue, c.expiry).getTime() - now.getTime()) / YEAR);
+    const t = Math.max(0, (settlementAt(venue, c.expiry).getTime() - now.getTime()) / YEAR2);
     const forward = c.underlyingPrice ?? chain2.underlyingPrice;
     const iv = c.iv !== void 0 && c.iv > 0 ? c.iv / 100 : void 0;
     let { delta, gamma } = c;
@@ -23680,7 +23825,7 @@ function toQuantChain(chain2, venue, now, rate2) {
     });
   }
   if (inverse2) notes.push(`premiums quoted in ${chain2.underlying} converted to ${chain2.strikeCurrency} at the index price ${chain2.underlyingPrice}`);
-  if (filled) notes.push(`${filled} contract(s) had no greeks from the venue: delta and gamma are Black\u2013Scholes from their IV (r = ${r3})`);
+  if (filled) notes.push(`${filled} contract(s) had no greeks from the venue: delta and gamma are Black\u2013Scholes from their IV (r = ${Number(r3.toFixed(6))})`);
   if (venue === "cboe")
     for (const y of new Set(options.map((o) => Number(o.expiry.slice(0, 4))))) {
       const note = hoursNote("XNYS", marketHours("XNYS", y), y);
@@ -24530,7 +24675,7 @@ async function optionsAnalysisCommand(args, asJson) {
   const spec = argValue(args, "strategy") ? parseStrategySpec(argValue(args, "strategy")) : void 0;
   const movesArg = argList(args, "spot-moves");
   const moves = movesArg.length ? movesArg.map((m) => fraction(m.replace(/%$/, ""), "spot-moves", -95, 500) / 100).sort((a, b) => a - b) : void 0;
-  const chain2 = venue === "deribit" ? await deribitChain(raw.slice(0, 3)) : await cboeChain(raw);
+  const chain2 = venue === "deribit" ? await deribitChain(raw.slice(0, 3)) : await usChain(raw, { rate: rateFlag === void 0 ? void 0 : rateFlag / 100, now });
   const bs = venue === "cboe" ? await blackScholesRate(rateFlag, now) : void 0;
   const rate2 = bs?.rate ?? 0;
   const q = toQuantChain(chain2, venue, now, rate2);
@@ -31774,7 +31919,7 @@ function strategySources(names2) {
   for (const a of ALLOCATIONS) if (is(a)) out.push({ origin: "allocation rule", id: a, source: ALLOCATION_SOURCES[a] });
   return out;
 }
-var YEAR2 = /^(?:1[89]|20)\d\d$/;
+var YEAR3 = /^(?:1[89]|20)\d\d$/;
 var JOURNAL = /\b(?:journal|review|quarterly|letters|econometrica)\b/i;
 var words2 = (s) => s.replace(/['’]s\b/g, "").replace(/['"‘’“”]/g, "").replace(/&/g, " ").replace(/\s+/g, " ").trim();
 function citationQueries(source2, max = 4) {
@@ -31787,7 +31932,7 @@ function citationQueries(source2, max = 4) {
     const before = source2.slice(0, m.index);
     for (const piece of m[1].split(";")) {
       const parts = piece.split(",").map((p) => words2(p)).filter(Boolean);
-      const yi = parts.findIndex((p) => YEAR2.test(p));
+      const yi = parts.findIndex((p) => YEAR3.test(p));
       if (yi < 0) continue;
       const lead = yi > 0 ? parts.slice(0, yi) : [
         words2(
@@ -36538,12 +36683,12 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
     } : {},
     ...region ? { "ForexFactory high-impact week": () => forexFactoryCalendar({ now, minImpact: "high" }) } : {},
     ...region ? { "Nasdaq economic calendar": () => macroCalendar(macroDays) } : {},
-    ...us && full ? { "CBOE option chain": () => cboeChain(sym3) } : {}
+    ...us && full ? { "US option chain": () => usChain(sym3, { now }) } : {}
   });
   const ok = side2.ok;
   for (const f3 of side2.failed) {
     if (/SEC 8-K filings: .*no 8-K/.test(f3)) notes.push("no 8-K filed in the last 30 days");
-    else if (/CBOE option chain: .*lists no options/.test(f3)) notes.push(`no listed options on ${sym3} at CBOE \u2014 no expected move`);
+    else if (/US option chain: .*lists no options/.test(f3)) notes.push(`no listed options on ${sym3} \u2014 no expected move`);
     else notes.push(`unavailable \u2014 ${f3}`);
   }
   const ne = ok["Nasdaq earnings date"];
@@ -36735,7 +36880,7 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
     for (const h of hol)
       timeline.push({ date: h.date, text: h.kind === "closed" ? "market closed" : `early close ${h.closeAt}`, keys: [`${ns}.holiday.${h.date}`] });
   } else if (full && !market) notes.push(`no exchange calendar for ${inst.mic ?? inst.market} here: holidays not listed, sessions counted as weekdays`);
-  const chain2 = ok["CBOE option chain"];
+  const chain2 = ok["US option chain"];
   if (chain2) {
     const expiry = [...new Set(chain2.contracts.map((c) => c.expiry))].sort().find((e) => e >= end);
     const em = expiry ? expectedMove(toChainOptions(chain2.contracts, now), chain2.underlyingPrice, expiry) : void 0;
@@ -36780,8 +36925,9 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
           }
         ] : []
       ];
-      push(`${sym3} options-implied move (CBOE, delayed)`, { ...chain2.provenance }, pts, [
-        "mids of a 15-minute delayed chain; a wide spread makes the straddle a rough figure"
+      push(`${sym3} options-implied move (${chain2.provenance.source === "cboe" ? "CBOE" : "Nasdaq"}, delayed)`, { ...chain2.provenance }, pts, [
+        "mids of a delayed chain; a wide spread makes the straddle a rough figure",
+        ...chain2.provenance.source === "cboe" ? [] : chain2.notes
       ]);
       timeline.push({
         date: expiry,
@@ -36789,7 +36935,7 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
         keys: [`${ns}.options.move1sd`, `${ns}.options.move1sdPct`]
       });
     } else notes.push(expiry ? `no two-sided ATM quote at ${expiry} \u2014 no expected move` : `no option expiry on or after ${end}`);
-  } else if (!us && full) notes.push("options-implied move: US listings only (CBOE)");
+  } else if (!us && full) notes.push("options-implied move: US listings only");
   const past = [];
   if (company && full) {
     try {
@@ -37248,7 +37394,7 @@ var VIX_FAMILY = ["VIX9D", "VIX", "VIX3M", "VIX6M", "VVIX", "SKEW"];
 async function vixTermStructure(symbols = VIX_FAMILY) {
   const quotes = /* @__PURE__ */ new Map();
   let fetchedAt = "";
-  const notes = [];
+  const missing = [];
   const answers = await mapLimit(
     [...symbols],
     3,
@@ -37258,16 +37404,37 @@ async function vixTermStructure(symbols = VIX_FAMILY) {
     const res = answers[i];
     const d = res.data?.data;
     if (!res.ok || typeof d?.current_price !== "number") {
-      notes.push(`no Cboe quote for ${s} (HTTP ${res.status})`);
+      missing.push(`${s} (HTTP ${res.status})`);
       continue;
     }
     fetchedAt ||= res.fetchedAt;
     quotes.set(s, { price: d.current_price, asOf: d.last_trade_time?.slice(0, 10), change: d.price_change });
   }
-  if (!quotes.size) throw new ProviderError("cboe", `no VIX-family quote (${notes.join("; ")})`, 0);
+  const notes = missing.length ? [`no delayed Cboe quote for ${missing.join(", ")}`] : [];
+  let closes = false;
+  if (missing.length) {
+    const read3 = await mapLimit([...symbols], 3, (s) => cboeIndexHistory(s, 10).catch((e) => e));
+    const failed = read3.flatMap((r3) => r3 instanceof Error ? [r3.message.replace(/^cboe: /, "")] : []);
+    notes.push(...failed);
+    closes = failed.length < symbols.length;
+    if (closes) {
+      quotes.clear();
+      for (const [i, s] of symbols.entries()) {
+        const ds = read3[i];
+        if (ds instanceof Error) continue;
+        const key2 = `US.vol.${s.toLowerCase()}`;
+        const last2 = ds.points.find((p) => p.key === key2);
+        fetchedAt = ds.provenance.fetchedAt;
+        quotes.set(s, { price: last2.value, asOf: last2.asOf, change: ds.points.find((p) => p.key === `${key2}.chg`)?.value });
+      }
+      notes[0] = `Cboe refused or did not serve its delayed quotes for ${missing.join(", ")}: every figure here is its official daily close`;
+    }
+  }
+  if (!quotes.size) throw new ProviderError("cboe", `no VIX-family figure (${notes.join("; ")})`, 0);
+  const what = closes ? "index, daily close" : "index";
   const points = [];
   for (const [s, q] of quotes) {
-    points.push({ key: `US.vol.${s.toLowerCase()}`, label: `Cboe ${s} index`, value: q.price, unit: "index", asOf: q.asOf });
+    points.push({ key: `US.vol.${s.toLowerCase()}`, label: `Cboe ${s} ${what}`, value: q.price, unit: "index", asOf: q.asOf });
     if (q.change !== void 0)
       points.push({ key: `US.vol.${s.toLowerCase()}.chg`, label: `Cboe ${s} index, change on the day`, value: q.change, unit: "index", asOf: q.asOf });
   }
@@ -37278,7 +37445,8 @@ async function vixTermStructure(symbols = VIX_FAMILY) {
   ]) {
     const qa = quotes.get(a);
     const qb = quotes.get(b);
-    if (qa && qb && qb.price > 0)
+    if (qa && qb && qa.asOf !== qb.asOf) notes.push(`no ${a} / ${b} ratio: ${a} is of ${qa.asOf}, ${b} of ${qb.asOf}`);
+    else if (qa && qb && qb.price > 0)
       points.push({
         key: `US.vol.ratio.${a.toLowerCase()}_${b.toLowerCase()}`,
         label: `${a} / ${b} ratio (above 1 = inverted term structure)`,
@@ -37290,11 +37458,43 @@ async function vixTermStructure(symbols = VIX_FAMILY) {
   }
   return {
     kind: "sentiment",
-    title: "VIX term structure (Cboe, delayed)",
+    title: closes ? "VIX term structure (Cboe, daily closes)" : "VIX term structure (Cboe, delayed)",
     subject: "US",
     points,
-    provenance: { source: "cboe", url: "https://www.cboe.com/tradable_products/vix/", fetchedAt, delay: "delayed", official: false },
+    provenance: closes ? {
+      source: "cboe",
+      url: "https://cdn.cboe.com/api/global/us_indices/daily_prices/",
+      fetchedAt,
+      delay: "eod",
+      official: true,
+      asOf: [...quotes.values()].map((q) => q.asOf ?? "").sort()[0]
+    } : { source: "cboe", url: "https://www.cboe.com/tradable_products/vix/", fetchedAt, delay: "delayed", official: false },
     notes: [...notes, "VIX/VIX3M below 1 is the usual contango; above 1 (backwardation) marks stress."]
+  };
+}
+function parseCboeHistory(text2, symbol) {
+  return csvRecords(text2).flatMap((r3) => {
+    const date = mdyToIso(r3.DATE);
+    const v = parseLooseNumber(r3.CLOSE ?? r3[symbol]);
+    return date && v !== void 0 ? [{ date, value: v }] : [];
+  }).sort((a, b) => a.date.localeCompare(b.date));
+}
+async function cboeIndexHistory(symbol = "VIX", days = 30, now = clockNow()) {
+  const s = symbol.toUpperCase();
+  const res = await fetchText(`https://cdn.cboe.com/api/global/us_indices/daily_prices/${encodeURIComponent(s)}_History.csv`, { accept: "text/csv" });
+  if (missingObject(res)) throw new ProviderError("cboe", `no daily history for ${s}`, 404);
+  if (res.status === 403) throw new ProviderError("cboe", `Cboe refused the request for the ${s} history (HTTP 403)`, 403);
+  requireOk("cboe", res, `${s} daily history`);
+  const from = isoDayOf(new Date(now.getTime() - days * 864e5));
+  const obs = parseCboeHistory(res.body, s).filter((o) => o.date >= from);
+  if (!obs.length) throw new ProviderError("cboe", `no ${s} close since ${from}`);
+  return {
+    kind: "sentiment",
+    title: `Cboe ${s} index \u2014 daily closes since ${from}`,
+    subject: "US",
+    points: seriesPoints(`US.vol.${s.toLowerCase()}`, `Cboe ${s} index close`, "index", obs, { history: true }),
+    provenance: { source: "cboe", url: res.url, fetchedAt: res.fetchedAt, delay: "eod", official: true, asOf: obs[obs.length - 1].date },
+    notes: []
   };
 }
 var PC_KEYS = {
@@ -37732,7 +37932,7 @@ async function usRegime(now = clockNow()) {
     vol = vixTermSignal(vixNow, vix3m);
     const p = { ...vix.provenance, asOf: vix.points.find((x) => x.key === "US.vol.vix")?.asOf };
     provs.push(p);
-    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], "VIX term structure (Cboe, delayed)"));
+    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], vix.title));
     sec.add("US volatility and sentiment signals", p, signalPoints(ns, vol, "VIX/VIX3M \u2265 1.05 \u2192 \u22121, \u2265 1 \u2192 \u22120.5, \u2265 0.9 \u2192 +0.2, below \u2192 +1", p.asOf));
     signals.push(vol);
   } else if (vix) notes.push("VIX or VIX3M missing from Cboe's answer \u2014 volatility component unavailable");
@@ -37946,7 +38146,7 @@ async function euRegime(now = clockNow()) {
     vol = vixTermSignal(vixNow, vix3m);
     const p = { ...vix.provenance, asOf: vix.points.find((x) => x.key === "US.vol.vix")?.asOf };
     provs.push(p);
-    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], "VIX term structure (Cboe, delayed) \u2014 global risk gauge"));
+    sec.push(pickPoints(vix, ["US.vol.vix", "US.vol.vix3m", "US.vol.ratio.vix_vix3m"], `${vix.title} \u2014 global risk gauge`));
     sec.add("EU volatility signal (global)", p, signalPoints(ns, vol, "VIX/VIX3M \u2265 1.05 \u2192 \u22121, \u2265 1 \u2192 \u22120.5, \u2265 0.9 \u2192 +0.2, below \u2192 +1", p.asOf));
     signals.push(vol);
   }
@@ -50698,13 +50898,13 @@ async function gateContextFor(order, opts = {}) {
 var DERIBIT2 = /* @__PURE__ */ new Set(["BTC", "ETH", "BTCUSDT", "ETHUSDT", "BTC-USD", "ETH-USD"]);
 async function optionsCommand(args, asJson) {
   const sym3 = args.positional[0]?.toUpperCase();
-  if (!sym3) throw new UsageError("usage: ultrastock options <symbol> [--expiries <n>] [--out <dir>] \u2014 US listings from CBOE, BTC/ETH from Deribit");
+  if (!sym3) throw new UsageError("usage: ultrastock options <symbol> [--expiries <n>] [--out <dir>] \u2014 US listings from CBOE or Nasdaq, BTC/ETH from Deribit");
   const maxExpiries = argInt(args, "expiries", { min: 1, max: 40 }) ?? 8;
   const out = [];
   if (DERIBIT2.has(sym3)) {
     const cur = sym3.slice(0, 3);
     out.push((await deribitOptions(cur, { maxExpiries })).dataset, (await deribitDvol(cur, 90)).dataset);
-  } else out.push((await cboeOptions(sym3, { maxExpiries })).dataset);
+  } else out.push((await usOptions(sym3, { maxExpiries })).dataset);
   emitDatasets(args, out, asJson);
 }
 async function cryptoCommand(args, asJson) {
@@ -71160,8 +71360,9 @@ COMMANDS
   watchlist The names followed without holding them (state/watchlist.json),
             stored as the listing they resolve to; \`morning\` reads them.
   options   An option chain summary per expiry \u2014 ATM IV, put/call open interest
-            and volume, totals: US listings from CBOE (15 min delayed), BTC and
-            ETH from Deribit with the DVOL volatility index.
+            and volume, totals: US listings from CBOE (15 min delayed) or, when it
+            refuses, Nasdaq (stocks and ETFs, IV computed), BTC and ETH from
+            Deribit with the DVOL volatility index.
   options-analysis  Per expiry: expected move (straddle and 1 sd), max pain, dealer
             gamma exposure (total, flip, call and put walls), put/call ratios,
             25-delta skew; the ATM-IV term structure, unusual activity, and IV
