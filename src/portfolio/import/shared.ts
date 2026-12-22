@@ -6,6 +6,7 @@
 // will accept, and reports the rest in `skipped` with a reason.
 import { parseLooseNumber } from "../../core/csv.js";
 import { setLegacyReadings, type Transaction, transactionId } from "../ledger.js";
+import { correctedReadings } from "../pence.js";
 
 export type ImportTx = Omit<Transaction, "id">;
 
@@ -278,7 +279,8 @@ export function ledgerRefusal(t: ImportTx): string | undefined {
 /**
  * Push `t` when the ledger would take it, else record why on `line`. Drops undefined optional fields so ids stay stable.
  * `legacy`: the fields an earlier release of the importer read differently for this row — a ledger it wrote holds the
- * row under that reading's id, and the append recognises it there (`setLegacyReadings`).
+ * row under that reading's id, and the append recognises it there (`setLegacyReadings`). A row stored in pence may
+ * have been corrected since (`fix-pence`): what that left is one of its readings too.
  */
 export function accept(res: ImportResult, line: number, t: ImportTx, legacy: ReadonlyArray<Partial<ImportTx> | undefined> = []): void {
   const clean = Object.fromEntries(Object.entries(t).filter(([, v]) => v !== undefined && v !== "")) as unknown as ImportTx;
@@ -288,10 +290,13 @@ export function accept(res: ImportResult, line: number, t: ImportTx, legacy: Rea
     return;
   }
   res.transactions.push(clean);
-  setLegacyReadings(
-    clean,
-    legacy.filter((r): r is Partial<ImportTx> => r !== undefined),
-  );
+  const readings = legacy.filter((r): r is Partial<ImportTx> => r !== undefined);
+  const inPence = readings.some((r) => r.currency !== undefined);
+  setLegacyReadings(clean, [
+    ...readings,
+    // Of the row as it reads now only when it was not brought out of pence: its amounts are the printed ones then.
+    ...(inPence ? readings : [{}, ...readings]).flatMap((r) => correctedReadings({ ...clean, ...r }).map((c) => ({ ...r, ...c }))),
+  ]);
 }
 
 /**

@@ -14,11 +14,13 @@ The ledger is a list of movements per book: `real` (what the user holds) and `pa
 London quotes in pence, Johannesburg in cents, Tel Aviv in agorot. ultrastock stores and shows pounds, rand and shekels. A file that writes `GBP` beside a price in pence is booked 100 times too high, and nothing in the file shows it.
 
 - Before importing a line in London, Johannesburg or Tel Aviv, compare its price with `history <SYM> --from <day> --to <day>`. If it is in the sub-unit, import a copy with the prices divided by 100 and tell the user. (`GBX`, `ZAC` or `ILA` in the currency column also works, but divides the fee too.)
-- `portfolio fix-pence` compares each booked trade with its price of the day, names the wrong ones and writes nothing. Show the list. **Only once the user agrees**, run the command it prints (`--apply <code>`): it corrects exactly that list and keeps the former book in `ledger/backups/`. When a row has a fee, ask in which unit it was typed (`--fees sub-unit|main-unit`).
+- `portfolio fix-pence` compares each booked trade with its price of the day, names the wrong ones and writes nothing. Show the list. **Only once the user agrees**, run the command it prints (`--apply <code>`): it corrects exactly that list and keeps the former book in `ledger/backups/`. When a row has a fee, ask in which unit it was typed (`--fees sub-unit|main-unit`). The statement those trades came from can be imported again: the corrected rows are recognised and not added twice.
 
 ## Splits
 
-A quote is per share of today's count. A note such as "10 new share(s) for each old one on …, and the ledger books no such split" means the line, the total and every weight are wrong until it is booked. Do not quote them: compare the quantity with the broker's, then, **once the user agrees**, run the `portfolio add split` the note prints (`--quantity` is new shares per old one).
+A quote is per share of today's count. A note such as "10 new share(s) for each old one on …, and the ledger books no such split" means the line, the total and every weight are not known until it is booked: they are left out, `rebalance` and `goals` refuse, and the risk gate blocks new risk in that book. Compare the quantity with the broker's, then, **once the user agrees**, run the `portfolio add split` the note prints, in the book it names (`--quantity` is new shares per old one).
+
+The same holds for a price or an exchange rate that could not be read: the total is given as not known, with what is missing. Say so; never add up the rest and call it the portfolio.
 
 ## Reading
 

@@ -198,4 +198,36 @@ describe("a statement in pence imported again", () => {
       expect(await appendTransactions(r.transactions)).toMatchObject({ added: [], duplicates: 1 });
     }
   });
+
+  const map: ColumnMap = { date: "Date", type: "Type", symbol: "Ticker", quantity: "Qty", price: "Price", fee: "Fees", currency: "Ccy" };
+  const file = (ccy: string) => `Date,Type,Ticker,Qty,Price,Fees,Ccy\n2026-02-02,buy,MMM.L,10,2800,5,${ccy}\n`;
+  const held = () => buildBook(readLedger("real")).positions.map((p) => [p.symbol, p.quantity]);
+
+  for (const ccy of ["GBX", "GBp", "GBP"])
+    for (const fees of ["main-unit", "sub-unit"])
+      for (const store of ["JSONL", ...(sqliteSupported() ? ["SQLite"] : [])])
+        it(`adds nothing after fix-pence corrected the row (${ccy}, fees in the ${fees}, ${store})`, async () => {
+          stubHttp({ "/chart/MMM.L": chart("MMM.L", "GBp", { "2026-02-02": 2810 }) });
+          // What the earlier release stored of this file: the printed amounts, under the printed code in capitals.
+          await appendTransactions([buy("MMM.L", 2800, { fee: 5, currency: ccy.toUpperCase(), origin: "import:generic" })]);
+          if (store === "SQLite") await initStore();
+          await run(["fix-pence"], { fees, apply: codeIn(await run(["fix-pence"], { fees }))! });
+          const corrected = readLedger("real");
+          expect(corrected).toMatchObject([{ price: 28, fee: fees === "main-unit" ? 5 : 0.05, currency: "GBP" }]);
+
+          const again = parseStatement("generic", file(ccy), { account: "cto", map });
+          expect(await appendTransactions(again.transactions)).toMatchObject({ added: [], duplicates: 1 });
+          expect(await appendTransactions(again.transactions)).toMatchObject({ added: [], duplicates: 1 });
+          expect(held()).toEqual([["MMM.L", 10]]);
+          expect(readLedger("real")).toEqual(corrected);
+        });
+
+  it("still adds a trade the correction did not touch: another day, another fee", async () => {
+    stubHttp({ "/chart/MMM.L": chart("MMM.L", "GBp", { "2026-02-02": 2810 }) });
+    await appendTransactions([buy("MMM.L", 2800, { fee: 5, currency: "GBX", origin: "import:generic" })]);
+    await run(["fix-pence"], { fees: "main-unit", apply: codeIn(await run(["fix-pence"], { fees: "main-unit" }))! });
+    const more = parseStatement("generic", `${file("GBX")}2026-02-03,buy,MMM.L,10,2800,5,GBX\n2026-02-02,buy,MMM.L,10,2800,7,GBX\n`, { account: "cto", map });
+    expect(await appendTransactions(more.transactions)).toMatchObject({ duplicates: 1 });
+    expect(held()).toEqual([["MMM.L", 30]]);
+  });
 });

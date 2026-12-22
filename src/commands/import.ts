@@ -101,7 +101,7 @@ export async function importCommand(args: CommandArgs, asJson: boolean): Promise
   }
   if (asReadBefore.length)
     warnings.push(
-      `${asReadBefore.length} row(s) are already in the ${book} book as an earlier release of the importer read them — not added again, and the stored row keeps that reading (record a correcting transaction if it matters): ${asReadBefore.slice(0, 10).join("; ")}${asReadBefore.length > 10 ? "; …" : ""}`,
+      `${asReadBefore.length} row(s) are already in the ${book} book as an earlier release of the importer read them (or \`portfolio fix-pence\` left them) — not added again, and the stored row is kept as it is (record a correcting transaction if it matters): ${asReadBefore.slice(0, 10).join("; ")}${asReadBefore.length > 10 ? "; …" : ""}`,
     );
   if (sameInFile)
     warnings.push(
@@ -124,7 +124,7 @@ export async function importCommand(args: CommandArgs, asJson: boolean): Promise
   if (replay && !bookWasSound) warnings.push(`the ${book} book did not replay before this import either: ${replay}`);
   if (replay && bookWasSound && !dryRun)
     throw new Error(
-      `not imported: the ${book} book would no longer replay — ${replay}. Import the earlier statement first, or record the opening position (portfolio add transfer-in …), then re-run (--dry-run shows what would be added)`,
+      `not imported: the ${book} book would no longer replay — ${replay}. Import the earlier statement first, or record the opening position (portfolio add transfer-in … --book ${book}), then re-run (--dry-run shows what would be added)`,
     );
   if (replay && bookWasSound) warnings.push(`the ${book} book would no longer replay: ${replay}`);
 

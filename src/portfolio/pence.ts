@@ -63,6 +63,20 @@ function correct(t: Transaction, sub: SubUnit, fees: FeeUnit | undefined): Trans
   return { ...c, id: transactionId(c) } as Transaction;
 }
 
+/**
+ * How `fix-pence` left a row that was stored with these amounts, the fee kept or divided: a ledger it corrected holds
+ * the row under one of these ids, and the statement it came from, imported again, is recognised there. Empty for a
+ * currency no listing prices in hundredths.
+ */
+export function correctedReadings(t: Omit<Transaction, "id">): Array<Pick<Transaction, "price" | "amount" | "fee" | "currency">> {
+  const sub = readCurrency(t.currency).sub ?? SUB_OF[t.currency];
+  if (!sub) return [];
+  return (["main-unit", "sub-unit"] as const).map((fees) => {
+    const { price, amount, fee, currency } = correct({ ...t, id: "" }, sub, fees);
+    return { price, amount, fee, currency };
+  });
+}
+
 /** The closes of a listing over the days of `txs`, each undone of the splits since: the price as it was printed. */
 async function printedCloses(
   symbol: string,
