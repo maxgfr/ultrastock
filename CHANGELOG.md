@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.18.6](https://github.com/maxgfr/ultrastock/compare/v1.18.5...v1.18.6) (2026-12-22)
+
+### Bug Fixes
+
+* **check:** hold a figure to its currency, unit and sign ([473181a](https://github.com/maxgfr/ultrastock/commit/473181a0ec1cc8c9d58cab0ffdfc6e8cdddb5678))
+* **portfolio:** book pence, cents and agorot in the main currency ([1904434](https://github.com/maxgfr/ultrastock/commit/1904434297ef98cbc7e5173c7148c3074addc97c))
+* **prices:** give each quote its own currency, session and outcome ([c76c663](https://github.com/maxgfr/ultrastock/commit/c76c66345419830c99d18566cbb21e370053472f))
+* **sources:** report a failed source as unknown, never as empty ([ea785ae](https://github.com/maxgfr/ultrastock/commit/ea785aeace4acec73c80f3ae8bce1e8025ceeec5))
+* **valuation:** name the fiscal year and refuse mismatched share counts ([26d359f](https://github.com/maxgfr/ultrastock/commit/26d359f5d4427516bebb6d159752fa8560293169))
+
 ## [1.18.5](https://github.com/maxgfr/ultrastock/compare/v1.18.4...v1.18.5) (2026-12-21)
 
 ### Bug Fixes
