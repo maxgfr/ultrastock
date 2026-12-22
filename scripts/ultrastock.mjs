@@ -15790,6 +15790,13 @@ var SUBUNITS = {
   ZAc: { currency: "ZAR", per: 100, name: "cents" },
   ILA: { currency: "ILS", per: 100, name: "agorot" }
 };
+function readCurrency(raw) {
+  const code = raw.trim();
+  const upper = code.toUpperCase();
+  const sub = SUBUNITS[code] ?? (upper === "GBX" || upper === "ILA" ? SUBUNITS[upper] : upper === "ZAC" ? SUBUNITS.ZAc : void 0);
+  return sub ? { currency: sub.currency, sub } : { currency: upper };
+}
+var toMainUnit = (x, sub) => Number((x / sub.per).toPrecision(12));
 
 // src/providers/markets/yahoo.ts
 var HOSTS2 = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
@@ -59931,9 +59938,10 @@ function parseGeneric(text2, opts) {
     res.warnings.push(`${msg} \u2014 those fields are left empty`);
   }
   if (preset && !preset.verified) res.warnings.push(`the "${opts.presetName}" column map is best-effort (${preset.source}) \u2014 check the result with --dry-run`);
-  const defaultCurrency = (map.defaultCurrency ?? "EUR").toUpperCase();
+  const defaultCurrency = map.defaultCurrency ?? "EUR";
   if (col.currency === void 0 && !map.defaultCurrency) res.warnings.push("no currency column: every row is booked in EUR (set defaultCurrency in the map)");
   let pricedFromAmount = 0;
+  const inSubUnits = /* @__PURE__ */ new Map();
   let isinAsSymbol = 0;
   const typeOfRow = (r3) => {
     const w = col.type === void 0 ? void 0 : (r3.cells[col.type] ?? "").trim() || void 0;
@@ -59986,9 +59994,16 @@ function parseGeneric(text2, opts) {
     }
     const quantity = n2("quantity");
     let price = n2("price");
-    const fee = n2("fee");
+    let fee = n2("fee");
     let amount2 = n2("amount");
-    const currency = (cell4("currency") ?? defaultCurrency).toUpperCase();
+    const { currency, sub } = readCurrency(cell4("currency") ?? defaultCurrency);
+    if (sub) {
+      const asPrinted = amount2 === void 0 || price === void 0 || !quantity || Math.abs(amount2) > Math.abs(quantity) * price / 10;
+      if (price !== void 0) price = toMainUnit(price, sub);
+      if (asPrinted && amount2 !== void 0) amount2 = toMainUnit(amount2, sub);
+      if (asPrinted && fee !== void 0) fee = toMainUnit(fee, sub);
+      inSubUnits.set(sub.name, (inSubUnits.get(sub.name) ?? 0) + 1);
+    }
     if ((type === "buy" || type === "sell") && price === void 0 && amount2 !== void 0 && quantity) {
       const f3 = Math.abs(fee ?? 0);
       price = round3((type === "buy" ? Math.abs(amount2) - f3 : Math.abs(amount2) + f3) / Math.abs(quantity));
@@ -60018,6 +60033,7 @@ function parseGeneric(text2, opts) {
       [legacyDate ? { date: legacyDate } : void 0]
     );
   }
+  for (const [name, k] of inSubUnits) res.warnings.push(`${k} row(s) in ${name}: divided by 100 and booked in the main unit`);
   if (pricedFromAmount) res.warnings.push(`${pricedFromAmount} trade(s) had no price: taken from the net amount and the fee`);
   if (isinAsSymbol) res.warnings.push(`${isinAsSymbol} row(s) had no symbol: their ISIN stands in (the router resolves EU ISINs)`);
   return res;
@@ -62194,14 +62210,16 @@ async function portfolioCommand(args, asJson) {
     const amount2 = num16(amountRaw, "amount");
     if (!account || amount2 === void 0 || amount2 <= 0)
       throw new UsageError(`usage: ultrastock portfolio ${sub} <account> <amount> [--currency EUR] [--date YYYY-MM-DD] [--book real|paper]`);
+    const { currency, sub: subUnit } = readCurrency(argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR");
+    const moved = subUnit ? toMainUnit(amount2, subUnit) : amount2;
     const r3 = await appendTransactions(
       [
         {
           date: argValue(args, "date") ?? clockNow().toISOString().slice(0, 10),
           type: sub === "deposit" ? "deposit" : "withdrawal",
           account,
-          amount: sub === "deposit" ? amount2 : -amount2,
-          currency: (argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR").toUpperCase(),
+          amount: sub === "deposit" ? moved : -moved,
+          currency,
           origin: "manual"
         }
       ],
@@ -62218,6 +62236,11 @@ async function portfolioCommand(args, asJson) {
       );
     const account = argValue(args, "account");
     if (!account) throw new UsageError("--account is required");
+    const { currency, sub: subUnit } = readCurrency(argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR");
+    const money5 = (k) => {
+      const x = num16(argValue(args, k), k);
+      return x !== void 0 && subUnit ? toMainUnit(x, subUnit) : x;
+    };
     const r3 = await appendTransactions(
       [
         {
@@ -62226,16 +62249,20 @@ async function portfolioCommand(args, asJson) {
           account,
           symbol: argValue(args, "symbol")?.toUpperCase(),
           quantity: num16(argValue(args, "quantity"), "quantity"),
-          price: num16(argValue(args, "price"), "price"),
-          amount: num16(argValue(args, "amount"), "amount"),
-          fee: num16(argValue(args, "fee"), "fee"),
-          currency: (argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR").toUpperCase(),
+          price: money5("price"),
+          amount: money5("amount"),
+          fee: money5("fee"),
+          currency,
           origin: "manual"
         }
       ],
       book2
     );
-    return printResult(asJson, r3, `${r3.added.length ? "recorded" : "already recorded"}: ${type} on ${account} (${book2} book)`);
+    return printResult(
+      asJson,
+      r3,
+      `${r3.added.length ? "recorded" : "already recorded"}: ${type} on ${account} (${book2} book)${subUnit ? `; amounts given in ${subUnit.name}, divided by ${subUnit.per} and booked in ${currency}` : ""}`
+    );
   }
   if (sub === "show") {
     const m = await markBook(book2);

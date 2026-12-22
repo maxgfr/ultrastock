@@ -35,6 +35,7 @@
 // column a named map expects but the file lacks is reported, and an explicit
 // JSON map overrides it. --map nautilus is the exception, verified: the fills
 // export of the companion repo nautilus-trading, a format both repos own.
+import { readCurrency, toMainUnit } from "../../core/currency.js";
 import { deaccent, UsageError } from "../../engine.js";
 import type { TxType } from "../ledger.js";
 import {
@@ -218,9 +219,10 @@ export function parseGeneric(text: string, opts: ImportOptions & { map: ColumnMa
     res.warnings.push(`${msg} — those fields are left empty`);
   }
   if (preset && !preset.verified) res.warnings.push(`the "${opts.presetName}" column map is best-effort (${preset.source}) — check the result with --dry-run`);
-  const defaultCurrency = (map.defaultCurrency ?? "EUR").toUpperCase();
+  const defaultCurrency = map.defaultCurrency ?? "EUR";
   if (col.currency === undefined && !map.defaultCurrency) res.warnings.push("no currency column: every row is booked in EUR (set defaultCurrency in the map)");
   let pricedFromAmount = 0;
+  const inSubUnits = new Map<string, number>();
   let isinAsSymbol = 0;
   // Which sign a fee or tax row charges with is the file's convention, decided per type (a French export signs its
   // withholding but writes custody fees as positive charges). One sign throughout a type: those rows are charges.
@@ -281,9 +283,17 @@ export function parseGeneric(text: string, opts: ImportOptions & { map: ColumnMa
     }
     const quantity = n("quantity");
     let price = n("price");
-    const fee = n("fee");
+    let fee = n("fee");
     let amount = n("amount");
-    const currency = (cell("currency") ?? defaultCurrency).toUpperCase();
+    const { currency, sub } = readCurrency(cell("currency") ?? defaultCurrency);
+    if (sub) {
+      // The currency column is the price's; the net amount and the fee beside it may already be in the main unit.
+      const asPrinted = amount === undefined || price === undefined || !quantity || Math.abs(amount) > (Math.abs(quantity) * price) / 10;
+      if (price !== undefined) price = toMainUnit(price, sub);
+      if (asPrinted && amount !== undefined) amount = toMainUnit(amount, sub);
+      if (asPrinted && fee !== undefined) fee = toMainUnit(fee, sub);
+      inSubUnits.set(sub.name, (inSubUnits.get(sub.name) ?? 0) + 1);
+    }
     if ((type === "buy" || type === "sell") && price === undefined && amount !== undefined && quantity) {
       const f = Math.abs(fee ?? 0);
       price = round((type === "buy" ? Math.abs(amount) - f : Math.abs(amount) + f) / Math.abs(quantity));
@@ -318,6 +328,7 @@ export function parseGeneric(text: string, opts: ImportOptions & { map: ColumnMa
       [legacyDate ? { date: legacyDate } : undefined],
     );
   }
+  for (const [name, k] of inSubUnits) res.warnings.push(`${k} row(s) in ${name}: divided by 100 and booked in the main unit`);
   if (pricedFromAmount) res.warnings.push(`${pricedFromAmount} trade(s) had no price: taken from the net amount and the fee`);
   if (isinAsSymbol) res.warnings.push(`${isinAsSymbol} row(s) had no symbol: their ISIN stands in (the router resolves EU ISINs)`);
   return res;

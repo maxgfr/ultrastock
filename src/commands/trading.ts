@@ -4,6 +4,7 @@ import { importCommand } from "./import.js";
 import { PORTFOLIO_ANALYTICS_ACTIONS, portfolioAnalyticsCommand } from "./portfolio-analytics.js";
 import { PORTFOLIO_STORE_ACTIONS, portfolioStoreCommand } from "./portfolio-store.js";
 import { resolve } from "node:path";
+import { readCurrency, toMainUnit } from "../core/currency.js";
 import { EvidenceStore } from "../core/evidence.js";
 import { clockNow } from "../core/net.js";
 import { type Limits, loadProfile } from "../core/profile.js";
@@ -194,14 +195,16 @@ export async function portfolioCommand(args: CommandArgs, asJson: boolean): Prom
     const amount = num(amountRaw, "amount");
     if (!account || amount === undefined || amount <= 0)
       throw new UsageError(`usage: ultrastock portfolio ${sub} <account> <amount> [--currency EUR] [--date YYYY-MM-DD] [--book real|paper]`);
+    const { currency, sub: subUnit } = readCurrency(argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR");
+    const moved = subUnit ? toMainUnit(amount, subUnit) : amount;
     const r = await appendTransactions(
       [
         {
           date: argValue(args, "date") ?? clockNow().toISOString().slice(0, 10),
           type: sub === "deposit" ? "deposit" : "withdrawal",
           account,
-          amount: sub === "deposit" ? amount : -amount,
-          currency: (argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR").toUpperCase(),
+          amount: sub === "deposit" ? moved : -moved,
+          currency,
           origin: "manual",
         },
       ],
@@ -219,6 +222,11 @@ export async function portfolioCommand(args: CommandArgs, asJson: boolean): Prom
       );
     const account = argValue(args, "account");
     if (!account) throw new UsageError("--account is required");
+    const { currency, sub: subUnit } = readCurrency(argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR");
+    const money = (k: string) => {
+      const x = num(argValue(args, k), k);
+      return x !== undefined && subUnit ? toMainUnit(x, subUnit) : x;
+    };
     const r = await appendTransactions(
       [
         {
@@ -227,16 +235,20 @@ export async function portfolioCommand(args: CommandArgs, asJson: boolean): Prom
           account,
           symbol: argValue(args, "symbol")?.toUpperCase(),
           quantity: num(argValue(args, "quantity"), "quantity"),
-          price: num(argValue(args, "price"), "price"),
-          amount: num(argValue(args, "amount"), "amount"),
-          fee: num(argValue(args, "fee"), "fee"),
-          currency: (argValue(args, "currency") ?? loadProfile()?.baseCurrency ?? "EUR").toUpperCase(),
+          price: money("price"),
+          amount: money("amount"),
+          fee: money("fee"),
+          currency,
           origin: "manual",
         },
       ],
       book,
     );
-    return out(asJson, r, `${r.added.length ? "recorded" : "already recorded"}: ${type} on ${account} (${book} book)`);
+    return out(
+      asJson,
+      r,
+      `${r.added.length ? "recorded" : "already recorded"}: ${type} on ${account} (${book} book)${subUnit ? `; amounts given in ${subUnit.name}, divided by ${subUnit.per} and booked in ${currency}` : ""}`,
+    );
   }
   if (sub === "show") {
     const m = await markBook(book);
