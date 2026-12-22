@@ -98,6 +98,12 @@ against an amount, and a `+` glued to a figure whose item is negative. A
 thousands separator makes a quantity, not a year: `2,050` and `1 950` are
 checked, `2050` alone is a year.
 
+A side stated in words is checked when the sentence names what the item measures
+from: `16.6 % above its 200-day average` is refused against a "close vs 200-day
+average" of −16.6 %, and so is a side taken from a 52-week high or low. Any other
+turn is not judged ("the average sits 16.6 % above the price", "above 443 €"):
+read those yourself.
+
 ## Derived figures
 
 A figure the evidence does not hold — a distance to a level, a ratio, a

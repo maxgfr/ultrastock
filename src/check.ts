@@ -434,6 +434,69 @@ export function figureMatches(f: Figure, items: readonly EvidenceItem[], opts: {
   return false;
 }
 
+const HIGH = /\b(?:high|peak|plus[-\s]haut|sommet)\b/iu;
+const LOW = /\b(?:low|trough|plus[-\s]bas|creux)\b/iu;
+const ABOVE = /^(?:above|au[-\s]dessus)$/iu;
+const SIDE = "above|below|under|beneath|au[-\\s]dessus|en[-\\s]dessous|au[-\\s]dessous|sous";
+/** What a side is taken from: a few words, up to the next clause. */
+const REFERENCE = "((?:(?!\\s(?:and|but|et|mais)\\s)[^.,;:(%\\n]){2,50})";
+const PCT = "([+\\-−]?\\d+(?:[.,]\\d+)?)\\s?(?:%|percent\\b|pour\\s?cent\\b)";
+/** "16.6 % above its 200-day average", "above its 200-day average by 16.6 %", "… (16.6 %". */
+const SIDE_AFTER = new RegExp(`(?<![\\p{N}.,])${PCT}\\s+(${SIDE})\\s+${REFERENCE}`, "giu");
+const SIDE_BEFORE = new RegExp(`(?<![\\p{L}])(${SIDE})\\s+${REFERENCE}?(?:\\s(?:by|de)\\s|\\s\\()\\s?${PCT}`, "giu");
+/** A sentence that denies or supposes says nothing of where the price is. */
+const NOT_STATED = /\b(?:not|never|no longer|if|unless|si|ne)\b|n['’]t\b|\bn['’]/iu;
+
+/**
+ * What a signed distance is measured from, when its own words say so: an item computed as (a / b − 1) × 100 is a's
+ * distance from b, b being the item's "vs …" or "from …", or the evidence a `calc` divided by. Undefined otherwise.
+ */
+function referenceOf(it: EvidenceItem, get: (id: string) => EvidenceItem | undefined): string | undefined {
+  if (it.unit !== "%" || typeof it.value !== "number" || !it.formula) return undefined;
+  const calc =
+    /^\(\s*E\d+\s*\/\s*(E\d+)\s*[-−]\s*1\s*\)\s*[*×]\s*100$/.exec(it.formula) ?? /^\(\s*E\d+\s*[-−]\s*(E\d+)\s*\)\s*\/\s*\1\s*[*×]\s*100$/.exec(it.formula);
+  if (calc) return get(calc[1]!)?.label;
+  return /\/ [^/]+ [-−] 1\) × 100$/.test(it.formula) ? /\s(?:vs|from)\s(.+)$/.exec(it.label)?.[1] : undefined;
+}
+
+/** Does a phrase name that reference? A high or a low by its word, an average by its period; anything vaguer is not read. */
+function namesReference(phrase: string, reference: string): boolean {
+  if (HIGH.test(reference)) return HIGH.test(phrase);
+  if (LOW.test(reference)) return LOW.test(phrase);
+  const period = /(?<!\d)(\d{1,3})-(?:day|week|session)|\b[SE]MA\s?(\d{1,3})\b/.exec(reference);
+  const n = period?.[1] ?? period?.[2];
+  return n !== undefined && new RegExp(`(?<![\\d.,])${n}(?!\\d|[.,]\\d|\\s?[$€£%])`).test(phrase);
+}
+
+/**
+ * The sides a claim gets backwards: "16.6 % above its 200-day average" cited to −16.6 %. Magnitudes are compared
+ * elsewhere, and prose is free to turn a comparison round ("the average sits 16.6 % above the price"), so a side is
+ * judged only when the phrase after it names the very reference the item measures from, and every cited item holding
+ * the figure measures from it and lies on the other side.
+ */
+export function wrongSides(text: string, items: readonly EvidenceItem[], get: (id: string) => EvidenceItem | undefined): string[] {
+  const src = unbracket(plainText(text.replace(/`[^`]*`/g, " ")));
+  const out: string[] = [];
+  const judge = (at: number, raw: string, pct: string, side: string, phrase: string) => {
+    if (NOT_STATED.test(src.slice(Math.max(src.lastIndexOf(". ", at), src.lastIndexOf("; ", at), 0), at))) return;
+    const [f] = extractFigures(`${pct} %`);
+    if (!f) return;
+    const holders = items.filter((it) => figureMatches(f, [it]));
+    const above = ABOVE.test(side);
+    const contradicts = (it: EvidenceItem) => {
+      const reference = referenceOf(it, get);
+      const v = it.value as number;
+      return reference !== undefined && namesReference(phrase, reference) && Math.abs(v) > 0.5 * 10 ** -f.decimals && v > 0 !== above;
+    };
+    if (!holders.length || !holders.every(contradicts)) return;
+    const h = holders[0]!;
+    out.push(`"${raw.trim()}" says ${above ? "above" : "below"}, but [${h.id}] (${h.label}) is ${h.value} %: it sits ${above ? "below" : "above"}`);
+  };
+  for (const m of src.matchAll(SIDE_AFTER)) judge(m.index, m[0], m[1]!, m[2]!, m[3]!);
+  for (const m of src.matchAll(SIDE_BEFORE)) judge(m.index, m[0], m[3]!, m[1]!, m[2]!);
+  return out;
+}
+
 /**
  * A document's figures as evidence-shaped values, so `figureMatches` reads them like any other. A plain figure is
  * stored as written, not as a fraction: "0.45 EUR" or "15 stores" in a page is no "45 %"; one in basis points says so.
@@ -745,6 +808,7 @@ export function checkAnswer(dir: string, rawAnswer: string, opts: CheckOptions =
         }
       // A text item — a headline — holds the figures it writes, as a document does: "sales rise 12%" holds 12 %.
       const held = known.flatMap((it) => (typeof it.value === "string" ? textFiguresOf(it) : [it]));
+      for (const message of wrongSides(text, held, (id) => store.get(id))) problems.push({ line, kind: "unsupported", message });
       for (const f of figs) {
         if (figureMatches(f, held, { signed: true })) continue;
         const holder = citedDocs.find((d) => figureMatches(f, docOf(d)!.figures));

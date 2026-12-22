@@ -25766,6 +25766,50 @@ function figureMatches(f3, items, opts = {}) {
   }
   return false;
 }
+var HIGH = /\b(?:high|peak|plus[-\s]haut|sommet)\b/iu;
+var LOW = /\b(?:low|trough|plus[-\s]bas|creux)\b/iu;
+var ABOVE = /^(?:above|au[-\s]dessus)$/iu;
+var SIDE = "above|below|under|beneath|au[-\\s]dessus|en[-\\s]dessous|au[-\\s]dessous|sous";
+var REFERENCE = "((?:(?!\\s(?:and|but|et|mais)\\s)[^.,;:(%\\n]){2,50})";
+var PCT = "([+\\-\u2212]?\\d+(?:[.,]\\d+)?)\\s?(?:%|percent\\b|pour\\s?cent\\b)";
+var SIDE_AFTER = new RegExp(`(?<![\\p{N}.,])${PCT}\\s+(${SIDE})\\s+${REFERENCE}`, "giu");
+var SIDE_BEFORE = new RegExp(`(?<![\\p{L}])(${SIDE})\\s+${REFERENCE}?(?:\\s(?:by|de)\\s|\\s\\()\\s?${PCT}`, "giu");
+var NOT_STATED = /\b(?:not|never|no longer|if|unless|si|ne)\b|n['’]t\b|\bn['’]/iu;
+function referenceOf(it, get6) {
+  if (it.unit !== "%" || typeof it.value !== "number" || !it.formula) return void 0;
+  const calc = /^\(\s*E\d+\s*\/\s*(E\d+)\s*[-−]\s*1\s*\)\s*[*×]\s*100$/.exec(it.formula) ?? /^\(\s*E\d+\s*[-−]\s*(E\d+)\s*\)\s*\/\s*\1\s*[*×]\s*100$/.exec(it.formula);
+  if (calc) return get6(calc[1])?.label;
+  return /\/ [^/]+ [-−] 1\) × 100$/.test(it.formula) ? /\s(?:vs|from)\s(.+)$/.exec(it.label)?.[1] : void 0;
+}
+function namesReference(phrase, reference) {
+  if (HIGH.test(reference)) return HIGH.test(phrase);
+  if (LOW.test(reference)) return LOW.test(phrase);
+  const period2 = /(?<!\d)(\d{1,3})-(?:day|week|session)|\b[SE]MA\s?(\d{1,3})\b/.exec(reference);
+  const n4 = period2?.[1] ?? period2?.[2];
+  return n4 !== void 0 && new RegExp(`(?<![\\d.,])${n4}(?!\\d|[.,]\\d|\\s?[$\u20AC\xA3%])`).test(phrase);
+}
+function wrongSides(text2, items, get6) {
+  const src2 = unbracket(plainText(text2.replace(/`[^`]*`/g, " ")));
+  const out = [];
+  const judge2 = (at, raw, pct14, side2, phrase) => {
+    if (NOT_STATED.test(src2.slice(Math.max(src2.lastIndexOf(". ", at), src2.lastIndexOf("; ", at), 0), at))) return;
+    const [f3] = extractFigures(`${pct14} %`);
+    if (!f3) return;
+    const holders = items.filter((it) => figureMatches(f3, [it]));
+    const above = ABOVE.test(side2);
+    const contradicts = (it) => {
+      const reference = referenceOf(it, get6);
+      const v = it.value;
+      return reference !== void 0 && namesReference(phrase, reference) && Math.abs(v) > 0.5 * 10 ** -f3.decimals && v > 0 !== above;
+    };
+    if (!holders.length || !holders.every(contradicts)) return;
+    const h = holders[0];
+    out.push(`"${raw.trim()}" says ${above ? "above" : "below"}, but [${h.id}] (${h.label}) is ${h.value} %: it sits ${above ? "below" : "above"}`);
+  };
+  for (const m of src2.matchAll(SIDE_AFTER)) judge2(m.index, m[0], m[1], m[2], m[3]);
+  for (const m of src2.matchAll(SIDE_BEFORE)) judge2(m.index, m[0], m[3], m[1], m[2]);
+  return out;
+}
 function documentFigures(doc, text2) {
   return extractFigures(text2).map((f3) => ({
     ...doc,
@@ -25970,6 +26014,7 @@ function checkAnswer(dir2, rawAnswer, opts = {}) {
           });
         }
       const held = known.flatMap((it) => typeof it.value === "string" ? textFiguresOf(it) : [it]);
+      for (const message of wrongSides(text2, held, (id) => store.get(id))) problems.push({ line: line2, kind: "unsupported", message });
       for (const f3 of figs) {
         if (figureMatches(f3, held, { signed: true })) continue;
         const holder = citedDocs.find((d) => figureMatches(f3, docOf(d).figures));
