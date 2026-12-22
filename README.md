@@ -132,7 +132,8 @@ of each command: **stable**, **beta** (unofficial sources) or
 
 ## Commands
 
-`ultrastock --help` lists every command and flag. Everything takes `--json`.
+`ultrastock --help` lists every command and flag. `ultrastock <command> --help`
+prints one command's part. Everything takes `--json`.
 Data commands take `--out <run>` so their figures become citable evidence.
 Network commands take `--record <dir>` / `--fixture <dir>` (record and replay)
 and `--refresh` / `--offline` (the dataset cache). Node ≥ 18 for analysis and
