@@ -6,6 +6,7 @@ import { mapLimit } from "../engine.js";
 import { clockNow, netMode } from "../core/net.js";
 import { loadProfile, type Profile } from "../core/profile.js";
 import { buildBook, readLedger, valueBook } from "../portfolio/ledger.js";
+import { checkSplits, UNBOOKED_SPLIT_VALUATION } from "../portfolio/splits.js";
 import { ecbFx } from "../providers/macro/ecb.js";
 import { frankfurterLatest } from "../providers/macro/frankfurter.js";
 import { knownSector } from "../analyze/portfolio/risk.js";
@@ -189,7 +190,12 @@ export async function gateContextFor(
   // A replayed fixture is not the market, and its clock is the recording's: the equity curve the breaker reads is the
   // real book's history, and a point stamped with a replayed (or invented) time would move its reference points.
   // Nor is a valuation that left a position (or a rate) out: it is not what the book was worth.
+  // Nor is one that multiplies units from before a split by a price from after it.
+  const heldInstruments = new Map(held.flatMap((p) => (instruments[p.symbol] ? [[p.symbol, instruments[p.symbol]!] as const] : [])));
+  const splits = await checkSplits(txs, heldInstruments, now);
+  notes.push(...splits.notes);
   if (valued.missing.length) notes.push(INCOMPLETE_VALUATION);
+  else if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
   else if (netMode().kind === "live") recordEquity(bookName, valued.totalBase, now, contributions(txs, fx.rates, profile.baseCurrency, warn));
   else notes.push("replaying a fixture: the equity curve is not written");
   const rate = fx.rates[order.currency] ?? (order.currency === profile.baseCurrency ? 1 : Number.NaN);

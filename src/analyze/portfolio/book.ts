@@ -9,6 +9,7 @@ import type { EnvelopeType, Profile } from "../../core/profile.js";
 import { loadProfile } from "../../core/profile.js";
 import { mapLimit } from "../../engine.js";
 import { type Book, buildBook, readLedger, type Transaction } from "../../portfolio/ledger.js";
+import { checkSplits } from "../../portfolio/splits.js";
 import { ecbFx } from "../../providers/macro/ecb.js";
 import { frankfurterLatest } from "../../providers/macro/frankfurter.js";
 import { yahooFxRates } from "../../providers/markets/yahoo.js";
@@ -302,6 +303,9 @@ export async function loadMarkedBook(bookName: string, f: Findings, now: Date, o
       f.note(`${h.symbol}: quoted in ${q.instrument.currency} but booked in ${h.currency} — the quote currency is used`);
     h.currency = q.instrument.currency;
   });
+
+  // A quote is per share of today's count: say which quantities may still be on the count from before a split.
+  f.note(...(await checkSplits(txs, new Map(holdings.flatMap((h) => (h.instrument ? [[h.symbol, h.instrument] as const] : []))), now)).notes);
 
   const base = profile.baseCurrency;
   const fx = await referenceRates([...holdings.map((h) => h.currency), ...book.cash.map((c) => c.currency)], base);

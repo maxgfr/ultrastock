@@ -12,7 +12,9 @@ import { type Limits, loadProfile } from "../core/profile.js";
 import { argList, argValue, type CommandArgs, mapLimit, UsageError } from "../engine.js";
 import { printResult as out } from "./emit.js";
 import { appendTransactions, type Book, buildBook, readLedger, type Transaction, type TxType, valueBook, xirr } from "../portfolio/ledger.js";
+import { checkSplits, UNBOOKED_SPLIT_VALUATION } from "../portfolio/splits.js";
 import { getQuote, resolveSymbol } from "../providers/router.js";
+import type { Instrument } from "../providers/types.js";
 import {
   breakerState,
   closedTradeResults,
@@ -53,13 +55,16 @@ export async function markBook(book: string) {
   const prices: Record<string, number> = {};
   const sources: Record<string, string> = {};
   const notes: string[] = [];
+  const instruments = new Map<string, Instrument>();
   await mapLimit([...new Set(held.map((p) => p.symbol))], 4, async (s) => {
     try {
       if (parsePredictionSymbol(s)) {
         prices[s] = (await predictionQuote(s)).price;
         sources[s] = "prediction-market";
       } else {
-        const q = await getQuote(await resolveSymbol(s), now);
+        const r = await resolveSymbol(s);
+        const q = await getQuote(r, now);
+        instruments.set(s, r.instrument);
         prices[s] = q.price;
         sources[s] = q.provenance.source;
       }
@@ -74,9 +79,12 @@ export async function markBook(book: string) {
       notes.push(
         `${p.symbol} in ${p.account}: an average cost of ${p.averageCost.toFixed(2)} ${p.currency} looks booked in a hundredth of its currency — \`ultrastock portfolio fix-pence\` checks it`,
       );
+  const splits = await checkSplits(txs, instruments, now);
+  notes.push(...splits.notes);
   // A valuation that left a position (or a rate) out is not what the book was worth: the breaker would take it for a
   // loss, then measure the next day from it. No point is recorded then.
   if (v.missing.length) notes.push(INCOMPLETE_VALUATION);
+  else if (splits.unbooked.length) notes.push(UNBOOKED_SPLIT_VALUATION);
   // Never on a fixture's clock: recordEquity writes on the wall clock only, and the notes say so.
   else if (
     v.totalBase > 0 &&

@@ -9,6 +9,7 @@ import { fetchJson } from "../core/net.js";
 import type { Envelope } from "../core/profile.js";
 import type { Transaction } from "../portfolio/ledger.js";
 import { getHistory, getQuote, resolveSymbol } from "../providers/router.js";
+import type { Instrument } from "../providers/types.js";
 import { chronological, day, type Fx, gross, isCryptoTx, isFiat, isStablecoin, splitPair } from "./regime.js";
 
 const FRANKFURTER = "https://api.frankfurter.dev/v1";
@@ -213,16 +214,21 @@ export async function cryptoValuer(
   return { value, notes };
 }
 
-/** Today's price of each symbol in its own currency; failures are named. */
-export async function currentPrices(symbols: readonly string[]): Promise<{ prices: Record<string, number>; notes: string[] }> {
+/** Today's price of each symbol in its own currency, with the listings read; failures are named. */
+export async function currentPrices(
+  symbols: readonly string[],
+): Promise<{ prices: Record<string, number>; instruments: Map<string, Instrument>; notes: string[] }> {
   const prices: Record<string, number> = {};
+  const instruments = new Map<string, Instrument>();
   const notes: string[] = [];
   for (const s of symbols) {
     try {
-      prices[s.toUpperCase()] = (await getQuote(await resolveSymbol(s))).price;
+      const r = await resolveSymbol(s);
+      prices[s.toUpperCase()] = (await getQuote(r)).price;
+      instruments.set(s, r.instrument);
     } catch (e) {
       notes.push(`${s}: no price (${(e as Error).message})`);
     }
   }
-  return { prices, notes };
+  return { prices, instruments, notes };
 }

@@ -221,16 +221,24 @@ export async function getHistory(r: Resolved, req: HistoryRequest): Promise<Pric
   return stamp({ ...res.value, notes: [...r.notes, ...res.value.notes] }, res.failures);
 }
 
+export interface SplitHistory {
+  splits: Array<{ date: string; numerator: number; denominator: number }>;
+  /** The closes since, adjusted for those splits, in the listing's main currency. Empty when it never split. */
+  closes: Array<{ date: string; close: number }>;
+}
+
 /** The share splits of a listing after `since` (a day), from Yahoo: the one keyless source that dates them. */
-export async function getSplits(
-  instrument: Instrument,
-  since: string,
-  now = clockNow(),
-): Promise<Array<{ date: string; numerator: number; denominator: number }>> {
+export async function getSplits(instrument: Instrument, since: string, now = clockNow()): Promise<SplitHistory["splits"]> {
+  return (await getSplitHistory(instrument, since, now)).splits;
+}
+
+/** `getSplits`, with the adjusted closes that tell which share count a booked price was on. */
+export async function getSplitHistory(instrument: Instrument, since: string, now = clockNow()): Promise<SplitHistory> {
   const symbol = instrument.market === "us" ? instrument.symbol.replace(/\.([A-Z])$/, "-$1") : instrument.symbol;
   const from = new Date(Date.parse(`${since}T00:00:00Z`) - 7 * 86_400_000);
   const { chart } = await yahooChart({ ...instrument, venueId: symbol }, from, now);
-  return chart.splits.filter((s) => s.date > since);
+  const splits = chart.splits.filter((s) => s.date > since);
+  return { splits, closes: splits.length ? chart.bars.map(({ date, close }) => ({ date, close })) : [] };
 }
 
 /** The latest price: a live quote for US, European and crypto listings, the last official close for Euronext. */

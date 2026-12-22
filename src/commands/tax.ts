@@ -12,6 +12,7 @@ import { clockNow } from "../core/net.js";
 import { loadProfile } from "../core/profile.js";
 import { argBool, argList, argValue, type CommandArgs, UsageError } from "../engine.js";
 import { buildBook, readLedger, type Transaction } from "../portfolio/ledger.js";
+import { checkSplits } from "../portfolio/splits.js";
 import { ENGINE_FORMATS, EXPORT_FORMATS, type ExportFormat, export2074, export2086, export8949, exportKoinly, exportNeutral } from "../tax/export.js";
 import { isEngineCountry, regimeFor } from "../tax/index.js";
 import { cryptoValuer, currentPrices, historicalFx, withCryptoQuotes } from "../tax/inputs.js";
@@ -513,7 +514,13 @@ export async function taxCommand(args: CommandArgs, asJson: boolean): Promise<vo
     const { input, notes } = await buildInput(args, regime, y, { asOf });
     const book = buildBook(input.transactions);
     const open = [...new Set(book.positions.filter((p) => p.quantity > 0).map((p) => p.symbol))];
-    const { prices, notes: pn } = await currentPrices(open);
+    const { prices, instruments, notes: pn } = await currentPrices(open);
+    // A split the ledger does not hold reads as a loss of 90 %: that line is no candidate until it is booked.
+    const splits = await checkSplits(input.transactions, instruments, now);
+    for (const s of splits.unbooked) delete prices[s.symbol];
+    pn.push(...splits.notes);
+    if (splits.unbooked.length)
+      pn.push(`${[...new Set(splits.unbooked.map((s) => s.symbol))].join(", ")}: left out of the candidates until the split is booked`);
     const c = regime.harvestCandidates(input, prices, asOf);
     return print(
       asJson,
@@ -528,7 +535,7 @@ export async function taxCommand(args: CommandArgs, asJson: boolean): Promise<vo
             ...pn.map((n) => `note: ${n}`),
             "Selling is the user's decision: a ticket goes through `plan` and the risk gate like any order.",
           ].join("\n")
-        : `no open position under water (${open.length} priced)${pn.length ? `\n${pn.join("\n")}` : ""}`,
+        : `no open position under water (${Object.keys(prices).length} of ${open.length} priced)${pn.length ? `\n${pn.join("\n")}` : ""}`,
     );
   }
   throw new UsageError(USAGE);
