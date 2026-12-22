@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+# [1.20.0](https://github.com/maxgfr/ultrastock/compare/v1.19.1...v1.20.0) (2026-12-22)
+
+### Bug Fixes
+
+* **portfolio:** say when a held line went through a split the ledger does not hold ([3a7f2aa](https://github.com/maxgfr/ultrastock/commit/3a7f2aa6cd9ad1da7639735cecc0caceadc3bc4c))
+* **report:** keep the chart browser away from the system keychain ([da7f58b](https://github.com/maxgfr/ultrastock/commit/da7f58bbb2f25ab9fbfc188176153da6f43e1555))
+* **skill:** shorten SKILL.md and merge its references ([738d8a9](https://github.com/maxgfr/ultrastock/commit/738d8a9dc84839ee1b2172d0e5712974204d1afa))
+* **valuation:** name the missing figures counted as zero ([e1e5f05](https://github.com/maxgfr/ultrastock/commit/e1e5f0579e514614a62a31bfdaaac2d8abb400f4))
+
+### Features
+
+* **cli:** print one command's help with <command> --help ([7236ac3](https://github.com/maxgfr/ultrastock/commit/7236ac3abcb6a0d24a02a7dbbb5630727d471876))
+
 ## [1.19.1](https://github.com/maxgfr/ultrastock/compare/v1.19.0...v1.19.1) (2026-12-22)
 
 ### Bug Fixes
