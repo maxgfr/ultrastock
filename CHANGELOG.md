@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.20.1](https://github.com/maxgfr/ultrastock/compare/v1.20.0...v1.20.1) (2026-12-22)
+
+### Bug Fixes
+
+* block new risk and give no total when the book's value is not known ([738834d](https://github.com/maxgfr/ultrastock/commit/738834d8ec867100436b604488b7848010805a19))
+* hold a figure to its currency and an option chain to its completeness ([2dc5961](https://github.com/maxgfr/ultrastock/commit/2dc5961a98c9abb3d3f5222295d3564e7b8797ed))
+* keep approval codes out of process arguments ([bd3832d](https://github.com/maxgfr/ultrastock/commit/bd3832d66347d09d4af54ff8d340d2c5a40e9045))
+* recognise a statement imported again after fix-pence corrected its rows ([e14db63](https://github.com/maxgfr/ultrastock/commit/e14db630de096bc2e1e3ae5ea8248d3d49480bcd))
+* refuse an option the action does not take before anything is written ([295071b](https://github.com/maxgfr/ultrastock/commit/295071b0630bd5c81832bdbcd20c3bac7c41bbc0))
+
 # [1.20.0](https://github.com/maxgfr/ultrastock/compare/v1.19.1...v1.20.0) (2026-12-22)
 
 ### Bug Fixes
