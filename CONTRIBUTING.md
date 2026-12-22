@@ -28,7 +28,7 @@ pnpm run engine:gate   # typecheck, lint, test, reproducible bundle + packaging 
 
 ## Playbook changes
 
-- `SKILL.md` description ≤ 1000 characters, ending with its explicit-request trigger clause.
+- `SKILL.md` is loaded on every use: under 10 KB, description of 400 to 500 characters with its explicit-request clause, each safety rule stated once (`tests/skill-md.test.ts`). What one case needs goes to its reference; flags stay in `ultrastock <command> --help`.
 - Every reference is linked from `SKILL.md`; every `--flag` the docs mention exists in `--help` (`pnpm verify:bundle`).
 - Try the install: `npx skills add . --agent universal --copy -y` in a scratch directory.
 

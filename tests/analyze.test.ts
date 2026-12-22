@@ -2,8 +2,9 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { debateRunbook } from "../src/analyze/full.js";
 import { analyzeSymbol } from "../src/analyze/pack.js";
-import { main } from "../src/cli.js";
+import { main, parseCommandLine } from "../src/cli.js";
 import { EvidenceStore } from "../src/core/evidence.js";
 import { setNetMode } from "../src/core/net.js";
 import { doctorReport, formatDoctor } from "../src/doctor.js";
@@ -147,5 +148,22 @@ describe("analyze at standard depth", () => {
     const b = JSON.parse(await cli(["analyze", "MC.PA", "--depth", "quick", "--since", run, "--out", run2, "--fixture", join(FIX, "mc-pa"), "--json"]));
     expect(b.delta).toContain("MC.PA");
     expect(readFileSync(join(run2, "DELTA.md"), "utf8")).toBeTruthy();
+  });
+});
+
+describe("the runbooks", () => {
+  it("print only commands the CLI accepts", () => {
+    const runs = (["quick", "standard", "deep", "full"] as const).flatMap((depth) => [
+      debateRunbook("/run", "NVDA", depth, "flat", [], false, true),
+      debateRunbook("/run", "BTCUSDT", depth, "holding", [], true, false),
+      debateRunbook("/run", "CW8.PA", depth, "not-provided", [], false, false, true),
+    ]);
+    const commands = new Set(runs.flatMap((r) => [...r.matchAll(/`ultrastock ([a-z][^`]*)`/g)].map((m) => m[1]!)));
+    expect(commands.size).toBeGreaterThan(6);
+    for (const c of commands) {
+      // Optional parts are parts too; "<two words>" and quoted text are one argument.
+      const argv = (c.replace(/[[\]]/g, "").match(/"[^"]*"|<[^>]*>|\S+/g) ?? []).map((a) => a.replace(/^"|"$/g, ""));
+      expect(() => parseCommandLine(argv), c).not.toThrow();
+    }
   });
 });
