@@ -89,7 +89,7 @@ export function ntfySetupCommands(): string[] {
   ] as const;
   if (process.platform === "darwin") return fields.map(([a, what]) => `security add-generic-password -U -s ultrastock -a ${a} -w   # prompts for ${what}`);
   if (process.platform === "linux") return fields.map(([a]) => `secret-tool store --label="ultrastock ${a}" service ultrastock account ${a}`);
-  return [`no keychain on ${process.platform}: approval codes go to a desktop notification or your terminal only`];
+  return [`no keychain on ${process.platform}: approval codes go to your terminal only`];
 }
 
 /** Remove every credential value from a text before it is shown or logged. */

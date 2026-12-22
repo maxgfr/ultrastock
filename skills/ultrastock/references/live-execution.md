@@ -4,7 +4,7 @@ Real money moves only through `broker submit`, one request per approval, with a 
 
 ## What the user sets up, not you
 
-- **Keys**: `broker setup <venue> --env test|live` prints the keychain commands. Trading permission only, no withdrawal. **Never ask for a key in the conversation.** `broker setup ntfy` does the same for a private channel for codes.
+- **Keys**: `broker setup <venue> --env test|live` prints the keychain commands. Trading permission only, no withdrawal. **Never ask for a key in the conversation.** `broker setup ntfy` does the same for a private channel for codes (on Linux it is that or their own terminal: no desktop notification).
 - **IBKR**: the Client Portal Gateway, logged in, with `ULTRASTOCK_IBKR_CA_FILE`.
 - **The venue**: `broker code limits --venues <v>` sends a code, then `broker limits set --venues <v> --code <code>` takes effect 24 hours later; the same with `--attest <v>` where the venue cannot say whether the key withdraws.
 - **Live**: `broker code live`, `broker live on --code <code>`, and `ULTRASTOCK_LIVE=1` in their own shell. It also takes Node 22+ and a passing `paper readiness`. Never set these for the user.

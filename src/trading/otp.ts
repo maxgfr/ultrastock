@@ -3,9 +3,10 @@
 // order fingerprint, or the requested limits — valid 120 seconds, three tries.
 //
 // The code is delivered where the agent cannot read it: a desktop notification
-// (macOS, Linux), a private ntfy topic, or the user's own terminal (/dev/tty,
-// absent when an agent runs the command). It is NEVER written to stdout or
-// stderr. With no channel, no code is issued: the human has to be able to see
+// (macOS), a private ntfy topic, or the user's own terminal (/dev/tty, absent
+// when an agent runs the command). It is NEVER written to stdout or stderr, nor
+// given to a program as an argument: any process on the machine can list
+// arguments. With no channel, no code is issued: the human has to be able to see
 // it, and only the human.
 //
 // No destination comes from the environment: whoever writes a command can
@@ -52,18 +53,19 @@ const digest = (code: string, binding: string, salt: string) =>
 
 export type Channel = (message: string) => Promise<boolean> | boolean;
 
-/** Desktop notification; true when the platform tool ran. */
+/**
+ * Desktop notification; true when the platform tool ran. The script goes to osascript's input, never to its arguments.
+ * None on Linux: `notify-send` takes its text as an argument only.
+ */
 export const desktopChannel: Channel = (message) => {
   try {
     if (process.platform === "darwin") {
-      execFileSync("osascript", ["-e", `display notification ${JSON.stringify(message)} with title "ultrastock — approval code"`], {
-        stdio: "ignore",
+      // By its path: a command's own PATH could name another program, and that one would read the code.
+      execFileSync("/usr/bin/osascript", ["-"], {
+        input: `display notification ${JSON.stringify(message)} with title "ultrastock — approval code"\n`,
+        stdio: ["pipe", "ignore", "ignore"],
         timeout: 5000,
       });
-      return true;
-    }
-    if (process.platform === "linux") {
-      execFileSync("notify-send", ["ultrastock — approval code", message], { stdio: "ignore", timeout: 5000 });
       return true;
     }
   } catch {
@@ -162,7 +164,7 @@ export async function issueCode(
   if (!off) for (const [name, ch] of channels) if (await ch(message)) sentTo.push(name);
   if (!sentTo.length)
     throw new Error(
-      "no out-of-band channel reached you (desktop notification, the private ntfy topic stored in your keychain — `ultrastock broker setup ntfy`, or your own terminal): no code issued",
+      "no out-of-band channel reached you (a macOS notification, the private ntfy topic stored in your keychain — `ultrastock broker setup ntfy`, or your own terminal): no code issued",
     );
   mkdirSync(dir(), { recursive: true, mode: 0o700 });
   const p: Pending = { subject, binding, salt, hash: digest(code, binding, salt), expiresAt, tries: 0 };
