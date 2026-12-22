@@ -111,3 +111,12 @@ describe("a corrected line that matches one line by price and another by share c
     expect(notes.join(" ")).toMatch(/same share count/);
   });
 });
+
+describe("an open-market trade filed without a price", () => {
+  it("counts its shares and says its value is missing", () => {
+    const { price: _, ...unpriced } = buy("2026-10-01", 500, 0);
+    const s = summarizeInsiders([{ owners: [jane], transactions: [buy("2026-10-01", 1000, 10), unpriced], filed: "2026-10-02" }], now);
+    expect(s).toMatchObject({ buyShares: 1500, buyValue: 10_000 });
+    expect(s.notes.join(" ")).toMatch(/1 open-market trade\(s\) filed without a price/);
+  });
+});

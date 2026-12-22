@@ -133,5 +133,18 @@ describe("statements", () => {
     expect(s.byKey("T.coe")!.value).toBeCloseTo(9, 10);
     expect(s.byKey("T.mult.pe")!.value).toBeCloseTo(12 / (110 / 100), 8);
     expect(s.byKey("T.quality.fcf")!.value).toBeCloseTo(165 - 44, 8);
+    expect(notes.join("\n")).not.toMatch(/net debt/);
+  });
+  it("says what a net debt computed without the cash, or on the long-term debt only, leaves out", () => {
+    const s = store();
+    const [latest] = periodsFromFilingEvidence(s.items, "T");
+    const { cash: _, totalDebt, ...period } = latest!.period;
+    const priceId = s.add({ ...base, source: "nasdaq", official: false, key: "T.quote.price", label: "price", value: 12, unit: "USD" });
+    const notes: string[] = [];
+    const periods = [{ ...latest!, period: { ...period, longTermDebt: totalDebt } }];
+    computeValuation(s, { sym: "T", ccy: "USD", price: 12, priceId, periods, rf: 0.04, beta: 1, erp: 0.05, g: 0.02, years: 5, notes });
+    expect(s.byKey("T.quality.netDebt")!.value).toBe(200);
+    expect(notes.join("\n")).toMatch(/no cash figure.*overstated/);
+    expect(notes.join("\n")).toMatch(/no total debt.*understated/);
   });
 });

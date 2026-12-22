@@ -397,6 +397,12 @@ export function computeValuation(
 
   // Quality and multiples.
   const qm = qualityMetrics(cur.period);
+  // Both change what "net debt" and "EV" mean, and neither shows in the figure.
+  const withDebt = "the net debt, the enterprise value and every multiple on it";
+  if (qm.netDebt !== undefined && cur.period.cash === undefined)
+    notes.push(`${sym}: no cash figure in the statements — ${withDebt} count the cash as zero, so they are overstated by it`);
+  if (qm.netDebt !== undefined && cur.period.totalDebt === undefined)
+    notes.push(`${sym}: no total debt in the statements — ${withDebt} count the long-term debt only, so they are understated by the short-term part`);
   const qLabels: Record<string, [string, string]> = {
     grossMargin: ["gross margin", "ratio"],
     operatingMargin: ["operating margin", "ratio"],

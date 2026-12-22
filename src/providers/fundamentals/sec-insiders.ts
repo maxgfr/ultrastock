@@ -303,9 +303,11 @@ export function summarizeInsiders(filings: readonly FiledForm4[], now: Date, win
   }
   const { transactions, notes } = netOfAmendments(filings);
   const buyers = new Set<string>();
+  let unpriced = 0;
   filings.forEach((f, i) => {
     for (const t of transactions[i]!) {
       if (t.date < since) continue;
+      if ((t.code === "P" || t.code === "S") && t.price === undefined) unpriced++;
       const value = t.shares * (t.price ?? 0);
       if (t.code === "P") {
         s.buyShares += t.shares;
@@ -317,6 +319,7 @@ export function summarizeInsiders(filings: readonly FiledForm4[], now: Date, win
       }
     }
   });
+  if (unpriced) notes.push(`${unpriced} open-market trade(s) filed without a price: counted in the shares, missing from the values`);
   return { windowDays, ...s, netValue: s.buyValue - s.sellValue, buyers30d: buyers.size, clusterBuy: buyers.size >= 3, notes };
 }
 
