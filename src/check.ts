@@ -285,6 +285,8 @@ const CURRENCY_WORDS: Array<[RegExp, string]> = [
 ];
 const currencyWord = (text: string): string | undefined => {
   const t = text.replace(/^\s*(?:de\s|d['’]|of\s)?\s*/i, "");
+  // "20,594 Dollar General stores", "5,900 Euro Stoxx": a name, not an amount.
+  if (/^(?:Dollar|Euro)\s\p{Lu}/u.test(t)) return undefined;
   return CURRENCY_WORDS.find(([re]) => re.test(t))?.[1];
 };
 /** The dollar of a country, written on the sign: "US$5", "HK$5", "C$5". */
@@ -390,7 +392,11 @@ function figuresIn(src: string): Array<Figure & { at: number }> {
     const paired = /(?:\/|\b(?:per|par|pour)\s)$/i.test(src.slice(0, m.index ?? 0));
     // "US$5": the letters part the sign from the figure's start, so the sign is read behind it.
     const prefixed = PREFIXED_AT_END.exec(src.slice(Math.max(0, (m.index ?? 0) - 6), (m.index ?? 0) + raw.length - raw.trimStart().length))?.[1];
-    const currency = (curPost ?? (paired ? undefined : curPre))?.trim() ?? (prefixed ? PREFIXED_DOLLAR[prefixed] : undefined) ?? currencyWord(after);
+    // A percentage is in no currency: the word after it says what it is a share of ("62.1 % USD", "12.3 % euro area").
+    const currency =
+      percent || scale === 0.01
+        ? undefined
+        : ((curPost ?? (paired ? undefined : curPre))?.trim() ?? (prefixed ? PREFIXED_DOLLAR[prefixed] : undefined) ?? currencyWord(after));
     out.push({
       at: m.index ?? 0,
       raw: `${raw.trim()}${glued ?? ""}`,

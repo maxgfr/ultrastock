@@ -98,6 +98,23 @@ describe("a figure read in a document", () => {
   });
 });
 
+describe("a figure that is no amount", () => {
+  it("is not read as one because a currency is named after it", () => {
+    const dir = run(RELEASE, [
+      { key: "PORTFOLIO.real.usd", value: 62.1, unit: "%" }, // E2
+      { key: "PORTFOLIO.real.eur", value: 12.3, unit: "%" }, // E3
+      { key: "DG.stores", value: 20594, unit: "count" }, // E4
+      { key: "AAA.PA.quote.price", value: 62.1, unit: "EUR" }, // E5
+    ]);
+    expect(failures(dir, "The book is 62.1 % USD [E2].")).toEqual([]);
+    expect(failures(dir, "The book is 62.1% dollar [E2] and 12.3 % euro [E3].")).toEqual([]);
+    expect(failures(dir, "It runs 20,594 Dollar General stores [E4].")).toEqual([]);
+    // An amount stays held to its currency, and a price is still no percentage.
+    expect(failures(dir, "The price is 62.1 dollars [E5].")).toHaveLength(1);
+    expect(failures(dir, "The book is 62.1 % euro [E5].")).toHaveLength(1);
+  });
+});
+
 describe("a formula over amounts", () => {
   const items = [
     { key: "AAA.PA.quote.price", value: 100, unit: "EUR" }, // E2

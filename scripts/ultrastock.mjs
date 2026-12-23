@@ -27751,6 +27751,7 @@ var CURRENCY_WORDS = [
 ];
 var currencyWord = (text2) => {
   const t = text2.replace(/^\s*(?:de\s|d['’]|of\s)?\s*/i, "");
+  if (new RegExp("^(?:Dollar|Euro)\\s\\p{Lu}", "u").test(t)) return void 0;
   return CURRENCY_WORDS.find(([re]) => re.test(t))?.[1];
 };
 var PREFIXED_DOLLAR = {
@@ -27826,7 +27827,7 @@ function figuresIn(src2) {
     const signed3 = /[-−–]/.test(sign2 ?? "") ? -value2 : value2;
     const paired = /(?:\/|\b(?:per|par|pour)\s)$/i.test(src2.slice(0, m.index ?? 0));
     const prefixed = PREFIXED_AT_END.exec(src2.slice(Math.max(0, (m.index ?? 0) - 6), (m.index ?? 0) + raw.length - raw.trimStart().length))?.[1];
-    const currency = (curPost ?? (paired ? void 0 : curPre))?.trim() ?? (prefixed ? PREFIXED_DOLLAR[prefixed] : void 0) ?? currencyWord(after);
+    const currency = percent || scale === 0.01 ? void 0 : (curPost ?? (paired ? void 0 : curPre))?.trim() ?? (prefixed ? PREFIXED_DOLLAR[prefixed] : void 0) ?? currencyWord(after);
     out.push({
       at: m.index ?? 0,
       raw: `${raw.trim()}${glued ?? ""}`,
