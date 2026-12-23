@@ -3,6 +3,19 @@ import { toTradingViewTicker, tradingviewScan, tradingviewSnapshot, tvRowPoints 
 import { withFixture } from "./helpers/fixtures.js";
 
 describe("tradingview parsers", () => {
+  it("drops an ETF total return its own NAV performance contradicts, and keeps a high-distribution fund's", () => {
+    const cols = ["nav_perf.1Y", "nav_total_return.1Y", "nav_total_return.3Y", "Perf.Y"];
+    const keys = (d: Array<number | null>) => tvRowPoints({ s: "EURONEXT:LQQ", d }, cols).map((p) => p.key.replace("EURONEXT:LQQ.tv.", ""));
+    // LQQ as TradingView served it on 2026-12-23: an unadjusted split makes +15 % read as +2,127 %.
+    expect(keys([14.97, 2126.86, 3856.68, 17.28])).toEqual(["nav_perf.1Y", "Perf.Y"]);
+    expect(keys([null, 2126.86, 3856.68, 17.28])).toEqual(["Perf.Y"]);
+    expect(keys([30.45, 32.89, 120.37, 33.11])).toEqual(cols);
+    // An option-income fund: the price loses 70 %, the distributions give it back.
+    expect(keys([-70, 2, 10, -70])).toEqual(cols);
+    // Nothing to compare with: kept.
+    expect(keys([null, 2126.86, 3856.68, null])).toEqual(["nav_total_return.1Y", "nav_total_return.3Y"]);
+  });
+
   it("maps user symbols to TradingView tickers", () => {
     expect(toTradingViewTicker("SAP.DE")).toBe("XETR:SAP");
     expect(toTradingViewTicker("volv-b.st")).toBe("OMXSTO:VOLV_B");

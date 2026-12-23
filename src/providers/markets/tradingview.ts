@@ -249,6 +249,29 @@ export interface TvScanOptions {
   tickers?: string[];
 }
 
+/**
+ * An unadjusted split makes the scanner report an absurd NAV total return
+ * (Amundi's LQQ: +2,127 % beside a NAV up 15 %). Distributions never put five
+ * times between the two, even in option-income funds: beyond, the return is
+ * wrong, and so is the three-year one, which contains the same year.
+ */
+export function navReturnContradicted(row: TvRow, columns: readonly string[]): boolean {
+  const num = (c: string) => {
+    const v = row.d[columns.indexOf(c)];
+    return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  };
+  const total = num("nav_total_return.1Y");
+  const price = num("nav_perf.1Y") ?? num("Perf.Y");
+  if (total === undefined || price === undefined || price <= -100) return false;
+  const ratio = (100 + total) / (100 + price);
+  return ratio > 5 || ratio < 1 / 5;
+}
+
+const navReturnNotes = (rows: readonly TvRow[], columns: readonly string[]): string[] => {
+  const bad = rows.filter((r) => navReturnContradicted(r, columns)).map((r) => r.s);
+  return bad.length ? [`${bad.join(", ")}: NAV total return left out, contradicted by the 1-year performance (an unadjusted split at the source)`] : [];
+};
+
 /** The points of one scanned row: numbers with their units, codes as plain strings, prose untrusted. */
 export function tvRowPoints(row: TvRow, columns: readonly string[], asOf?: string): Point[] {
   const ticker = row.s;
@@ -259,8 +282,10 @@ export function tvRowPoints(row: TvRow, columns: readonly string[], asOf?: strin
   const fundCode = row.d[idx("fundamental_currency_code")];
   const fundCurrency = typeof fundCode === "string" ? fundCode : priceCurrency;
   const out: Point[] = [];
+  const badNavReturn = navReturnContradicted(row, columns);
   columns.forEach((col, i) => {
     const v = row.d[i];
+    if (badNavReturn && col.startsWith("nav_total_return.")) return;
     if (v === null || v === undefined || Array.isArray(v)) return;
     const info = COLUMN_INFO[col];
     const key = `${ticker}.tv.${col}`;
@@ -305,7 +330,7 @@ export async function tradingviewSnapshot(symbol: string, opts: { columns?: read
   const row = res.data.data.find((r) => r.s === ticker) ?? res.data.data[0];
   if (!row) throw new ProviderError(SOURCE, `TradingView knows no ${ticker}`, 404);
   const day = res.fetchedAt.slice(0, 10);
-  const notes = [NOTE];
+  const notes = [NOTE, ...navReturnNotes([row], columns)];
   const cur = row.d[columns.indexOf("currency")];
   if (typeof cur === "string" && SUBUNITS[cur])
     notes.push(`quoted in ${cur} (sub-unit): prices divided by ${SUBUNITS[cur]!.per} and shown in ${SUBUNITS[cur]!.currency}`);
@@ -336,7 +361,7 @@ export async function tradingviewScan(market: string, opts: TvScanOptions = {}):
     { key: `TV.${market}.scan.matches`, label: `TradingView ${market} screener matches`, value: res.data.totalCount, unit: "count", asOf: day },
     ...res.data.data.flatMap((row) => tvRowPoints(row, columns, day)),
   ];
-  const notes = [NOTE];
+  const notes = [NOTE, ...navReturnNotes(res.data.data, columns)];
   if (res.data.totalCount > res.data.data.length) notes.push(`${res.data.data.length} of ${res.data.totalCount} matches returned (range)`);
   return {
     kind: "screener",

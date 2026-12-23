@@ -36369,6 +36369,21 @@ function toTradingViewTicker(symbol) {
   if (m && EURONEXT_SUFFIX[m[2]]) return `${EURONEXT_SUFFIX[m[2]]}:${m[1].replace(/-/g, "_")}`;
   return void 0;
 }
+function navReturnContradicted(row, columns) {
+  const num19 = (c) => {
+    const v = row.d[columns.indexOf(c)];
+    return typeof v === "number" && Number.isFinite(v) ? v : void 0;
+  };
+  const total = num19("nav_total_return.1Y");
+  const price = num19("nav_perf.1Y") ?? num19("Perf.Y");
+  if (total === void 0 || price === void 0 || price <= -100) return false;
+  const ratio = (100 + total) / (100 + price);
+  return ratio > 5 || ratio < 1 / 5;
+}
+var navReturnNotes = (rows, columns) => {
+  const bad = rows.filter((r3) => navReturnContradicted(r3, columns)).map((r3) => r3.s);
+  return bad.length ? [`${bad.join(", ")}: NAV total return left out, contradicted by the 1-year performance (an unadjusted split at the source)`] : [];
+};
 function tvRowPoints(row, columns, asOf) {
   const ticker = row.s;
   const idx = (c) => columns.indexOf(c);
@@ -36378,8 +36393,10 @@ function tvRowPoints(row, columns, asOf) {
   const fundCode = row.d[idx("fundamental_currency_code")];
   const fundCurrency = typeof fundCode === "string" ? fundCode : priceCurrency;
   const out = [];
+  const badNavReturn = navReturnContradicted(row, columns);
   columns.forEach((col, i) => {
     const v = row.d[i];
+    if (badNavReturn && col.startsWith("nav_total_return.")) return;
     if (v === null || v === void 0 || Array.isArray(v)) return;
     const info2 = COLUMN_INFO[col];
     const key2 = `${ticker}.tv.${col}`;
@@ -36418,7 +36435,7 @@ async function tradingviewSnapshot(symbol, opts = {}) {
   const row = res.data.data.find((r3) => r3.s === ticker) ?? res.data.data[0];
   if (!row) throw new ProviderError(SOURCE21, `TradingView knows no ${ticker}`, 404);
   const day4 = res.fetchedAt.slice(0, 10);
-  const notes = [NOTE];
+  const notes = [NOTE, ...navReturnNotes([row], columns)];
   const cur = row.d[columns.indexOf("currency")];
   if (typeof cur === "string" && SUBUNITS2[cur])
     notes.push(`quoted in ${cur} (sub-unit): prices divided by ${SUBUNITS2[cur].per} and shown in ${SUBUNITS2[cur].currency}`);
@@ -36443,7 +36460,7 @@ async function tradingviewScan(market, opts = {}) {
     { key: `TV.${market}.scan.matches`, label: `TradingView ${market} screener matches`, value: res.data.totalCount, unit: "count", asOf: day4 },
     ...res.data.data.flatMap((row) => tvRowPoints(row, columns, day4))
   ];
-  const notes = [NOTE];
+  const notes = [NOTE, ...navReturnNotes(res.data.data, columns)];
   if (res.data.totalCount > res.data.data.length) notes.push(`${res.data.data.length} of ${res.data.totalCount} matches returned (range)`);
   return {
     kind: "screener",
