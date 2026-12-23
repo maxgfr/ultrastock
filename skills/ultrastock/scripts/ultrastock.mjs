@@ -16102,7 +16102,7 @@ function readBody(req) {
 }
 
 // src/version.ts
-var VERSION = "1.20.1";
+var VERSION = "1.20.2";
 
 // src/engine.ts
 configure({
