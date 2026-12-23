@@ -23,6 +23,7 @@ A score from several signals, a zone, a **maximum exposure** and a stance on new
 
 Next results, ex-dividend dates (a projected one is labelled), important 8-Ks, macro releases, the move the options price (US), and what the last twelve results did to the stock (US registrants).
 
+- **TAKEOVER BID** (French issuers, from the AMF's offer filings): say it first. Open the linked filing for the price, the conditions and the dates, then compare: the gap to the offer pays for the wait and for the risk that it fails, and the fall back to the price before the bid is the loss at stake. No line means no filing in the last year, not that no bid is coming.
 - An order held across results carries **gap risk**: a stop does not protect. Say so.
 - Compare the implied move with the median past move before calling an option dear or cheap. Twelve results are few: quote the median and the worst.
 - Outside the US, results dates come from TradingView, unofficial: confirm one that matters on the issuer's site (`research <SYM> --focus calendar`).

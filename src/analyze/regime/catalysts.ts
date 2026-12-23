@@ -10,7 +10,8 @@
 //                 projected from the cadence when none is declared). Elsewhere:
 //                 TradingView's ex_dividend_date_upcoming.
 //   filings       US: important 8-Ks of the last 30 days and the insider
-//                 cluster-buy flag (SEC EDGAR, official).
+//                 cluster-buy flag (SEC EDGAR, official). French ISINs: the
+//                 stage of a takeover bid, from the AMF's offer filings.
 //   macro         high-impact releases for the instrument's currency: Nasdaq's
 //                 economic calendar day by day (≤ 10 weekday calls, one at a
 //                 time) filtered by the event list below, plus ForexFactory's
@@ -26,6 +27,7 @@ import { type CalendarMarket, calendarFor, holidays, isTradingDay, MARKETS, sess
 import type { Dataset, Point } from "../../core/datasets.js";
 import { clockNow, fetchJson, netMode } from "../../core/net.js";
 import { mapLimit, sleep } from "../../engine.js";
+import { amfTakeoverBid } from "../../providers/fundamentals/amf.js";
 import { nasdaqDividends } from "../../providers/fundamentals/nasdaq-analyst.js";
 import { secFilings } from "../../providers/fundamentals/sec.js";
 import { secInsiders } from "../../providers/fundamentals/sec-insiders.js";
@@ -370,6 +372,7 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
     if (![0, 6].includes(new Date(`${d}T00:00:00Z`).getUTCDay())) macroDays.push(d);
 
   const tvTicker = tvTickerFor(inst);
+  const frenchIsin = full && inst.kind === "equity" && inst.isin?.startsWith("FR") ? inst.isin : undefined;
   // EDGAR asks for a paced client: the filings first, then the insider forms (the ticker map is then cached).
   const sec8k = company && full ? secFilings(sym, { forms: ["8-K"], days: 30, now, limit: 20 }).catch((e: Error) => e) : undefined;
   const side = await settle<unknown>({
@@ -400,13 +403,23 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
     ...(region ? { "ForexFactory high-impact week": () => forexFactoryCalendar({ now, minImpact: "high" }) } : {}),
     ...(region ? { "Nasdaq economic calendar": () => macroCalendar(macroDays) } : {}),
     ...(us && full ? { "US option chain": () => usChain(sym, { now }) } : {}),
+    ...(frenchIsin ? { "AMF takeover filings": () => amfTakeoverBid(frenchIsin, { name: inst.name ?? sym, subject: ns, now }) } : {}),
   });
   const ok = side.ok;
   for (const f of side.failed) {
     if (/SEC 8-K filings: .*no 8-K/.test(f)) notes.push("no 8-K filed in the last 30 days");
+    else if (/AMF takeover filings: .*no takeover filing/.test(f)) notes.push(f.slice(f.indexOf("no takeover filing")));
     else if (/US option chain: .*lists no options/.test(f)) notes.push(`no listed options on ${sym} — no expected move`);
     else notes.push(`unavailable — ${f}`);
   }
+
+  // A bid on the company: while it is open, its terms weigh more on the price than the results do.
+  const bid = ok["AMF takeover filings"] as Dataset | undefined;
+  if (bid) {
+    datasets.push(bid);
+    provs.push(bid.provenance);
+  }
+  const bidStage = bid?.points.find((p) => p.key === `${ns}.amf.bid.stage`);
 
   // Earnings
   const ne = ok["Nasdaq earnings date"] as Awaited<ReturnType<typeof nasdaqEarningsDate>> | undefined;
@@ -731,7 +744,7 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
     notes: [
       ...notes,
       ...(full && inst.market !== "us" && inst.market !== "crypto"
-        ? ["8-K and insider filings: SEC registrants only — no keyless equivalent read for this listing"]
+        ? ["8-K and insider filings: SEC registrants only here — `insiders <SYM>` reads the AMF declarations of a French issuer"]
         : []),
     ],
   });
@@ -739,9 +752,21 @@ export async function catalystsReport(raw: string, days: number, now: Date = clo
   timeline.sort((a, b) => a.date.localeCompare(b.date));
   return {
     datasets,
-    json: { symbol: sym, window: { from: today, to: end }, timeline, clusters, recent },
+    json: {
+      symbol: sym,
+      window: { from: today, to: end },
+      timeline,
+      clusters,
+      recent,
+      ...(bidStage ? { takeoverBid: { stage: bidStage.value, filed: bidStage.asOf, url: bidStage.url } } : {}),
+    },
     summary: (cite) => [
       `# ${sym}${inst.name ? ` — ${inst.name}` : ""}: catalysts ${today} → ${end} (${days} days)`,
+      ...(bidStage
+        ? [
+            `**TAKEOVER BID** — stage: ${bidStage.value}, filed ${bidStage.asOf}${cite(bidStage.key)}. ${bidStage.value === "result" || bidStage.value === "squeeze-out" ? "The offer has closed: check what remains listed" : "Compare the price with the offer and its conditions"}, in the filing${bidStage.url ? `: ${bidStage.url}` : ""}`,
+          ]
+        : []),
       `event cluster: ${clusters.length ? "yes" : "no"}${cite(`${ns}.cluster`)}${clusters.map((c, i) => ` · ${c[0]!.date} → ${c[c.length - 1]!.date} (${c.map((x) => x.kind).join(" + ")})${cite(`${ns}.cluster.${i + 1}`)}`).join("")}`,
       "timeline:",
       ...(timeline.length ? timeline.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite).join("")}`) : ["  nothing dated in the window"]),

@@ -1,0 +1,13 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://bdif.amf-france.org/back/api/v1/informations?RechercheTexte=FR0000121014&TypesInformation=OPA&TypesDocument=RetraitObligatoire&TypesDocument=ResultatOffre&TypesDocument=CalendrierOffre&TypesDocument=Decisions&TypesDocument=DepotOffre&TypesDocument=PreOffre&From=0&Size=50"
+ },
+ "response": {
+  "status": 200,
+  "body": "{\"aggregations\":{\"typesInformation\":{\"buckets\":[],\"docCountErrorUpperBound\":0,\"meta\":null,\"sumOtherDocCount\":0}},\"result\":[],\"total\":0}",
+  "url": "https://bdif.amf-france.org/back/api/v1/informations?RechercheTexte=FR0000121014&TypesInformation=OPA&TypesDocument=RetraitObligatoire&TypesDocument=ResultatOffre&TypesDocument=CalendrierOffre&TypesDocument=Decisions&TypesDocument=DepotOffre&TypesDocument=PreOffre&From=0&Size=50",
+  "fetchedAt": "2026-12-23T16:35:51.300Z",
+  "ok": true
+ }
+}

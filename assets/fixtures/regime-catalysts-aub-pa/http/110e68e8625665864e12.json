@@ -1,0 +1,13 @@
+{
+ "request": {
+  "method": "GET",
+  "url": "https://live.euronext.com/en/instrumentSearch/searchJSON?q=AUB"
+ },
+ "response": {
+  "status": 200,
+  "body": "[{\"value\":\"FR0000063737\",\"isin\":\"FR0000063737\",\"mic\":\"XPAR\",\"label\":\"\\u003Cspan class=\\u0027name\\u0027\\u003E\\u003Ca href=\\u0027\\/en\\/product\\/equities\\/FR0000063737-XPAR\\u0027 style=\\u0027color: #007aff !important;\\u0027\\u003EAUBAY\\u003C\\/a\\u003E\\u003C\\/span\\u003E\\u003Cspan class=\\u0027symbol\\u0027\\u003EAUB\\u003C\\/span\\u003E\\u003Cspan class=\\u0027mic\\u0027\\u003EXPAR\\u003C\\/span\\u003E\",\"link\":\"\\/en\\/product\\/equities\\/FR0000063737-XPAR\",\"name\":\"AUBAY\"},{\"value\":\"\",\"isin\":\"\",\"mic\":\"\",\"label\":\"See all results\",\"link\":\"\\/en\\/search_instruments\\/aub?restMic\",\"name\":\"\"}]",
+  "url": "https://live.euronext.com/en/instrumentSearch/searchJSON?q=AUB",
+  "fetchedAt": "2026-12-23T16:35:49.130Z",
+  "ok": true
+ }
+}

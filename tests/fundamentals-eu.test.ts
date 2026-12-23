@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { Dataset } from "../src/core/datasets.js";
-import { amfInsiderDeclarations, classifyNature, frenchDate, parseAmfDeclaration, parseBdifSearch } from "../src/providers/fundamentals/amf.js";
+import {
+  amfInsiderDeclarations,
+  amfTakeoverBid,
+  classifyNature,
+  frenchDate,
+  parseAmfDeclaration,
+  parseBdifSearch,
+  parseBdifTakeover,
+} from "../src/providers/fundamentals/amf.js";
 import { consolidatedFacts, esefEntities, esefFundamentals, parseEsefFilings, parseEsefReport } from "../src/providers/fundamentals/esef.js";
 import { gleifByIsin, gleifSearch, parseLeiRecords } from "../src/providers/fundamentals/gleif.js";
 import { figiJobFor, openfigiIdentifiers, parseFigiResponse, preferredFigi } from "../src/providers/fundamentals/openfigi.js";
@@ -180,6 +188,87 @@ describe("EU parsers", () => {
     expect(preferredFigi(parsed[0])?.ticker).toBe("MOH");
     expect(parsed[1]).toBeUndefined();
   });
+});
+
+describe("AMF takeover filings", () => {
+  // Trimmed from the regulator's real answers (search by ISIN, December 2026).
+  const doc = (numero: string, date: string | null, types: string[], societes: Array<[string, string]> | null, published = date) => ({
+    numero,
+    dateInformation: date,
+    datePublication: published,
+    typesDocument: types,
+    documents: [{ path: `2026/${numero}/X.pdf`, accessible: true }],
+    societes: societes?.map(([role, raisonSociale]) => ({ jeton: "RS1", role, raisonSociale })) ?? null,
+  });
+  const now = new Date("2026-12-23T12:00:00Z");
+
+  it("reads the stage from the latest document that has one, not from the dealings declared during the offer", () => {
+    const f = parseBdifTakeover(
+      {
+        result: [
+          doc("226C2428", "2026-12-22", ["DeclarationAchatVente"], [["SocieteConcernee", "AUBAY"]]),
+          doc("226C2392", "2026-12-17", ["PreOffre"], [["SocieteConcernee", "AUBAY"]]),
+        ],
+      },
+      "Aubay SA",
+      now,
+    );
+    expect(f.filings.map((x) => [x.numero, x.stage])).toEqual([["226C2392", "pre-offer"]]);
+    expect(f.filings[0]!.pdfUrl).toMatch(/documents\/2026\/226C2392/);
+  });
+
+  it("is not fooled by an offer the company makes, by a waiver, by an old offer or by another company's", () => {
+    const none = (r: ReturnType<typeof doc>) => parseBdifTakeover({ result: [r] }, "AUBAY", now);
+    const bidder = none(
+      doc(
+        "226C1050",
+        "2026-08-01",
+        ["NotesEtAutresInformations", "Decisions"],
+        [
+          ["SocieteVisee", "AEDIAN"],
+          ["Initiateur", "AUBAY"],
+        ],
+      ),
+    );
+    expect(bidder.filings).toEqual([]);
+    expect(bidder.others).toEqual([]);
+    expect(none(doc("226C2412", "2026-12-21", ["AutresDocuments", "ObligationDepotOP"], [["SocieteConcernee", "AUBAY"]])).filings).toEqual([]);
+    expect(none(doc("224C0001", "2024-12-21", ["PreOffre"], [["SocieteConcernee", "AUBAY"]])).filings).toEqual([]);
+    expect(none(doc("226C0002", "2026-12-01", ["PreOffre"], null)).filings).toEqual([]);
+    const other = none(doc("226C0453", "2026-12-01", ["PreOffre"], [["SocieteVisee", "MICROPOLE"]]));
+    expect(other.filings).toEqual([]);
+    expect(other.others).toEqual(["MICROPOLE"]);
+  });
+
+  it("dates an offer document by its publication when the AMF leaves its own date empty, and follows the stages", () => {
+    const us: Array<[string, string]> = [["SocieteVisee", "METROPOLE TELEVISION"]];
+    const f = parseBdifTakeover(
+      {
+        result: [
+          doc("226C0010", "2026-09-01", ["PreOffre"], us),
+          doc("226C0020", null, ["NotesEtAutresInformations", "DepotOffre"], us, "2026-10-01"),
+          doc("226C0030", null, ["NotesEtAutresInformations", "Decisions"], us, "2026-10-20"),
+          doc("226C0040", "2026-10-25", ["CalendrierOffre"], us),
+          doc("226C0050", "2026-11-30", ["ResultatOffre"], us),
+          doc("226C0060", "2026-12-10", ["RetraitObligatoire"], us),
+        ],
+      },
+      "M6-Métropole Télévision",
+      now,
+    );
+    expect(f.filings.map((x) => x.stage)).toEqual(["squeeze-out", "result", "timetable", "decision", "filed", "pre-offer"]);
+    expect(f.filings[4]!.date).toBe("2026-10-01");
+  });
+
+  it("replays an open offer (Aubay) and a company without one (LVMH)", async () => {
+    await withFixture("fundamentals-amf-takeover", async () => {
+      const bid = await amfTakeoverBid("FR0000063737", { name: "AUBAY", subject: "AUB.PA", now });
+      expect(point(bid, "AUB.PA.amf.bid.stage")).toMatchObject({ value: "pre-offer", asOf: "2026-12-17" });
+      expect(point(bid, "AUB.PA.amf.bid.target")).toMatchObject({ value: "AUBAY", untrusted: true });
+      expect(bid.provenance).toMatchObject({ source: "amf-bdif", official: true });
+      await expect(amfTakeoverBid("FR0000121014", { name: "LVMH", subject: "MC.PA", now })).rejects.toThrow(/no takeover filing/);
+    });
+  }, 60_000);
 });
 
 describe("EU fixtures", () => {

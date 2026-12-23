@@ -5,6 +5,8 @@
 //
 //   search    /back/api/v1/informations?RechercheTexte=<name|ISIN>&TypesInformation=DD&From=0&Size=<n>
 //             (or Jetons=<RS…> for an exact issuer id, as returned in `societes`)
+//             TypesInformation=OPA reads the takeover filings instead, narrowed by a
+//             repeated TypesDocument=<PreOffre|DepotOffre|…>
 //   document  /back/api/v1/documents/<path>   (the declaration, a generated PDF)
 //
 // The search answer carries only metadata; the declarant, the nature of the
@@ -35,10 +37,11 @@ export interface AmfDeclarationRef {
 type BdifJson = {
   result?: Array<{
     numero?: string;
-    dateInformation?: string;
-    datePublication?: string;
-    documents?: Array<{ path?: string; accessible?: boolean; nomFichier?: string }>;
-    societes?: Array<{ jeton?: string; raisonSociale?: string }>;
+    dateInformation?: string | null;
+    datePublication?: string | null;
+    typesDocument?: string[] | null;
+    documents?: Array<{ path?: string; accessible?: boolean; nomFichier?: string }> | null;
+    societes?: Array<{ jeton?: string; raisonSociale?: string; role?: string }> | null;
   }>;
 };
 
@@ -267,5 +270,125 @@ export async function amfInsiderDeclarations(issuer: string, opts: { limit?: num
     points,
     provenance: { source: AMF_SOURCE, url, fetchedAt: res.fetchedAt, delay: "filing", official: true, asOf: refs[0]!.date },
     notes,
+  };
+}
+
+export type BidStage = "pre-offer" | "filed" | "decision" | "timetable" | "result" | "squeeze-out";
+
+// The AMF's document types that move an offer forward, latest stage first. The
+// others filed under OPA do not: DeclarationAchatVente (dealings declared while
+// an offer runs), ObligationDepotOP (a waiver from the duty to bid).
+const BID_STAGES: ReadonlyArray<readonly [type: string, stage: BidStage]> = [
+  ["RetraitObligatoire", "squeeze-out"],
+  ["ResultatOffre", "result"],
+  ["CalendrierOffre", "timetable"],
+  ["Decisions", "decision"],
+  ["DepotOffre", "filed"],
+  ["PreOffre", "pre-offer"],
+];
+const BID_WINDOW_DAYS = 365;
+const GENERIC_NAME_WORDS = new Set([
+  "SA",
+  "SE",
+  "SAS",
+  "SCA",
+  "NV",
+  "PLC",
+  "SOCIETE",
+  "COMPAGNIE",
+  "GROUPE",
+  "GROUP",
+  "HOLDING",
+  "FRANCE",
+  "THE",
+  "DE",
+  "DES",
+  "ET",
+]);
+
+const nameWords = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase()
+    .split(/[^A-Z0-9]+/)
+    .filter((w) => w.length > 1 && !GENERIC_NAME_WORDS.has(w));
+
+export interface AmfBidFiling {
+  numero: string;
+  date: string;
+  stage: BidStage;
+  /** The target as the AMF records it — external text. */
+  target: string;
+  pdfUrl?: string;
+}
+
+/**
+ * The takeover search answer → the filings of the last year where `name` is the
+ * target, newest first. The search reads the documents' text too: a filing on
+ * another company is returned in `others`, unless `name` is the one bidding.
+ */
+export function parseBdifTakeover(json: BdifJson, name: string, now: Date): { filings: AmfBidFiling[]; others: string[] } {
+  const from = new Date(now.getTime() - BID_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const wanted = new Set(nameWords(name));
+  const isOurs = (s: { raisonSociale?: string }) => nameWords(s.raisonSociale ?? "").some((w) => wanted.has(w));
+  const filings: AmfBidFiling[] = [];
+  const others = new Set<string>();
+  for (const r of json.result ?? []) {
+    const types = r.typesDocument ?? [];
+    const stage = BID_STAGES.find(([t]) => types.includes(t))?.[1];
+    const date = (r.dateInformation ?? r.datePublication ?? "").slice(0, 10);
+    if (!r.numero || !stage || types.includes("ObligationDepotOP") || date < from) continue;
+    const companies = r.societes ?? [];
+    const targets = companies.filter((s) => s.role === "SocieteConcernee" || s.role === "SocieteVisee");
+    const target = targets.find(isOurs);
+    if (!target) {
+      if (!companies.some(isOurs)) for (const t of targets) if (t.raisonSociale) others.add(t.raisonSociale);
+      continue;
+    }
+    const pdf = r.documents?.find((d) => d.accessible !== false && d.path?.toLowerCase().endsWith(".pdf"));
+    filings.push({ numero: r.numero, date, stage, target: target.raisonSociale!, ...(pdf?.path ? { pdfUrl: `${BASE}/documents/${pdf.path}` } : {}) });
+  }
+  filings.sort((a, b) => b.date.localeCompare(a.date) || b.numero.localeCompare(a.numero));
+  return { filings, others: [...others] };
+}
+
+/**
+ * The takeover bid on a French issuer, from the AMF's offer filings of the last
+ * year: its stage and the document that sets it. The price and the conditions
+ * are in that document, not read here. A 404 ProviderError when there is none.
+ */
+export async function amfTakeoverBid(isin: string, opts: { name: string; subject?: string; now: Date }): Promise<Dataset> {
+  const types = BID_STAGES.map(([t]) => `TypesDocument=${t}`).join("&");
+  const url = `${BASE}/informations?RechercheTexte=${encodeURIComponent(isin)}&TypesInformation=OPA&${types}&From=0&Size=50`;
+  const res = await fetchJson<BdifJson>(url, { headers: { referer: "https://bdif.amf-france.org/" } });
+  if (!res.ok || !res.data) throw new ProviderError(AMF_SOURCE, `takeover search failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  const { filings, others } = parseBdifTakeover(res.data, opts.name, opts.now);
+  const last = filings[0];
+  if (!last)
+    throw new ProviderError(
+      AMF_SOURCE,
+      `no takeover filing on ${opts.name} in the last ${BID_WINDOW_DAYS} days${others.length ? ` (the search also returned an offer on ${others.join(", ")}: not attributed)` : ""}`,
+      404,
+    );
+  const subject = opts.subject ?? isin;
+  const at = { asOf: last.date, ...(last.pdfUrl ? { url: last.pdfUrl } : {}) };
+  return {
+    kind: "filings",
+    title: `${subject} takeover bid (AMF filings)`,
+    subject,
+    points: [
+      { key: `${subject}.amf.bid.stage`, label: `${subject} takeover bid, stage of the latest AMF filing (${last.numero})`, value: last.stage, ...at },
+      { key: `${subject}.amf.bid.target`, label: `${subject} takeover bid, target as the AMF names it`, value: last.target, untrusted: true, ...at },
+      ...filings.map((f) => ({
+        key: `${subject}.amf.bid.filing.${f.numero}`,
+        label: `${subject} takeover filing ${f.numero} of ${f.date}`,
+        value: f.stage,
+        asOf: f.date,
+        ...(f.pdfUrl ? { url: f.pdfUrl } : {}),
+      })),
+    ],
+    provenance: { source: AMF_SOURCE, url, fetchedAt: res.fetchedAt, delay: "filing", official: true, asOf: last.date },
+    notes: ["the price, the conditions and the dates are in the linked filing: read it before comparing with the market price"],
   };
 }

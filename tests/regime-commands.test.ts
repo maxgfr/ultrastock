@@ -101,6 +101,14 @@ describe("catalysts", () => {
     expect(items.filter((i) => i.key.startsWith("MC.PA.cat.macro.")).every((i) => i.untrusted)).toBe(true);
   }, 60_000);
 
+  it("leads with an open takeover bid on a French issuer", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "us-cat-bid-"));
+    const out = await withFixture("regime-catalysts-aub-pa", () => run(catalystsCommand, args("catalysts", ["AUB.PA"], { days: "5", out: dir })));
+    expect(out).toMatch(/\*\*TAKEOVER BID\*\* — stage: pre-offer, filed 2026-12-17 \[E\d+\]\. Compare the price with the offer/);
+    const items = EvidenceStore.load(dir)!.items;
+    expect(items.find((i) => i.key === "AUB.PA.cat.amf.bid.stage")).toMatchObject({ value: "pre-offer", official: true });
+  }, 60_000);
+
   it("validates its arguments", async () => {
     await expect(catalystsCommand(args("catalysts", []), false)).rejects.toThrow(/usage/);
     await expect(catalystsCommand(args("catalysts", ["MC.PA"], { days: "400" }), false)).rejects.toThrow();

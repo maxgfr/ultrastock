@@ -19782,6 +19782,94 @@ async function amfInsiderDeclarations(issuer, opts = {}) {
     notes
   };
 }
+var BID_STAGES = [
+  ["RetraitObligatoire", "squeeze-out"],
+  ["ResultatOffre", "result"],
+  ["CalendrierOffre", "timetable"],
+  ["Decisions", "decision"],
+  ["DepotOffre", "filed"],
+  ["PreOffre", "pre-offer"]
+];
+var BID_WINDOW_DAYS = 365;
+var GENERIC_NAME_WORDS = /* @__PURE__ */ new Set([
+  "SA",
+  "SE",
+  "SAS",
+  "SCA",
+  "NV",
+  "PLC",
+  "SOCIETE",
+  "COMPAGNIE",
+  "GROUPE",
+  "GROUP",
+  "HOLDING",
+  "FRANCE",
+  "THE",
+  "DE",
+  "DES",
+  "ET"
+]);
+var nameWords = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().split(/[^A-Z0-9]+/).filter((w) => w.length > 1 && !GENERIC_NAME_WORDS.has(w));
+function parseBdifTakeover(json3, name, now) {
+  const from = new Date(now.getTime() - BID_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
+  const wanted2 = new Set(nameWords(name));
+  const isOurs = (s) => nameWords(s.raisonSociale ?? "").some((w) => wanted2.has(w));
+  const filings = [];
+  const others = /* @__PURE__ */ new Set();
+  for (const r3 of json3.result ?? []) {
+    const types = r3.typesDocument ?? [];
+    const stage = BID_STAGES.find(([t]) => types.includes(t))?.[1];
+    const date = (r3.dateInformation ?? r3.datePublication ?? "").slice(0, 10);
+    if (!r3.numero || !stage || types.includes("ObligationDepotOP") || date < from) continue;
+    const companies = r3.societes ?? [];
+    const targets2 = companies.filter((s) => s.role === "SocieteConcernee" || s.role === "SocieteVisee");
+    const target = targets2.find(isOurs);
+    if (!target) {
+      if (!companies.some(isOurs)) {
+        for (const t of targets2) if (t.raisonSociale) others.add(t.raisonSociale);
+      }
+      continue;
+    }
+    const pdf = r3.documents?.find((d) => d.accessible !== false && d.path?.toLowerCase().endsWith(".pdf"));
+    filings.push({ numero: r3.numero, date, stage, target: target.raisonSociale, ...pdf?.path ? { pdfUrl: `${BASE7}/documents/${pdf.path}` } : {} });
+  }
+  filings.sort((a, b) => b.date.localeCompare(a.date) || b.numero.localeCompare(a.numero));
+  return { filings, others: [...others] };
+}
+async function amfTakeoverBid(isin, opts) {
+  const types = BID_STAGES.map(([t]) => `TypesDocument=${t}`).join("&");
+  const url = `${BASE7}/informations?RechercheTexte=${encodeURIComponent(isin)}&TypesInformation=OPA&${types}&From=0&Size=50`;
+  const res = await fetchJson(url, { headers: { referer: "https://bdif.amf-france.org/" } });
+  if (!res.ok || !res.data) throw new ProviderError(AMF_SOURCE, `takeover search failed (${res.status}${res.error ? `, ${res.error}` : ""})`, res.status);
+  const { filings, others } = parseBdifTakeover(res.data, opts.name, opts.now);
+  const last2 = filings[0];
+  if (!last2)
+    throw new ProviderError(
+      AMF_SOURCE,
+      `no takeover filing on ${opts.name} in the last ${BID_WINDOW_DAYS} days${others.length ? ` (the search also returned an offer on ${others.join(", ")}: not attributed)` : ""}`,
+      404
+    );
+  const subject = opts.subject ?? isin;
+  const at = { asOf: last2.date, ...last2.pdfUrl ? { url: last2.pdfUrl } : {} };
+  return {
+    kind: "filings",
+    title: `${subject} takeover bid (AMF filings)`,
+    subject,
+    points: [
+      { key: `${subject}.amf.bid.stage`, label: `${subject} takeover bid, stage of the latest AMF filing (${last2.numero})`, value: last2.stage, ...at },
+      { key: `${subject}.amf.bid.target`, label: `${subject} takeover bid, target as the AMF names it`, value: last2.target, untrusted: true, ...at },
+      ...filings.map((f3) => ({
+        key: `${subject}.amf.bid.filing.${f3.numero}`,
+        label: `${subject} takeover filing ${f3.numero} of ${f3.date}`,
+        value: f3.stage,
+        asOf: f3.date,
+        ...f3.pdfUrl ? { url: f3.pdfUrl } : {}
+      }))
+    ],
+    provenance: { source: AMF_SOURCE, url, fetchedAt: res.fetchedAt, delay: "filing", official: true, asOf: last2.date },
+    notes: ["the price, the conditions and the dates are in the linked filing: read it before comparing with the market price"]
+  };
+}
 
 // src/providers/fundamentals/gleif.ts
 var GLEIF_SOURCE = "gleif";
@@ -38787,6 +38875,7 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
   for (let d = today2; d <= end && macroDays.length < MAX_MACRO_DAYS; d = shiftDay(d, 1))
     if (![0, 6].includes((/* @__PURE__ */ new Date(`${d}T00:00:00Z`)).getUTCDay())) macroDays.push(d);
   const tvTicker2 = tvTickerFor(inst);
+  const frenchIsin = full && inst.kind === "equity" && inst.isin?.startsWith("FR") ? inst.isin : void 0;
   const sec8k = company && full ? secFilings(sym3, { forms: ["8-K"], days: 30, now, limit: 20 }).catch((e) => e) : void 0;
   const side2 = await settle2({
     ...company ? { "Nasdaq earnings date": () => nasdaqEarningsDate(sym3) } : {},
@@ -38810,14 +38899,22 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
     } : {},
     ...region ? { "ForexFactory high-impact week": () => forexFactoryCalendar({ now, minImpact: "high" }) } : {},
     ...region ? { "Nasdaq economic calendar": () => macroCalendar(macroDays) } : {},
-    ...us && full ? { "US option chain": () => usChain(sym3, { now }) } : {}
+    ...us && full ? { "US option chain": () => usChain(sym3, { now }) } : {},
+    ...frenchIsin ? { "AMF takeover filings": () => amfTakeoverBid(frenchIsin, { name: inst.name ?? sym3, subject: ns, now }) } : {}
   });
   const ok = side2.ok;
   for (const f3 of side2.failed) {
     if (/SEC 8-K filings: .*no 8-K/.test(f3)) notes.push("no 8-K filed in the last 30 days");
+    else if (/AMF takeover filings: .*no takeover filing/.test(f3)) notes.push(f3.slice(f3.indexOf("no takeover filing")));
     else if (/US option chain: .*lists no options/.test(f3)) notes.push(`no listed options on ${sym3} \u2014 no expected move`);
     else notes.push(`unavailable \u2014 ${f3}`);
   }
+  const bid = ok["AMF takeover filings"];
+  if (bid) {
+    datasets.push(bid);
+    provs.push(bid.provenance);
+  }
+  const bidStage = bid?.points.find((p) => p.key === `${ns}.amf.bid.stage`);
   const ne = ok["Nasdaq earnings date"];
   let tv = ok["TradingView event dates"];
   const div2 = ok["Nasdaq dividends"];
@@ -39116,15 +39213,25 @@ async function catalystsReport(raw, days, now = clockNow(), opts = {}) {
     provenance: derived,
     notes: [
       ...notes,
-      ...full && inst.market !== "us" && inst.market !== "crypto" ? ["8-K and insider filings: SEC registrants only \u2014 no keyless equivalent read for this listing"] : []
+      ...full && inst.market !== "us" && inst.market !== "crypto" ? ["8-K and insider filings: SEC registrants only here \u2014 `insiders <SYM>` reads the AMF declarations of a French issuer"] : []
     ]
   });
   timeline.sort((a, b) => a.date.localeCompare(b.date));
   return {
     datasets,
-    json: { symbol: sym3, window: { from: today2, to: end }, timeline, clusters, recent },
+    json: {
+      symbol: sym3,
+      window: { from: today2, to: end },
+      timeline,
+      clusters,
+      recent,
+      ...bidStage ? { takeoverBid: { stage: bidStage.value, filed: bidStage.asOf, url: bidStage.url } } : {}
+    },
     summary: (cite3) => [
       `# ${sym3}${inst.name ? ` \u2014 ${inst.name}` : ""}: catalysts ${today2} \u2192 ${end} (${days} days)`,
+      ...bidStage ? [
+        `**TAKEOVER BID** \u2014 stage: ${bidStage.value}, filed ${bidStage.asOf}${cite3(bidStage.key)}. ${bidStage.value === "result" || bidStage.value === "squeeze-out" ? "The offer has closed: check what remains listed" : "Compare the price with the offer and its conditions"}, in the filing${bidStage.url ? `: ${bidStage.url}` : ""}`
+      ] : [],
       `event cluster: ${clusters.length ? "yes" : "no"}${cite3(`${ns}.cluster`)}${clusters.map((c, i) => ` \xB7 ${c[0].date} \u2192 ${c[c.length - 1].date} (${c.map((x) => x.kind).join(" + ")})${cite3(`${ns}.cluster.${i + 1}`)}`).join("")}`,
       "timeline:",
       ...timeline.length ? timeline.map((t) => `  ${t.date}  ${t.text}${t.keys.map(cite3).join("")}`) : ["  nothing dated in the window"],
