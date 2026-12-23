@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+# [1.21.0](https://github.com/maxgfr/ultrastock/compare/v1.20.2...v1.21.0) (2026-12-23)
+
+### Bug Fixes
+
+* **etf:** leave out a NAV total return its own performance contradicts ([2fcec46](https://github.com/maxgfr/ultrastock/commit/2fcec46a409ffc8c286e30463492821adb56ba7c))
+
+### Features
+
+* **catalysts:** flag a takeover bid on a French issuer ([7fad951](https://github.com/maxgfr/ultrastock/commit/7fad951b0207b42396187d13ee0817439a2f5a2a))
+
 ## [1.20.2](https://github.com/maxgfr/ultrastock/compare/v1.20.1...v1.20.2) (2026-12-23)
 
 ### Bug Fixes

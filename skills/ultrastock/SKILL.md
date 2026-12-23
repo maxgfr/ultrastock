@@ -3,7 +3,7 @@ name: ultrastock
 description: Investing copilot on public, keyless data — analyses, screens and charts stocks, ETFs, crypto and prediction markets, follows a portfolio, sizes orders, prepares taxes; every figure is cited and checked. Use only when the user explicitly asks for ultrastock or for an investment or chart analysis, e.g. "should I buy NVDA", "trouve-moi des actions value pour mon PEA", "draw the support and resistance on the CAC", "fais-moi le brief du matin". The user submits every order.
 license: MIT
 metadata:
-  version: 1.20.2
+  version: 1.21.0
 ---
 
 # ultrastock
