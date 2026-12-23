@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.21.2](https://github.com/maxgfr/ultrastock/compare/v1.21.1...v1.21.2) (2026-12-23)
+
+### Bug Fixes
+
+* **check:** read no currency on a percentage ([170cb80](https://github.com/maxgfr/ultrastock/commit/170cb80a71e33c12f4663fd311d1ef215a289217))
+
 ## [1.21.1](https://github.com/maxgfr/ultrastock/compare/v1.21.0...v1.21.1) (2026-12-23)
 
 ### Bug Fixes
