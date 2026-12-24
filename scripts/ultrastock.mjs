@@ -47,23 +47,23 @@ import {
 import { join as join5 } from "path";
 import { readdirSync as readdirSync4, readFileSync as readFileSync6, writeFileSync as writeFileSync5 } from "fs";
 import { join as join6, resolve } from "path";
-import { accessSync, constants as constants2, copyFileSync as copyFileSync2, existsSync as existsSync4, lstatSync as lstatSync3, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync7, writeFileSync as writeFileSync6 } from "fs";
+import { accessSync, constants as constants2, copyFileSync as copyFileSync2, existsSync as existsSync4, lstatSync as lstatSync3, mkdirSync as mkdirSync4, readdirSync as readdirSync5, readFileSync as readFileSync7, statSync as statSync2, writeFileSync as writeFileSync6 } from "fs";
 import { basename, join as join7, resolve as resolve2 } from "path";
 import { basename as basename4 } from "path";
 import { createHash as createHash3, randomBytes } from "crypto";
 import { EventEmitter } from "events";
-import { accessSync as accessSync2, constants as constants3, statSync as statSync3 } from "fs";
+import { accessSync as accessSync2, constants as constants3, statSync as statSync4 } from "fs";
 import { homedir } from "os";
 import { posix, win32 } from "path";
-import { chmodSync as chmodSync2, copyFileSync as copyFileSync3, existsSync as existsSync6, lstatSync as lstatSync4, mkdirSync as mkdirSync5, readdirSync as readdirSync7, readFileSync as readFileSync9, realpathSync, rmSync as rmSync4, statSync as statSync4, writeFileSync as writeFileSync7 } from "fs";
+import { chmodSync as chmodSync2, copyFileSync as copyFileSync3, existsSync as existsSync7, lstatSync as lstatSync4, mkdirSync as mkdirSync5, readdirSync as readdirSync7, readFileSync as readFileSync9, realpathSync, rmSync as rmSync4, statSync as statSync5, writeFileSync as writeFileSync8 } from "fs";
 import { homedir as homedir2 } from "os";
 import { basename as basename5, join as join10, resolve as resolve4, sep } from "path";
 import { randomUUID as randomUUID2 } from "crypto";
-import { appendFileSync, closeSync, existsSync as existsSync7, linkSync as linkSync2, openSync, readFileSync as readFileSync10, renameSync as renameSync3, rmSync as rmSync5, statSync as statSync5, unlinkSync as unlinkSync2, writeSync } from "fs";
+import { appendFileSync, closeSync, existsSync as existsSync8, linkSync as linkSync2, openSync, readFileSync as readFileSync10, renameSync as renameSync3, rmSync as rmSync5, statSync as statSync6, unlinkSync as unlinkSync2, writeSync } from "fs";
 import { join as join11 } from "path";
 import { spawn as nodeSpawn } from "child_process";
 import { mkdir, open, readFile, rename, rm, stat, writeFile } from "fs/promises";
-import { existsSync as existsSync8, statSync as statSync6 } from "fs";
+import { existsSync as existsSync9, statSync as statSync7 } from "fs";
 import { isAbsolute as isAbsolute2, join as join12 } from "path";
 import { join as join13 } from "path";
 import { createHash as createHash4 } from "crypto";
@@ -72,15 +72,15 @@ import {
   accessSync as accessSync3,
   closeSync as closeSync2,
   constants as constants4,
-  existsSync as existsSync10,
+  existsSync as existsSync11,
   lstatSync as lstatSync5,
   mkdirSync as mkdirSync7,
   openSync as openSync2,
   readFileSync as readFileSync12,
   realpathSync as realpathSync2,
   rmSync as rmSync7,
-  statSync as statSync8,
-  writeFileSync as writeFileSync8
+  statSync as statSync9,
+  writeFileSync as writeFileSync9
 } from "fs";
 import { homedir as homedir3 } from "os";
 import { delimiter, dirname as dirname3, join as join16, resolve as resolve5, sep as sep2 } from "path";
@@ -88,7 +88,7 @@ import { createContext, Script } from "vm";
 import { promisify } from "util";
 import { gunzip } from "zlib";
 import { createHash as createHash6 } from "crypto";
-import { existsSync as existsSync13, readdirSync as readdirSync10, readFileSync as readFileSync15, realpathSync as realpathSync4, statSync as statSync10 } from "fs";
+import { existsSync as existsSync14, readdirSync as readdirSync10, readFileSync as readFileSync16, realpathSync as realpathSync4, statSync as statSync11 } from "fs";
 import { basename as basename7, dirname as dirname5, join as join22, relative, resolve as resolve9, sep as sep3 } from "path";
 import { fileURLToPath } from "url";
 import { createInterface } from "readline";
@@ -186,14 +186,13 @@ function decodeHexString(tok) {
   if (hex.length % 2) out += String.fromCharCode(parseInt(hex[hex.length - 1] + "0", 16));
   return out;
 }
-function decodeString(tok) {
-  const bytes = tok[0] === "<" ? decodeHexString(tok) : decodePdfString(tok);
-  return bytes.replace(/[\x7f-\x9f]/g, winAnsi);
+function decodeString(tok, encoding) {
+  return encoding(tok[0] === "<" ? decodeHexString(tok) : decodePdfString(tok));
 }
-function decodeTJArray(items) {
+function decodeTJArray(items, encoding) {
   let out = "";
   for (const item of items) {
-    if (typeof item === "string") out += decodeString(item);
+    if (typeof item === "string") out += decodeString(item, encoding);
     else if (item <= -100) out += " ";
   }
   return out;
@@ -205,14 +204,14 @@ function inlineImageEnd(s, from) {
   }
   return s.length;
 }
-function extractTextOps(s) {
+function extractTextOps(s, encoding) {
   const lexer = new Lexer(s);
   let out = "";
   let operands = [];
   const take = () => {
     const last2 = operands[operands.length - 1];
     if (last2 === void 0) return "";
-    return typeof last2 === "string" ? decodeString(last2) : decodeTJArray(last2);
+    return typeof last2 === "string" ? decodeString(last2, encoding) : decodeTJArray(last2, encoding);
   };
   let i = 0;
   while (i < s.length) {
@@ -234,7 +233,7 @@ function extractTextOps(s) {
       continue;
     }
     if (c === 37) {
-      while (i < s.length && s.charCodeAt(i) !== 10 && s.charCodeAt(i) !== 13) i++;
+      i = lineEnd(s, i);
       continue;
     }
     if (isWhite(c) || isDelimiter(c)) {
@@ -360,9 +359,11 @@ function* contentStreams(buf) {
 }
 function pdfToText(buf) {
   let out = "";
+  const mac = !buf.includes("/WinAnsiEncoding") && buf.includes("/MacRomanEncoding") && MAC_ROMAN_RE.test(buf.toString("latin1"));
+  const encoding = mac ? macRoman : winAnsi;
   try {
     for (const stream of contentStreams(buf)) {
-      if (/\b(Tj|TJ)\b/.test(stream) || /\)\s*'/.test(stream)) out += extractTextOps(stream) + "\n";
+      if (/\b(Tj|TJ)\b/.test(stream) || /\)\s*'/.test(stream)) out += extractTextOps(stream, encoding) + "\n";
     }
   } catch {
   }
@@ -372,10 +373,13 @@ var MAX_STREAM_BYTES;
 var MAX_TOTAL_BYTES;
 var DICT_WINDOW;
 var WIN_ANSI_C1;
+var MAC_ROMAN_RE;
 var winAnsi;
+var macRoman;
 var ESCAPES;
 var isWhite;
 var isDelimiter;
+var lineEnd;
 var isHexDigit;
 var isNumberChar;
 var Lexer;
@@ -421,13 +425,16 @@ var init_native = __esm({
       382,
       376
     ];
-    winAnsi = (c) => {
-      const code = c.charCodeAt(0);
-      return code === 127 ? "\u2022" : String.fromCharCode(WIN_ANSI_C1[code - 128]);
-    };
+    MAC_ROMAN_RE = /\/Encoding\s*\/MacRomanEncoding\b/;
+    winAnsi = (bytes) => bytes.replace(/[\x7f-\x9f]/g, (c) => c === "\x7F" ? "\u2022" : String.fromCharCode(WIN_ANSI_C1[c.charCodeAt(0) - 128]));
+    macRoman = (bytes) => /[\x80-\xff]/.test(bytes) ? new TextDecoder("macintosh").decode(Buffer.from(bytes, "latin1")) : bytes;
     ESCAPES = { n: "\n", r: "\r", t: "	", b: "\b", f: "\f", "(": "(", ")": ")", "\\": "\\" };
     isWhite = (c) => c === 32 || c === 10 || c === 13 || c === 9 || c === 12 || c === 0;
     isDelimiter = (c) => c === 40 || c === 41 || c === 60 || c === 62 || c === 91 || c === 93 || c === 123 || c === 125 || c === 47 || c === 37;
+    lineEnd = (s, i) => {
+      while (i < s.length && s.charCodeAt(i) !== 10 && s.charCodeAt(i) !== 13) i++;
+      return i;
+    };
     isHexDigit = (c) => c >= 48 && c <= 57 || c >= 65 && c <= 70 || c >= 97 && c <= 102;
     isNumberChar = (c) => c >= 48 && c <= 57 || c === 45 || c === 43 || c === 46;
     Lexer = class {
@@ -489,6 +496,10 @@ var init_native = __esm({
         for (let j = i + 1; j < s.length; ) {
           const c = s.charCodeAt(j);
           if (c === 93) return { end: j + 1, items };
+          if (c === 37) {
+            j = lineEnd(s, j);
+            continue;
+          }
           const end = c === 40 ? this.stringEnd(j) : c === 60 ? this.hexEnd(j) : -1;
           if (end > 0) {
             items.push(s.slice(j, end));
@@ -895,6 +906,7 @@ function metaAttributes(tag) {
 }
 function charsetFromHtml(head) {
   for (const [tag] of head.slice(0, 4096).matchAll(META_TAG)) {
+    if (tag.startsWith("<!--")) continue;
     const attrs2 = metaAttributes(tag);
     const direct = attrs2.get("charset")?.trim();
     if (direct) return prescanLabel(direct);
@@ -973,7 +985,7 @@ var init_charset = __esm({
     init_mime();
     CHARSET_IN_CONTENT_TYPE = /charset\s*=\s*["']?([a-z0-9_:.+-]+)/i;
     UTF16_LABELS = /* @__PURE__ */ new Set(["utf-16", "utf-16le", "utf-16be", "unicode", "unicodefeff", "unicodefffe", "ucs-2", "csunicode", "iso-10646-ucs-2"]);
-    META_TAG = /<meta\b(?:[^>"']|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)/gi;
+    META_TAG = /<!--(?:-?>|[\s\S]*?(?:-->|$))|<meta\b(?:[^>"']|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)/gi;
     TAG_ATTRIBUTE = /([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)(?:"|$)|'([^']*)(?:'|$)|([^\s"'=<>`]+)))?/g;
     XML_DECLARATION = /^\s*<\?xml\b[^>]*?\bencoding\s*=\s*["']([A-Za-z0-9._:-]+)["']/;
     isUtf8Label = (label2) => label2 === "utf-8" || label2 === "utf8";
@@ -1035,15 +1047,26 @@ function numericChar(n4) {
   return charFor(n4);
 }
 function decodeEntities(s) {
-  return s.replace(ENTITY_RE, (m, ref) => {
-    if (ref[0] !== "#") return ENTITY_BY_NAME.get(ref) ?? m;
-    return numericChar(ref[1] === "x" || ref[1] === "X" ? Number.parseInt(ref.slice(2), 16) : Number(ref.slice(1)));
+  return decode(s, true);
+}
+function decodeMarkdownEntities(s) {
+  return decode(s, false);
+}
+function decode(s, bare3) {
+  return s.replace(INVISIBLE_LITERAL, "").replace(ENTITY_RE, (m, ref, semicolon, at, all) => {
+    if (!semicolon && !bare3) return m;
+    if (ref[0] === "#") return numericChar(ref[1] === "x" || ref[1] === "X" ? Number.parseInt(ref.slice(2), 16) : Number(ref.slice(1)));
+    if (!semicolon && (!BARE_NAMES.has(ref) || all[at + m.length] === "=")) return m;
+    return ENTITY_BY_NAME.get(ref) ?? m;
   });
 }
 var NAMED;
 var INVISIBLE;
+var INVISIBLE_LITERAL;
+var NO_BREAK_SPACE;
 var charFor;
 var ENTITY_BY_NAME;
+var BARE_NAMES;
 var ENTITY_RE;
 var init_entities = __esm({
   "src/entities.ts"() {
@@ -1072,19 +1095,25 @@ var init_entities = __esm({
   lceil 2308 rceil 2309 lfloor 230a rfloor 230b lang 27e8 rang 27e9 loz 25ca spades 2660 clubs 2663 hearts 2665 diams 2666
 `;
     INVISIBLE = /* @__PURE__ */ new Set([173, 8203, 8204, 8205, 8206, 8207, 8288, 65279]);
-    charFor = (cp) => INVISIBLE.has(cp) ? "" : String.fromCodePoint(cp);
+    INVISIBLE_LITERAL = /[\u00ad\u2060\ufeff]|\u200b(?![\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff])/g;
+    NO_BREAK_SPACE = 160;
+    charFor = (cp) => INVISIBLE.has(cp) ? "" : cp === NO_BREAK_SPACE ? " " : String.fromCodePoint(cp);
     ENTITY_BY_NAME = /* @__PURE__ */ new Map();
+    BARE_NAMES = /* @__PURE__ */ new Set();
     {
       const parts = NAMED.trim().split(/\s+/);
-      for (let i = 0; i < parts.length; i += 2) ENTITY_BY_NAME.set(parts[i], charFor(Number.parseInt(parts[i + 1], 16)));
-      ENTITY_BY_NAME.set("nbsp", " ");
+      for (let i = 0; i < parts.length; i += 2) {
+        const cp = Number.parseInt(parts[i + 1], 16);
+        ENTITY_BY_NAME.set(parts[i], charFor(cp));
+        if (cp <= 255 && parts[i] !== "apos") BARE_NAMES.add(parts[i]);
+      }
     }
-    ENTITY_RE = /&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]*);/g;
+    ENTITY_RE = /&(#[xX][0-9a-fA-F]+|#\d+|[a-zA-Z][a-zA-Z0-9]*)(;?)/g;
   }
 });
 function closeTagRe(name) {
   let re = CLOSE_TAG_RE.get(name);
-  if (!re) CLOSE_TAG_RE.set(name, re = new RegExp(`</${name}\\s*>`, "gi"));
+  if (!re) CLOSE_TAG_RE.set(name, re = new RegExp(closeTagSource(name), "gi"));
   return re;
 }
 function htmlAttributes(tag) {
@@ -1119,6 +1148,7 @@ function dropElements(html, names2, toEof = /* @__PURE__ */ new Set()) {
   const open2 = new RegExp(`<!--|${TAG_RE.source}|<(${names2.join("|")})(?=[\\s/>])`, "gi");
   const unclosed = /* @__PURE__ */ new Set();
   const noClose = /* @__PURE__ */ new Set();
+  let nested2 = true;
   let out = "";
   let last2 = 0;
   let m;
@@ -1140,6 +1170,11 @@ function dropElements(html, names2, toEof = /* @__PURE__ */ new Set()) {
         close.lastIndex = open2.lastIndex;
         c = close.exec(html);
         if (!c) noClose.add(name);
+        else if (name === "template" && nested2) {
+          const outer = templateClose(html, open2.lastIndex);
+          if (outer) c = outer;
+          else nested2 = false;
+        }
       }
       end = c ? c.index + c[0].length : toEof.has(name) ? html.length : name === "head" ? implicitHeadEnd(html, open2.lastIndex) : -1;
     }
@@ -1155,8 +1190,25 @@ function dropElements(html, names2, toEof = /* @__PURE__ */ new Set()) {
   }
   return last2 === 0 ? html : out + html.slice(last2);
 }
+function templateClose(html, from) {
+  let depth = 1;
+  TEMPLATE_PIECE.lastIndex = from;
+  for (let m = TEMPLATE_PIECE.exec(html); m; m = TEMPLATE_PIECE.exec(html)) {
+    const name = m[1]?.toLowerCase();
+    if (name === "template") depth++;
+    else if (name === void 0 && m[0] !== "<!--") {
+      if (--depth === 0) return m;
+    } else {
+      const close = name ? closeTagRe(name) : COMMENT_END;
+      close.lastIndex = m.index + 2;
+      if (!close.exec(html)) return void 0;
+      TEMPLATE_PIECE.lastIndex = close.lastIndex;
+    }
+  }
+  return void 0;
+}
 function balancedRegions(html, tag, isCandidate) {
-  const re = new RegExp(`<${tag}(?=[\\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>|</${tag}\\s*>`, "gi");
+  const re = new RegExp(`<${tag}(?=[\\s/>])${TAG_REST}|${closeTagSource(tag)}`, "gi");
   const stack = [];
   const out = [];
   let m;
@@ -1511,7 +1563,7 @@ function collapsedLength(html, from = 0, to = html.length, tags = false) {
   return n4;
 }
 function firstElementText(html, name) {
-  const open2 = new RegExp(`<${name}(?=[\\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`, "i").exec(html);
+  const open2 = new RegExp(`<${name}(?=[\\s/>])${TAG_REST}`, "i").exec(html);
   if (!open2) return void 0;
   const close = closeTagRe(name);
   close.lastIndex = open2.index + open2[0].length;
@@ -1522,7 +1574,7 @@ function firstElementText(html, name) {
 }
 function metaContent(html, keys) {
   const found = /* @__PURE__ */ new Map();
-  for (const m of html.matchAll(/<meta(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi)) {
+  for (const m of html.matchAll(META_TAGS)) {
     const attrs2 = htmlAttributes(m[0]);
     const key2 = (attrs2.get("property") ?? attrs2.get("name"))?.toLowerCase();
     const value2 = attrs2.get("content")?.trim();
@@ -1534,7 +1586,7 @@ function canonicalHref(clean3) {
   const end = clean3.search(/<\/head\s*>|<body(?=[\s/>])/i);
   const head = end < 0 ? clean3 : clean3.slice(0, end);
   let og;
-  for (const m of head.matchAll(/<(link|meta)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi)) {
+  for (const m of head.matchAll(HEAD_LINKS)) {
     const attrs2 = htmlAttributes(m[0]);
     if (m[1].toLowerCase() === "link") {
       const href2 = attrs2.get("href")?.trim();
@@ -1547,14 +1599,18 @@ function canonicalHref(clean3) {
 }
 var BLOCK_TAGS;
 var INLINE_TAGS;
+var TAG_REST;
 var TAG_RE;
 var LOOSE_TAG_RE;
 var tagName;
+var closeTagSource;
 var CLOSE_TAG_RE;
 var RCDATA_ELEMENTS;
 var SELF_CLOSING_FOREIGN;
 var HEAD_CONTENT;
 var HEAD_RAW;
+var TEMPLATE_PIECE;
+var COMMENT_END;
 var TAG_OPEN;
 var VOID_ELEMENTS;
 var STYLE_ATTR;
@@ -1584,6 +1640,8 @@ var HIDDEN_ELEMENTS;
 var CHROME_ELEMENTS;
 var RAW_TEXT_ELEMENTS;
 var METADATA_HIDDEN;
+var META_TAGS;
+var HEAD_LINKS;
 var init_html = __esm({
   "src/html.ts"() {
     "use strict";
@@ -1661,14 +1719,18 @@ var init_html = __esm({
       "var",
       "wbr"
     ]);
-    TAG_RE = /<[a-zA-Z!/?][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/g;
+    TAG_REST = `[^<>=]*(?:=(?:\\s*(?:"[^"]*"|'[^']*')|(?!\\s*["']))[^<>=]*)*>`;
+    TAG_RE = new RegExp(`<[a-zA-Z!/?]${TAG_REST}`, "g");
     LOOSE_TAG_RE = /<[a-zA-Z!/?][^<>]*>/g;
     tagName = (tag) => /^<\/?([a-zA-Z][^\s/>]*)/.exec(tag)?.[1]?.toLowerCase() ?? "";
+    closeTagSource = (name) => `</${name}(?=[\\s/>])[^<>]*>`;
     CLOSE_TAG_RE = /* @__PURE__ */ new Map();
     RCDATA_ELEMENTS = /* @__PURE__ */ new Set(["title"]);
     SELF_CLOSING_FOREIGN = /* @__PURE__ */ new Set(["svg", "math"]);
     HEAD_CONTENT = /* @__PURE__ */ new Set(["title", "meta", "link", "base", "style", "script", "noscript", "template"]);
     HEAD_RAW = /* @__PURE__ */ new Set(["title", "style", "script", "noscript", "template"]);
+    TEMPLATE_PIECE = new RegExp(`<!--|<(template|script|style)(?=[\\s/>])|${closeTagSource("template")}`, "gi");
+    COMMENT_END = /-->/g;
     TAG_OPEN = /<([a-zA-Z][a-zA-Z0-9-]*)(?=[\s/>])/y;
     VOID_ELEMENTS = /* @__PURE__ */ new Set([
       "area",
@@ -1713,6 +1775,8 @@ var init_html = __esm({
     CHROME_ELEMENTS = ["nav", "footer"];
     RAW_TEXT_ELEMENTS = /* @__PURE__ */ new Set(["script", "style"]);
     METADATA_HIDDEN = ["script", "style", "template", "svg"];
+    META_TAGS = new RegExp(`<meta(?=[\\s/>])${TAG_REST}`, "gi");
+    HEAD_LINKS = new RegExp(`<(link|meta)(?=[\\s/>])${TAG_REST}`, "gi");
   }
 });
 function npxTimeoutMs() {
@@ -1886,6 +1950,15 @@ async function viaOcr(bytes) {
   if ("declined" in r3) return r3.declined === "tools" ? { unavailable: true } : { budgetSpent: true };
   return { failure: "ocr: the conversion failed on this document" };
 }
+function isGlyphCodes(text2) {
+  let word = 0;
+  let other = 0;
+  for (const c of text2) {
+    if (/[\p{L}\p{N}\p{M}]/u.test(c)) word++;
+    else if (!/[\s_\-.=]/.test(c)) other++;
+  }
+  return word + other >= 200 && word < 0.6 * (word + other);
+}
 async function runRung(id, bytes, opts) {
   try {
     if (id === "pdf-inspector") return await viaNpx(id, PDF_INSPECTOR_SPEC, ["-"], bytes);
@@ -1893,10 +1966,11 @@ async function runRung(id, bytes, opts) {
     if (id === "pdftotext") return await viaPdftotext(bytes);
     if (id === "ocr") return await viaOcr(bytes);
     if (id === "firecrawl") {
-      const text2 = opts.firecrawl ? await opts.firecrawl() : void 0;
-      return text2 === void 0 ? {} : { text: text2 };
+      const text22 = opts.firecrawl ? await opts.firecrawl() : void 0;
+      return text22 === void 0 ? {} : { text: text22 };
     }
-    return { text: pdfToText(bytes) };
+    const text2 = pdfToText(bytes);
+    return isGlyphCodes(text2) ? { failure: "native: this PDF numbers its glyphs itself, and the built-in reader does not follow font tables" } : { text: text2 };
   } catch {
     return {};
   }
@@ -2268,6 +2342,7 @@ function wordText(xml2, budget, styles) {
   let fallback = 0;
   let tabStops = 0;
   let moved = 0;
+  const columns = (attrs2) => Math.min(MAX_COLUMNS, Math.max(1, Number(attr(attrs2, "w:val")) || 1));
   const add2 = (p, s) => {
     if (p && !moved && budget.take(s.length)) p.text += s;
   };
@@ -2296,8 +2371,14 @@ function wordText(xml2, budget, styles) {
         if (prefix2) p.prefix = prefix2;
       } else if (n4 === "numPr" && p && !p.prefix) p.prefix = "- ";
       else if (n4 === "tbl") tables.push({ rows: [] });
-      else if (n4 === "tr" && table2) table2.row = [];
-      else if (n4 === "tc" && table2) table2.cell = [];
+      else if (n4 === "tr" && table2) {
+        table2.row = [];
+        table2.covered = 0;
+      } else if (n4 === "tc" && table2) {
+        table2.cell = [];
+        table2.span = 1;
+      } else if (n4 === "gridBefore" && table2?.row && !table2.cell) table2.covered = columns(attrs2);
+      else if (n4 === "gridSpan" && table2?.cell) table2.span = columns(attrs2);
     },
     close(name) {
       const n4 = local(name);
@@ -2314,7 +2395,9 @@ function wordText(xml2, budget, styles) {
         const p = paragraphs.pop();
         if (p?.text.trim()) emit(table2?.cell ? p.text.trim() : p.prefix ? p.prefix + p.text.trim() : p.text.trimEnd());
       } else if (n4 === "tc" && table2?.row && table2.cell) {
+        for (let k = table2.covered ?? 0; k > 0 && table2.row.length < MAX_COLUMNS; k--) table2.row.push("");
         table2.row.push(table2.cell.join(" "));
+        table2.covered = (table2.span ?? 1) - 1;
         table2.cell = void 0;
       } else if (n4 === "tr" && table2?.row) {
         keepRow(table2, table2.row);
@@ -2700,8 +2783,8 @@ function readOffice(bytes) {
   try {
     const text2 = packageText(bytes, new Budget()).replace(/\n{3,}/g, "\n\n").trim();
     if (text2.length <= MAX_OUTPUT_CHARS) return { text: text2 };
-    const lineEnd = text2.lastIndexOf("\n", MAX_OUTPUT_CHARS);
-    return { text: text2.slice(0, lineEnd < 0 ? MAX_OUTPUT_CHARS : lineEnd) };
+    const lineEnd2 = text2.lastIndexOf("\n", MAX_OUTPUT_CHARS);
+    return { text: text2.slice(0, lineEnd2 < 0 ? MAX_OUTPUT_CHARS : lineEnd2) };
   } catch (e) {
     return { failure: e instanceof Refused ? e.message : "the built-in reader could not parse it" };
   }
@@ -3019,6 +3102,11 @@ function trimTrailing(s, ch) {
   let end = s.length;
   while (end > 0 && s[end - 1] === ch) end--;
   return s.slice(0, end);
+}
+function cutText(s, max) {
+  if (s.length <= max) return s;
+  const code = s.charCodeAt(max - 1);
+  return s.slice(0, code >= 55296 && code <= 56319 ? max - 1 : max);
 }
 function trimBlankLines(s) {
   let start = 0;
@@ -3612,7 +3700,7 @@ function seconds(stamp2) {
   const parts = stamp2.replace(",", ".").split(":").map(Number);
   return parts.reduce((acc, p) => acc * 60 + p, 0);
 }
-function decode(text2) {
+function decode2(text2) {
   return text2.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole2, name) => {
     if (name[0] === "#") {
       const code = name[1] === "x" || name[1] === "X" ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
@@ -3725,7 +3813,7 @@ var init_vtt = __esm({
     TIMING = /^((?:\d+:)?\d{1,2}:\d{2}[.,]\d{3})\s+-->\s+((?:\d+:)?\d{1,2}:\d{2}[.,]\d{3})/;
     MIN_CUE_S = 0.05;
     ENTITIES2 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", lrm: "", rlm: "" };
-    clean = (line2) => decode(line2.replace(/<[^<>]*>/g, "").replace(/\{\\[^{}]*\}/g, "")).replace(/\s+/g, " ").trim();
+    clean = (line2) => decode2(line2.replace(/<[^<>]*>/g, "").replace(/\{\\[^{}]*\}/g, "")).replace(/\s+/g, " ").trim();
     SENTENCE_END = /(?<![.!?…])[.!?…]+["'”’)\]]*(?=\s|$)/g;
     ENDS_SENTENCE = /(?<![.!?…])[.!?…]+["'”’)\]]*$/;
     MAX_SEGMENT_S = 30;
@@ -4096,10 +4184,34 @@ var init_private_dir = __esm({
 function spentSlackMs(budgetMs) {
   return budgetMs === void 0 ? 0 : Math.min(25, budgetMs / 4);
 }
+function fenceAfter(line2, open2) {
+  const m = FENCE_LINE.exec(line2);
+  if (!m) return open2;
+  const run3 = m[1];
+  if (open2) return run3[0] === open2.ch && run3.length >= open2.len && m[2].trim() === "" ? void 0 : open2;
+  return run3[0] === "`" && m[2].includes("`") ? void 0 : { ch: run3[0], len: run3.length };
+}
+function cutAround(text2, max, covers) {
+  if (text2.length <= max) return 0;
+  const step = Math.max(1, Math.floor(max / 2));
+  let at = 0;
+  let best = covers(text2.slice(0, max));
+  for (let i = step; i < text2.length; i += step) {
+    const n4 = covers(text2.slice(i, i + max));
+    if (n4 > best) {
+      best = n4;
+      at = i;
+    }
+  }
+  if (at && (text2.charCodeAt(at) & 64512) === 56320) at++;
+  const space = at ? text2.slice(at, at + 40).search(/\s/) : -1;
+  return space < 0 || covers(text2.slice(at + space + 1, at + space + 1 + max)) < best ? at : at + space + 1;
+}
 var REDIRECT_STATUS;
 var DOT_SEGMENT;
 var MAX_IDENT;
 var DEFAULT_MAX_RESPONSE_BYTES;
+var FENCE_LINE;
 var init_shared = __esm({
   "src/shared.ts"() {
     "use strict";
@@ -4107,6 +4219,7 @@ var init_shared = __esm({
     DOT_SEGMENT = /^(?:\.|%2e){1,2}$/i;
     MAX_IDENT = 64;
     DEFAULT_MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
+    FENCE_LINE = /^\s*(`{3,}|~{3,})([^\n]*)$/;
   }
 });
 function escapeRegExp(s) {
@@ -4304,14 +4417,12 @@ function buildMatcher(question, max = 8) {
 }
 function nearestHeading(lines, anchor) {
   let heading;
-  let inFence = false;
+  let fence2;
   for (let i = 0; i <= anchor && i < lines.length; i++) {
     const line2 = lines[i];
-    if (/^\s*(```|~~~)/.test(line2)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (inFence) continue;
+    const before = fence2;
+    fence2 = fenceAfter(line2, fence2);
+    if (before || fence2) continue;
     const title = atxTitle(line2);
     if (title) heading = title;
   }
@@ -4367,6 +4478,7 @@ var init_text = __esm({
     init_brand();
     init_url();
     init_shared();
+    init_trim();
     init_qualified();
     STOPWORDS = /* @__PURE__ */ new Set([
       "the",
@@ -4704,7 +4816,7 @@ function doiFromUrl(url) {
   } catch {
     return void 0;
   }
-  const decode2 = (s) => {
+  const decode3 = (s) => {
     try {
       return decodeURIComponent(s);
     } catch {
@@ -4712,14 +4824,14 @@ function doiFromUrl(url) {
     }
   };
   if (/(^|\.)(dx\.)?doi\.org$/.test(host)) {
-    const doi2 = normalizeDoi(decode2(trimTrailing(path2.replace(/^\/+/, ""), "/")));
+    const doi2 = normalizeDoi(decode3(trimTrailing(path2.replace(/^\/+/, ""), "/")));
     return /^10\.\d{4,9}\//.test(doi2) ? doi2 : void 0;
   }
   const m = /\/doi(?:\/(?:abs|full|pdf|epdf|e?pub))?\/(10\.\d{4,9}\/[^\s?#]+)/i.exec(path2);
-  if (m) return normalizeDoi(trimTrailing(decode2(m[1]), "/"));
+  if (m) return normalizeDoi(trimTrailing(decode3(m[1]), "/"));
   const loose = /(?:^|[/=])(10\.\d{4,9}\/[^\s?#&]+)/.exec(`${path2}${search2}`);
   if (!loose) return void 0;
-  let doi = normalizeDoi(trimTrailing(decode2(loose[1]), "/")).replace(/\.pdf$/, "");
+  let doi = normalizeDoi(trimTrailing(decode3(loose[1]), "/")).replace(/\.pdf$/, "");
   if (doi.startsWith("10.1101/")) doi = doi.replace(/\.(?:full|abstract|supplementary-material|article-info|article-metrics)$/, "").replace(/v\d+$/, "");
   return doi;
 }
@@ -4858,12 +4970,13 @@ function dedupeNearDuplicates(items, opts = {}) {
       kept.push({ it });
       continue;
     }
-    simhashLanes(opts.tokensOf ? opts.tokensOf(it) : tokenize(text2, false), lanes);
+    const tokens = opts.tokensOf ? opts.tokensOf(it) : tokenize(text2, false);
+    simhashLanes(tokens, lanes);
     const hi = lanes[0];
     const lo = lanes[1];
     let at = -1;
     for (let k = 0; k < hashed.length; k++) {
-      if (popcount32(his[k] ^ hi) + popcount32(los[k] ^ lo) <= maxBits) {
+      if (popcount32(his[k] ^ hi) + popcount32(los[k] ^ lo) <= maxBits && (tokens.length || hashed[k].it.text === text2)) {
         at = k;
         break;
       }
@@ -5169,8 +5282,9 @@ function readKept(dir2) {
     return run3 && markdown !== void 0 ? { ...run3, markdown } : void 0;
   });
 }
-function writeRun(dir2, segments, markdown, meta2) {
+function writeRun(dir2, segments, markdown, meta2, also) {
   replaceRun(dir2, (next2) => {
+    also?.(next2);
     writeFileSync5(join6(next2, "segments.json"), `${JSON.stringify(segments, null, 1)}
 `);
     writeFileSync5(join6(next2, "TRANSCRIPT.md"), markdown);
@@ -5449,6 +5563,7 @@ function replaceFrames(runDir2, staged, files, describe22) {
 }
 async function extractFrames(runDir2, opts = {}) {
   if (isNoWrite()) return { ok: false, reason: "frames are image files, and nothing may be written (NO_WRITE)" };
+  const before = opts.file === void 0 ? "" : fileState(resolve2(opts.file));
   const run3 = readVideoRun(runDir2);
   if (!run3) return { ok: false, reason: `no video run in ${runDir2} \u2014 fetch the video first` };
   const deps = videoDeps(opts.deps);
@@ -5538,6 +5653,7 @@ async function extractFrames(runDir2, opts = {}) {
     const dropped = candidates2.length - kept.length;
     const sceneNote = scenes.ok ? "" : `; scene detection failed (${lastLine2(scenes.stderr)})`;
     const note = `${plural(placed.length, "frame")} (effort ${effort}: at most ${FRAME_EFFORT[effort]}) from ${plural(candidates2.length, "candidate")} \u2014 scene changes above ${SCENE_THRESHOLD}, one per chapter start, ${plural(dropped, "near-duplicate")} dropped${sceneNote}`;
+    if (local2 !== void 0 && fileState(local2) !== before) return { ok: false, reason: `${local2} changed while its frames were taken: extract them again` };
     const framesDir = join7(runDir2, "frames");
     const markdown = join7(runDir2, "FRAMES.md");
     try {
@@ -5568,6 +5684,7 @@ var JPEG_FILTER;
 var plural;
 var fileStamp;
 var lstat2;
+var fileState;
 var init_frames = __esm({
   "src/video/frames.ts"() {
     "use strict";
@@ -5591,6 +5708,10 @@ var init_frames = __esm({
     plural = (n4, word) => `${n4} ${word}${n4 === 1 ? "" : "s"}`;
     fileStamp = (t) => formatStamp(t).replace(/:/g, "-");
     lstat2 = (path2) => lstatSync3(path2, { throwIfNoEntry: false });
+    fileState = (path2) => {
+      const s = statSync2(path2, { bigint: true, throwIfNoEntry: false });
+      return s ? `${s.ino} ${s.size} ${s.mtimeNs}` : "";
+    };
   }
 });
 var lastLine;
@@ -5602,7 +5723,9 @@ var init_local = __esm({
     "use strict";
     init_brand();
     init_no_write();
+    init_align();
     init_frames();
+    init_generation();
     init_ladder3();
     init_markdown();
     init_run();
@@ -6639,7 +6762,7 @@ var init_ask = __esm({
 });
 function isLaunchable(path2) {
   try {
-    if (!statSync3(path2).isFile()) return false;
+    if (!statSync4(path2).isFile()) return false;
     if (process.platform !== "win32") accessSync2(path2, constants3.X_OK);
     return true;
   } catch {
@@ -6871,32 +6994,32 @@ function readProfileKind(name = "default") {
 }
 function writeProfileKind(name, kind) {
   ensurePrivateDir(profileDir(name));
-  writeFileSync7(profileKindFile(name), `${kind}
+  writeFileSync8(profileKindFile(name), `${kind}
 `, { mode: 384 });
 }
 function profileKeychainFile(name = "default") {
   return join10(profileDir(name), `.${brand().name}-keychain`);
 }
 function hasSystemKeyring(platform = process.platform, home = homedir2(), environment = process.env) {
-  if (platform === "darwin") return MAC_KEYCHAINS.some((parts) => existsSync6(join10(home, ...parts)));
+  if (platform === "darwin") return MAC_KEYCHAINS.some((parts) => existsSync7(join10(home, ...parts)));
   if (platform !== "linux") return true;
   if (environment.DBUS_SESSION_BUS_ADDRESS) return true;
-  return !!environment.XDG_RUNTIME_DIR && existsSync6(join10(environment.XDG_RUNTIME_DIR, "bus"));
+  return !!environment.XDG_RUNTIME_DIR && existsSync7(join10(environment.XDG_RUNTIME_DIR, "bus"));
 }
 function keyringArgs(name, platform, hasKeyring, home = homedir2()) {
   if (platform === "linux") return hasKeyring ? [] : ["--password-store=basic"];
   if (platform !== "darwin") return [];
   const file = profileKeychainFile(name);
   const flag = ["--use-mock-keychain"];
-  if (existsSync6(file)) return flag;
+  if (existsSync7(file)) return flag;
   if (hasKeyring) return [];
   const dir2 = profileDir(name);
-  if (existsSync6(join10(dir2, "Local State")) && !realish(dir2).startsWith(realish(home) + sep)) {
+  if (existsSync7(join10(dir2, "Local State")) && !realish(dir2).startsWith(realish(home) + sep)) {
     throw new UsageError(
       `the profile "${name}" (${dir2}) holds logins encrypted with a macOS keychain, and HOME=${home} has none: run with the HOME it was made in, or use another profile (\`--profile\`)`
     );
   }
-  writeFileSync7(file, "mock\n", { mode: 384 });
+  writeFileSync8(file, "mock\n", { mode: 384 });
   return flag;
 }
 function ensurePrivateDir(path2) {
@@ -7011,7 +7134,7 @@ function staleReason(path2, raw, staleMs, now) {
   }
   if (Number.isNaN(at)) {
     try {
-      at = statSync5(path2).mtimeMs;
+      at = statSync6(path2).mtimeMs;
     } catch {
       return "gone";
     }
@@ -7157,11 +7280,11 @@ function extensionDirs(raw) {
     if (!isAbsolute2(dir2)) throw new UsageError(`${name} takes absolute paths, not ${JSON.stringify(dir2)}`);
     let isDir = false;
     try {
-      isDir = statSync6(dir2).isDirectory();
+      isDir = statSync7(dir2).isDirectory();
     } catch {
     }
     if (!isDir) throw new UsageError(`${name}: no such directory: ${dir2}`);
-    if (!existsSync8(join12(dir2, "manifest.json"))) {
+    if (!existsSync9(join12(dir2, "manifest.json"))) {
       throw new UsageError(`${name}: ${dir2} has no manifest.json \u2014 name the unpacked extension's own folder, the one that holds manifest.json`);
     }
     return dir2;
@@ -8059,17 +8182,20 @@ function fragmentText(html) {
 }
 function spanAttr(attrs2, name) {
   const n4 = Number.parseInt(attrs2.get(name) ?? "", 10);
-  return Number.isFinite(n4) && n4 >= 1 ? Math.min(n4, 100) : 1;
+  if (name === "rowspan" && n4 === 0) return MAX_ROWSPAN;
+  return Number.isFinite(n4) && n4 >= 1 ? Math.min(n4, name === "colspan" ? MAX_COLSPAN : MAX_ROWSPAN) : 1;
 }
 function expand(rows) {
   const grid = rows.map(() => []);
   let slots = 0;
+  let groupEnd = 0;
   for (let r3 = 0; r3 < rows.length; r3++) {
+    while (groupEnd <= r3 || groupEnd < rows.length && rows[groupEnd].group === rows[r3].group) groupEnd++;
     const out = grid[r3];
     let c = 0;
-    for (const cell22 of rows[r3]) {
+    for (const cell22 of rows[r3].cells) {
       while (out[c] !== void 0) c++;
-      const down = Math.min(cell22.rowspan, rows.length - r3);
+      const down = Math.min(cell22.rowspan, groupEnd - r3);
       slots += down * cell22.colspan;
       if (slots > MAX_SLOTS) return void 0;
       for (let j = 0; j < down; j++) for (let i = 0; i < cell22.colspan; i++) grid[r3 + j][c + i] = cell22.text;
@@ -8082,7 +8208,7 @@ function expand(rows) {
 }
 function extractTables(html) {
   const src2 = dropElements(html, NOT_RENDERED, RAW_TEXT_ELEMENTS);
-  const tag = /<(\/?)(table|caption|thead|tbody|tfoot|tr|td|th)(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+  const tag = new RegExp(`<(/?)(table|caption|thead|tbody|tfoot|tr|td|th)(?=[\\s/>])${TAG_REST}`, "gi");
   const done = [];
   const stack = [];
   let order = 0;
@@ -8116,8 +8242,7 @@ function extractTables(html) {
       top.endRow();
       top.inCaption = !closing;
     } else {
-      top.endRow();
-      top.inHead = name === "thead" && !closing;
+      top.groupBoundary(name === "thead" && !closing);
     }
   }
   while (stack.length) closeTable(stack, done);
@@ -8132,9 +8257,10 @@ function closeTable(stack, done) {
   const flat2 = [caption, ...t.rows.flatMap((r3) => r3.cells.map((c) => c.text))].filter(Boolean).join(" ");
   stack[stack.length - 1]?.nested(flat2);
 }
-function buildTable(rows, caption) {
+function buildTable(all, caption) {
+  const rows = all.filter((r3) => r3.cells.length);
   if (!rows.length) return void 0;
-  const grid = expand(rows.map((r3) => r3.cells));
+  const grid = expand(all)?.filter((_, i) => all[i].cells.length);
   if (!grid) return void 0;
   let headers = [];
   let body = grid;
@@ -8164,6 +8290,8 @@ function tableToMarkdown(table2) {
   return out.join("\n");
 }
 var collapse;
+var MAX_COLSPAN;
+var MAX_ROWSPAN;
 var MAX_SLOTS;
 var NOT_RENDERED;
 var MAX_DEPTH;
@@ -8174,6 +8302,8 @@ var init_tables = __esm({
     init_entities();
     init_html();
     collapse = (s) => s.replace(/\s+/g, " ").trim();
+    MAX_COLSPAN = 100;
+    MAX_ROWSPAN = 65534;
     MAX_SLOTS = 1e6;
     NOT_RENDERED = ["script", "style", "template", "svg", "select", "datalist"];
     MAX_DEPTH = 8;
@@ -8186,6 +8316,9 @@ var init_tables = __esm({
       caption = [];
       inCaption = false;
       inHead = false;
+      group = 0;
+      /** How many of the next rows a rowspan above still covers. */
+      covered = 0;
       row;
       cell;
       /** Text between two table tags: it belongs to the open cell, else the caption. */
@@ -8199,7 +8332,14 @@ var init_tables = __esm({
       }
       startRow() {
         this.inCaption = false;
-        this.row = { cells: [], head: this.inHead };
+        this.row = { cells: [], head: this.inHead, group: this.group };
+      }
+      /** The tag of a row group, opening or closing: the open row ends, and so does every rowspan. */
+      groupBoundary(inHead) {
+        this.endRow();
+        this.inHead = inHead;
+        this.group++;
+        this.covered = 0;
       }
       startCell(header2, attrs2) {
         this.endCell();
@@ -8214,7 +8354,10 @@ var init_tables = __esm({
       }
       endRow() {
         this.endCell();
-        if (this.row?.cells.length) this.rows.push(this.row);
+        if (this.row && (this.row.cells.length || this.covered > 0)) {
+          this.rows.push(this.row);
+          this.covered = this.row.cells.reduce((n4, c) => Math.max(n4, c.rowspan), this.covered) - 1;
+        }
         this.row = void 0;
       }
     };
@@ -8355,26 +8498,94 @@ function markdownAgainst(html, base3, fullPage) {
 function withoutNul(html) {
   return html.includes(NUL) ? html.split(NUL).join("\uFFFD") : html;
 }
-function flank(marker, core, start, end) {
-  const link = core.includes("](");
-  const movable = (i) => {
-    const c = core[i];
-    if (!(c === " " || FLANK_PUNCT.test(c)) || MARKUP_CHARS.includes(c) || core[i - 1] === "\\") return false;
-    return c === "(" || c === ")" ? !link : !(c === "!" && core[i + 1] === "[");
-  };
+function writeEmphasis(s) {
+  if (!MARK.test(s)) return s;
+  const texts = [];
+  const runs = [];
+  const open2 = [];
   let from = 0;
-  let to = core.length;
-  if (start) while (from < to && movable(from)) from++;
-  if (end) while (to > from && movable(to - 1)) to--;
-  if (from === to) return core;
-  return `${core.slice(0, from)}${marker}${core.slice(from, to)}${marker}${core.slice(to)}`;
+  for (const m of s.matchAll(MARKS_G)) {
+    if (m.index > from || !runs.length) {
+      texts.push(s.slice(from, m.index));
+      runs.push([]);
+    }
+    from = m.index + 1;
+    const run3 = runs[runs.length - 1];
+    const kind = m[0] <= MARKS.em[1] ? "em" : "strong";
+    if (m[0] === MARKS[kind][0]) {
+      const last2 = run3[run3.length - 1];
+      if (last2 && !last2.opens && last2.kind === kind) {
+        run3.pop();
+        open2.push(last2.other);
+        continue;
+      }
+      const mark = { kind, opens: true };
+      open2.push(mark);
+      run3.push(mark);
+    } else {
+      const other = open2.pop();
+      const mark = { kind, opens: false, other };
+      other.other = mark;
+      run3.push(mark);
+    }
+  }
+  texts.push(s.slice(from));
+  for (const [i, run3] of runs.entries()) place(run3, texts, i);
+  let out = "";
+  for (const [i, text2] of texts.entries()) {
+    const marks = (runs[i] ?? []).map((m) => m.dropped ? "" : m.kind === "em" ? "*" : "**").join("");
+    const image = !marks && runs[i] && texts[i + 1].startsWith("[") && /(?:^|[^\\])!$/.test(text2.slice(-2));
+    out += (image ? `${text2.slice(0, -1)}\\!` : text2) + marks;
+  }
+  return out;
+}
+function place(run3, texts, i) {
+  const drop = (marks) => {
+    for (const m of marks) m.dropped = m.other.dropped = true;
+  };
+  const left = (opens2) => run3.filter((m) => !m.dropped && m.opens === opens2);
+  if (left(false).length && left(true).length && (kindAt(texts[i], -1) !== kindAt(texts[i + 1], 1) || run3.length > 2)) {
+    drop(run3.filter((m) => m.kind === "em"));
+    if (left(false).length) drop(left(true));
+  }
+  const closes = left(false).length > 0;
+  if (closes === left(true).length > 0) return;
+  const inner = closes ? texts[i] : texts[i + 1];
+  if (kindAt(inner, closes ? -1 : 1) !== "punct" || kindAt(closes ? texts[i + 1] : texts[i], closes ? 1 : -1) !== "word") return;
+  const moved = movedOut(inner, closes);
+  if (moved === void 0) {
+    drop(left(!closes));
+    return;
+  }
+  if (closes) {
+    texts[i] = inner.slice(0, inner.length - moved);
+    texts[i + 1] = inner.slice(inner.length - moved) + texts[i + 1];
+  } else {
+    texts[i] += inner.slice(0, moved);
+    texts[i + 1] = inner.slice(moved);
+  }
+}
+function kindAt(text2, side2) {
+  const c = side2 === 1 ? String.fromCodePoint(text2.codePointAt(0) ?? 32) : /[\s\S][\udc00-\udfff]?$/.exec(text2.slice(-2))?.[0] ?? " ";
+  return /^\s/.test(c) ? "space" : PUNCT.test(c) ? "punct" : "word";
+}
+function movedOut(text2, atEnd) {
+  const units = text2.match(UNIT);
+  if (atEnd) units.reverse();
+  const link = text2.includes("](") || text2.includes("![");
+  let n4 = 0;
+  for (const u of units) {
+    if (u.length === 1 && ("`[]".includes(u) || link && "()!".includes(u))) return void 0;
+    if (!/^\s/.test(u) && !PUNCT.test(u)) return n4;
+    n4 += u.length;
+  }
+  return void 0;
 }
 function wrapInline(f3, core, inHeading) {
   switch (f3.kind) {
     case "em":
-      return `*${core}*`;
     case "strong":
-      return `**${core}**`;
+      return MARKS[f3.kind][0] + core + MARKS[f3.kind][1];
     case "code": {
       const code = core.replace(/\s+/g, " ");
       const ticks = "`".repeat(longestRun(code, "`") + 1);
@@ -8382,7 +8593,7 @@ function wrapInline(f3, core, inHeading) {
       return `${ticks}${pad22}${code}${pad22}${ticks}`;
     }
     default:
-      if (inHeading && PERMALINK_TEXT.test(core)) return "";
+      if (inHeading && PERMALINK_TEXT.test(core.replace(MARKS_G, ""))) return "";
       if (inHeading && f3.self) return core;
       return `[${core.replace(/\n{2,}/g, "\n")}](${destination(f3.href)})`;
   }
@@ -8475,9 +8686,11 @@ var MAX_BLOCK_DEPTH;
 var MAX_INLINE_DEPTH;
 var INLINE_KIND;
 var Writer;
-var FLANK_PUNCT;
-var FLANK_WORD;
-var MARKUP_CHARS;
+var MARKS;
+var MARK;
+var MARKS_G;
+var PUNCT;
+var UNIT;
 var PERMALINK_TEXT;
 var HTML_SPACE;
 var ALWAYS_SYNTAX;
@@ -8524,15 +8737,17 @@ var init_markdown2 = __esm({
       needBlank = false;
       /** The list closed last: its container's depth, its kind, and how many lines were written by then. */
       closedList;
-      /** An emphasis just written that ends in punctuation, whose closing marker a letter pushed next would spoil. */
-      flanked;
+      /** The code span just written, which one that touches it joins: two fences side by side are neither's. */
+      code;
       text(raw) {
-        const decoded2 = decodeEntities(raw.includes("<") ? raw.replace(LOOSE_TAG_RE, " ") : raw).replace(HTML_SPACE, " ");
+        const decoded2 = decodeEntities(raw.includes("<") ? raw.replace(LOOSE_TAG_RE, " ") : raw).replace(HTML_SPACE, " ").replace(MARKS_G, "");
         if (!decoded2) return;
         const core = decoded2.trim();
-        if (decoded2[0] === " ") this.space();
-        if (core) this.push(this.inCode() ? core : escapeText(core, { before: this.joinsBefore(decoded2[0] !== " "), after: decoded2[decoded2.length - 1] !== " " }));
-        if (core && decoded2[decoded2.length - 1] === " ") this.space();
+        const lead = !decoded2.startsWith(core);
+        const trail = !decoded2.endsWith(core);
+        if (lead || !core) this.space();
+        if (core) this.push(this.inCode() ? core : escapeText(core, { before: this.joinsBefore(!lead), after: !trail }));
+        if (core && trail) this.space();
       }
       space() {
         if (this.parts.length) this.pendingSpace = true;
@@ -8653,9 +8868,9 @@ var init_markdown2 = __esm({
       flush() {
         const open2 = this.frames.map((f3) => ({ ...f3 }));
         while (this.frames.length) this.wrap(this.frames.pop());
-        const text2 = this.parts.join("");
+        const text2 = writeEmphasis(this.parts.join(""));
         this.parts = [];
-        this.flanked = void 0;
+        this.code = void 0;
         this.pendingSpace = false;
         this.frames = open2.map((f3) => ({ ...f3, start: 0 }));
         const level = this.heading;
@@ -8694,11 +8909,6 @@ var init_markdown2 = __esm({
         return this.lines.join("\n").trimEnd();
       }
       push(markdown) {
-        const f3 = this.flanked;
-        this.flanked = void 0;
-        if (f3 && !this.pendingSpace && f3.at === this.parts.length - 1 && FLANK_WORD.test(markdown[0] ?? "")) {
-          this.parts[f3.at] = flank(f3.marker, f3.core, f3.start, true);
-        }
         if (this.pendingSpace) this.parts.push(" ");
         this.pendingSpace = false;
         this.parts.push(markdown);
@@ -8722,23 +8932,24 @@ var init_markdown2 = __esm({
         if (f3.inert) return;
         const trailing = this.pendingSpace;
         this.pendingSpace = false;
-        if (this.flanked && this.flanked.at >= f3.start) this.flanked = void 0;
         const content = this.parts.splice(f3.start).join("");
-        const core = content.trim();
+        let core = content.trim();
         const lead = content.slice(0, content.length - content.trimStart().length);
         const trail = content.slice(content.trimEnd().length);
         this.whitespace(lead);
         if (core) {
-          let markdown = wrapInline(f3, core, this.heading > 0);
+          if (f3.kind === "code") {
+            const before = this.code;
+            if (before && !this.pendingSpace && before.at === this.parts.length - 1 && (this.frames[this.frames.length - 1]?.start ?? 0) <= before.at) {
+              core = before.core + core;
+              this.parts.pop();
+            }
+            this.code = { at: this.parts.length + Number(this.pendingSpace), core };
+          } else if (this.code && this.code.at >= f3.start) this.code = void 0;
+          const markdown = wrapInline(f3, core, this.heading > 0);
           const last2 = this.parts.length - 1;
           if (f3.kind === "a" && markdown && !this.pendingSpace && this.parts[last2]?.endsWith("!")) this.parts[last2] = `${this.parts[last2].slice(0, -1)}\\!`;
-          const marker = f3.kind === "em" ? "*" : f3.kind === "strong" ? "**" : "";
-          if (marker) {
-            const start = !this.pendingSpace && FLANK_WORD.test(this.parts[last2]?.slice(-1) ?? "") && FLANK_PUNCT.test(core[0]);
-            if (start) markdown = flank(marker, core, true, false);
-            this.push(markdown);
-            if (FLANK_PUNCT.test(core[core.length - 1])) this.flanked = { at: this.parts.length - 1, marker, core, start };
-          } else this.push(markdown);
+          this.push(markdown);
         }
         this.whitespace(trail);
         if (trailing) this.space();
@@ -8773,9 +8984,11 @@ var init_markdown2 = __esm({
         return false;
       }
     };
-    FLANK_PUNCT = /[\p{P}\p{S}]/u;
-    FLANK_WORD = /[^\s\p{P}\p{S}]/u;
-    MARKUP_CHARS = "\\*`[]";
+    MARKS = { em: ["\uFDD0", "\uFDD1"], strong: ["\uFDD2", "\uFDD3"] };
+    MARK = /[\ufdd0-\ufdd3]/;
+    MARKS_G = /[\ufdd0-\ufdd3]/g;
+    PUNCT = /[\p{P}\p{S}]/u;
+    UNIT = /\\[!-/:-@[-`{-~]|[\s\S]/gu;
     PERMALINK_TEXT = /^(?:¶|#|§|🔗)$/u;
     HTML_SPACE = /[ \t\n\r\f]+/g;
     ALWAYS_SYNTAX = /[\\`*[\]]/g;
@@ -8785,7 +8998,7 @@ var init_markdown2 = __esm({
     STRIKE = /~(?=~)|(?<=[^\t\n\f\r\p{Zs}])~/gu;
     OPEN_END = /(?:<|&#?[a-zA-Z0-9]*)$/;
     UNFOLLOWABLE = /^(?:javascript|vbscript|data):/i;
-    BASE_TAG = /<base(?=[\s/>])[^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/gi;
+    BASE_TAG = new RegExp(`<base(?=[\\s/>])${TAG_REST}`, "gi");
     LANGUAGE_CLASS = /(?:^|\s)(?:(?:language|lang|highlight(?:-source)?)-|brush:\s*)([\w+#.-]+)/i;
     NO_LANGUAGE = /* @__PURE__ */ new Set(["none", "nohighlight", "plaintext"]);
     LAYOUT_INSIDE = /<(?:table|pre)[\s/>]/;
@@ -9888,7 +10101,7 @@ function untrustedStack() {
   }
   for (const p of [top, ...paths]) {
     try {
-      const st = p === top && chosen ? statSync8(p) : lstatSync5(p);
+      const st = p === top && chosen ? statSync9(p) : lstatSync5(p);
       if (st.isSymbolicLink()) return `${p} is a symbolic link`;
       if (st.uid !== uid) return hint(p, `${p} belongs to another user`);
       if (st.mode & 2 && !(st.isDirectory() && st.mode & 512)) return `${p} is writable by anyone`;
@@ -9900,9 +10113,9 @@ function untrustedStack() {
 }
 function writeIfChanged(path2, content) {
   try {
-    if (existsSync10(path2) && readFileSync12(path2, "utf8") === content) return;
+    if (existsSync11(path2) && readFileSync12(path2, "utf8") === content) return;
     mkdirSync7(dirname3(path2), { recursive: true, mode: 448 });
-    writeFileSync8(path2, content);
+    writeFileSync9(path2, content);
   } catch {
   }
 }
@@ -10130,7 +10343,7 @@ function localControl(action, tag, deps) {
   });
   if (!started.pid) return { message: `${tag}: could not start firecrawl-local${started.error ? ` \u2014 ${started.error}` : ""}.`, code: 1 };
   try {
-    writeFileSync8(files.pid, `${started.pid}
+    writeFileSync9(files.pid, `${started.pid}
 `, { mode: 384 });
   } catch {
   }
@@ -10218,7 +10431,7 @@ async function startLocalOnce(deps, opts) {
   const pid = started.pid;
   if (claim === "ours") {
     try {
-      writeFileSync8(files.pid, `${pid}
+      writeFileSync9(files.pid, `${pid}
 ${opts.auto ? "auto\n" : ""}`, { mode: 384 });
     } catch {
     }
@@ -10256,7 +10469,7 @@ function isEmptyFile(path2) {
 }
 function fileAgeMs(path2) {
   try {
-    return Date.now() - statSync8(path2).mtimeMs;
+    return Date.now() - statSync9(path2).mtimeMs;
   } catch {
     return Number.POSITIVE_INFINITY;
   }
@@ -10332,7 +10545,7 @@ function readUpdateAttempt(path2) {
 }
 function writeUpdateAttempt(path2, attempt2) {
   try {
-    writeFileSync8(path2, `${JSON.stringify(attempt2)}
+    writeFileSync9(path2, `${JSON.stringify(attempt2)}
 `, { mode: 384 });
   } catch {
   }
@@ -10437,7 +10650,7 @@ function firecrawlLocalUpdateState(opts = {}, deps = {}) {
   else if (facts.cmp === void 0) state = "unknown";
   else if (facts.cmp > 0) state = "ahead";
   else if (facts.cmp === 0) state = "current";
-  else if (existsSync10(files.updateLock) && updateRunning(files.updateLock)) state = "updating";
+  else if (existsSync11(files.updateLock) && updateRunning(files.updateLock)) state = "updating";
   else if (lastAttempt?.ok === false && Date.now() - lastAttempt.at < UPDATE_RETRY_MS) state = "update-failed";
   else state = "update-available";
   const restartCmp = opts.running && facts.installed ? compareVersions(opts.running, facts.installed) : void 0;
@@ -10489,7 +10702,7 @@ function defaultWhich(cmd) {
     for (const ext of exts) {
       const p = join16(dir2, cmd + ext);
       try {
-        if (!statSync8(p).isFile()) continue;
+        if (!statSync9(p).isFile()) continue;
         if (!win) accessSync3(p, constants4.X_OK);
         return p;
       } catch {
@@ -10500,7 +10713,7 @@ function defaultWhich(cmd) {
 }
 function defaultMtime(path2) {
   try {
-    return statSync8(path2).mtimeMs;
+    return statSync9(path2).mtimeMs;
   } catch {
     return void 0;
   }
@@ -11487,7 +11700,7 @@ function scanInline(s, literals, depth = 0) {
 function inlineText(s) {
   const literals = [];
   const flat2 = scanInline(s, literals).replace(STAR_EMPHASIS, "").replace(UNDERSCORE_EMPHASIS, "").replace(STRIKE2, "");
-  return decodeEntities(flat2).replace(LITERALS, (_, i) => literals[Number(i)] ?? "").replace(/[ \t\u00a0]+/g, " ").trim();
+  return decodeMarkdownEntities(flat2).replace(LITERALS, (_, i) => literals[Number(i)] ?? "").replace(/[ \t\u00a0]+/g, " ").trim();
 }
 function tableCells(line2) {
   const cells = [];
@@ -12017,7 +12230,7 @@ var init_structured = __esm({
     "use strict";
     init_entities();
     init_html();
-    openTag = (name) => new RegExp(`<${name}(?=[\\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>`, "gi");
+    openTag = (name) => new RegExp(`<${name}(?=[\\s/>])${TAG_REST}`, "gi");
     MAX_JSONLD_DEPTH = 32;
     PAGE_TYPE = /(?:Article|Posting|Report|Page|CreativeWork|Review|Recipe)$/;
     isNode = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -12442,7 +12655,7 @@ function restoreInlinePre(line2, blocks) {
   return out.replace(/ {2,}/g, " ").trim();
 }
 function setAsidePre(html, blocks) {
-  const open2 = /<pre(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+  const open2 = new RegExp(`<pre(?=[\\s/>])${TAG_REST}`, "gi");
   const close = closeTagRe("pre");
   let out = "";
   let last2 = 0;
@@ -12670,11 +12883,13 @@ function contentStart(clean3, main2, stats) {
   const notice = [...before.matchAll(LOOSE_TAG_RE)].find((m) => NOTICE.test(m[0]) && !inside(closed, m.index));
   const ids = new Set([...clean3.matchAll(OPENS)].map((m) => m[1]));
   const opened = ids.size ? regions(/\sid\s*=/gi, (open2) => ids.has(htmlAttributes(open2).get("id"))) : [];
-  const sentence = [...before.matchAll(TEXT_BLOCK)].find((m) => {
+  const said = (block, enough) => [...before.matchAll(block)].find((m) => {
     const { len, link } = stats(main2.start + m.index, main2.start + m.index + m[0].length);
-    return link * 2 < len && SENTENCE_END2.test(m[2].replace(LOOSE_TAG_RE, "").trim()) && !inside(closed, m.index) && !inside(opened, m.index);
+    if (link * 2 >= len || inside(closed, m.index) || inside(opened, m.index)) return false;
+    return len >= enough || SENTENCE_END2.test(decodeEntities(m[1].replace(LOOSE_TAG_RE, "")).trim());
   });
-  return Math.min(article.from, ...[notice, sentence].flatMap((m) => m ? [main2.start + m.index] : []));
+  const kept = [notice, said(TEXT_DIV, Number.POSITIVE_INFINITY), said(TEXT_P, PARAGRAPH)];
+  return Math.min(article.from, ...kept.flatMap((m) => m ? [main2.start + m.index] : []));
 }
 function mainContent(html) {
   const rendered = dropElements(html, ["script", "style", "template", "svg"]);
@@ -13129,7 +13344,7 @@ function stripConsentMarkdown(text2) {
 }
 function metaDescriptionOf(html) {
   let og;
-  for (const match of html.matchAll(/<meta\b(?:[^"'<>]|"[^"]*"|'[^']*')*>/gi)) {
+  for (const match of html.matchAll(new RegExp(`<meta(?=[\\s/>])${TAG_REST}`, "gi"))) {
     const attrs2 = htmlAttributes(match[0]);
     const value2 = attrs2.get("content")?.replace(/\s+/g, " ").trim();
     if (!value2) continue;
@@ -13157,7 +13372,7 @@ function focusedSnippet(text2, question, opts = {}) {
       sentences2.push({ text: t, line: i, section: headingTerms.length - 1, terms: matcher.matchLine(t), prose: PROSE_END.test(t) });
     }
   }
-  if (!sentences2.length) return lines.slice(0, 4).join(" ").slice(0, maxChars).trim();
+  if (!sentences2.length) return cutText(lines.slice(0, 4).join(" "), maxChars).trim();
   const df = /* @__PURE__ */ new Map();
   for (const s of sentences2) for (const t of s.terms) df.set(t, (df.get(t) ?? 0) + 1);
   const weight = (t) => Math.log(1 + sentences2.length / (df.get(t) ?? 0.5));
@@ -13188,9 +13403,11 @@ function focusedSnippet(text2, question, opts = {}) {
   const seen = /* @__PURE__ */ new Set();
   const chosen = sentences2.slice(start, end + 1).filter((s) => !seen.has(s.text) && seen.add(s.text));
   const heading = nearestHeading(lines, chosen[0].line);
-  let out = chosen.map((s) => s.text).join(" ");
-  if (heading && !out.startsWith(heading)) out = `${heading} \u2014 ${out}`;
-  return out.slice(0, maxChars).trim();
+  const passage = chosen.map((s) => s.text).join(" ");
+  const lead = heading && !passage.startsWith(heading) ? `${heading} \u2014 ` : "";
+  const from = cutAround(chosen[0].text, Math.max(1, maxChars - lead.length), (piece) => matcher.matchLine(piece).size);
+  const out = lead + passage.slice(from);
+  return cutText(out, maxChars).trim();
 }
 function bestExcerpt(text2, question, maxChars = 360) {
   return focusedSnippet(text2, question, { maxChars, maxSentences: 2 });
@@ -13225,8 +13442,10 @@ var SIDE_WORDS;
 var NOTICE;
 var CLOSED;
 var OPENS;
-var TEXT_BLOCK;
+var TEXT_DIV;
+var TEXT_P;
 var SENTENCE_END2;
+var PARAGRAPH;
 var PDF_URL_RE;
 var PDF_ROUTE_RE;
 var NON_PDF_TAIL_RE;
@@ -13291,7 +13510,7 @@ var init_fetch = __esm({
 ${NUL2}${i}${NUL2}
 `;
     PRE_SLOT_INLINE = new RegExp(`${NUL2}\\d+${NUL2}`, "g");
-    HEADING_OPEN = /<h([1-6])(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+    HEADING_OPEN = new RegExp(`<h([1-6])(?=[\\s/>])${TAG_REST}`, "gi");
     HEADING_BOUNDARY = /<\/h[1-6]\s*>|<h[1-6](?=[\s/>])/gi;
     PERMALINK = /<a\b[^<>]*>\s*(?:(?:¶|#|§|🔗|&para;|&#182;|&#x[bB]6;|&sect;)\s*)?<\/a\s*>/gi;
     visibleLength = (h) => collapsedLength(h, 0, h.length, true);
@@ -13360,8 +13579,10 @@ ${NUL2}${i}${NUL2}
     NOTICE = /\srole\s*=\s*["']?(?:alert|note)(?=["'\s/>])|\sclass\s*=\s*["'][^"']*\b(?:alert|notice|admonition|callout)\b/i;
     CLOSED = /\saria-hidden\s*=\s*["']?true(?=["'\s/>])/i;
     OPENS = /\s(?:aria-controls|data-(?:bs-)?target|popovertarget|commandfor)\s*=\s*["']?#?([\w:.-]+)/gi;
-    TEXT_BLOCK = /<(p|div)(?=[\s>])[^<>]*>([^<]*(?:<(?!\/?(?:p|div|ul|ol|table|form|section)(?=[\s/>]))[^<]*)*)<\/\1\s*>/gi;
+    TEXT_DIV = /<div(?=[\s>])[^<>]*>([^<]*(?:<(?!\/?(?:p|div|ul|ol|table|form|section)(?=[\s/>]))[^<]*)*)<\/div\s*>/gi;
+    TEXT_P = new RegExp(`<p(?=[\\s>])[^<>]*>([^<]*(?:<(?!/?(?:p|li|dt|dd|td|th|${[...CLOSES_P].join("|")})(?=[\\s/>]))[^<]*)*)`, "gi");
     SENTENCE_END2 = /[.!?\u2026\u3002][)"'\u00BB\u201D\u2019]*$/;
+    PARAGRAPH = 40;
     PDF_URL_RE = /\.pdf($|[?#])/i;
     PDF_ROUTE_RE = /\/pdf\/[^/?#]+($|[?#])/i;
     NON_PDF_TAIL_RE = /\.(html?|php|aspx?|jsp|json|xml|txt|md|csv)($|[?#])/i;
@@ -14213,7 +14434,7 @@ var init_read = __esm({
     ASK_GRACE_MS = 15e3;
   }
 });
-var ENGINE_VERSION = "1.43.2";
+var ENGINE_VERSION = "1.43.5";
 init_brand();
 init_pdf();
 init_doc();
@@ -14339,6 +14560,7 @@ init_structured();
 init_charset();
 init_fetch();
 init_html();
+init_trim();
 var OPENERS = /* @__PURE__ */ new Map();
 function openerRe(name) {
   let re = OPENERS.get(name);
@@ -14387,7 +14609,7 @@ function elements(xml2, name, limit = Number.POSITIVE_INFINITY) {
 var OPEN_TAGS = /* @__PURE__ */ new Map();
 function openTags(html, name) {
   let re = OPEN_TAGS.get(name);
-  if (!re) OPEN_TAGS.set(name, re = new RegExp(`<${name}(?=[\\s/>])[^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>`, "gi"));
+  if (!re) OPEN_TAGS.set(name, re = new RegExp(`<${name}(?=[\\s/>])${TAG_REST}`, "gi"));
   return [...markupOnly(html).matchAll(re)].map((m) => m[0]);
 }
 function xmlText(raw) {
@@ -14437,7 +14659,7 @@ function proseText(block, atom, ...names2) {
 }
 var SUMMARY_MAX = 500;
 function clip2(s) {
-  return s && s.length > SUMMARY_MAX ? `${s.slice(0, SUMMARY_MAX).trimEnd()}\u2026` : s;
+  return s && s.length > SUMMARY_MAX ? `${cutText(s, SUMMARY_MAX).trimEnd()}\u2026` : s;
 }
 function resolveUrl2(href2, base3) {
   if (!base3) return href2;
@@ -15160,6 +15382,7 @@ async function awaitHostSlot(url, delayMs = hostDelayMs(), now = Date.now(), sig
     if ((holdUntil.get(host) ?? 0) <= t) return waited;
   }
 }
+var LINK_TAG_RE = new RegExp(`<(a|area)(?=[\\s/>])${TAG_REST}`, "gi");
 init_brand();
 init_fetch();
 init_pool();
@@ -15171,6 +15394,7 @@ init_brand();
 init_fetch();
 init_rank();
 init_trim();
+init_shared();
 function* bracketTokens(text2) {
   let i = text2.indexOf("[");
   let close = -1;
@@ -15192,18 +15416,53 @@ function* bracketTokens(text2) {
   }
 }
 var EVIDENCE_TOKEN = /^E\d+$/;
+var chomp = (line2) => line2.endsWith("\r") ? line2.slice(0, -1) : line2;
 function stripHtmlComments(text2) {
+  const lastClose = text2.lastIndexOf("-->");
+  if (lastClose < 0 || !text2.includes("<!--")) return text2;
   let out = "";
-  let from = 0;
-  for (; ; ) {
-    const open2 = text2.indexOf("<!--", from);
-    if (open2 < 0) break;
-    const close = text2.indexOf("-->", open2 + 4);
-    if (close < 0) break;
-    out += text2.slice(from, open2) + text2.slice(open2, close + 3).replace(/[^\n]/g, " ");
-    from = close + 3;
+  let kept = 0;
+  let fence2;
+  let eol = -1;
+  let blank2 = true;
+  for (let at = 0; at < text2.length; ) {
+    if (at > eol) {
+      const newline = text2.indexOf("\n", at);
+      eol = newline < 0 ? text2.length : newline;
+    }
+    const next2 = blank2 ? fenceAfter(text2.slice(at, eol), fence2) : fence2;
+    const comment = fence2 || next2 ? -1 : commentIn(text2, at, eol, lastClose);
+    if (comment >= 0) {
+      const end = text2.indexOf("-->", comment + 4) + 3;
+      out += text2.slice(kept, comment) + text2.slice(comment, end).replace(/[^\n]/g, " ");
+      blank2 = end > eol || blank2 && text2.slice(at, comment).trim() === "";
+      kept = at = end;
+      continue;
+    }
+    fence2 = next2;
+    at = eol + 1;
+    blank2 = true;
   }
-  return out + text2.slice(from);
+  return out + text2.slice(kept);
+}
+function commentIn(text2, from, to, lastClose) {
+  const line2 = text2.slice(from, to);
+  if (!line2.includes("<!--")) return -1;
+  const token = /`+|<!--/g;
+  const single = /* @__PURE__ */ new Set();
+  let m;
+  while (m = token.exec(line2)) {
+    if (m[0] === "<!--") return from + m.index + 4 <= lastClose ? from + m.index : -1;
+    const n4 = m[0].length;
+    if (single.has(n4)) continue;
+    const runs = /`+/g;
+    runs.lastIndex = token.lastIndex;
+    let r3 = runs.exec(line2);
+    while (r3 && r3[0].length !== n4) r3 = runs.exec(line2);
+    if (r3) token.lastIndex = runs.lastIndex;
+    else single.add(n4);
+  }
+  return -1;
 }
 function stripInlineCode(line2) {
   if (!line2.includes("`")) return line2;
@@ -15231,21 +15490,12 @@ function stripInlineCode(line2) {
   return out + line2.slice(from);
 }
 function codeMask(lines) {
-  const mask = new Array(lines.length).fill(false);
   let open2;
-  for (let i = 0; i < lines.length; i++) {
-    const m = /^\s*(`{3,}|~{3,})(.*)$/.exec(lines[i]);
-    if (!open2) {
-      if (m && !(m[1][0] === "`" && m[2].includes("`"))) {
-        open2 = { ch: m[1][0], len: m[1].length };
-        mask[i] = true;
-      }
-      continue;
-    }
-    mask[i] = true;
-    if (m && m[1][0] === open2.ch && m[1].length >= open2.len && m[2].trim() === "") open2 = void 0;
-  }
-  return mask;
+  return lines.map((line2) => {
+    const before = open2;
+    open2 = fenceAfter(line2, open2);
+    return before !== void 0 || open2 !== void 0;
+  });
 }
 var isHeadingOrRule = (t) => /^#{1,6}\s/.test(t) || /^([-*_])\1{2,}$/.test(t);
 var isTableSeparator = (line2) => /\|/.test(line2) && /^[\s:|-]+$/.test(line2.trim()) && /-/.test(line2);
@@ -15256,7 +15506,7 @@ function tableCells2(line2) {
   return line2.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim()).join(" ");
 }
 function extractClaimUnits(text2, opts = {}) {
-  const lines = stripHtmlComments(text2).split("\n");
+  const lines = stripHtmlComments(text2).split("\n").map(chomp);
   const code = codeMask(lines);
   const extra = opts.exclude ? opts.exclude(lines) : [];
   const skip = (i2) => code[i2] === true || extra[i2] === true;
@@ -15268,7 +15518,7 @@ function extractClaimUnits(text2, opts = {}) {
   let section;
   const tag = (u) => section === void 0 ? u : { ...u, section };
   const flush = () => {
-    if (prose.length) units.push(tag({ kind: "text", text: prose.join(" ") }));
+    if (prose.some((l) => stripInlineCode(l).trim())) units.push(tag({ kind: "text", text: prose.join(" ") }));
     prose = [];
   };
   let i = 0;
@@ -15285,7 +15535,7 @@ function extractClaimUnits(text2, opts = {}) {
       i++;
       continue;
     }
-    if (t === "" || isHeadingOrRule(t) || isTableSeparator(line2)) {
+    if (raw.trim() === "" || isHeadingOrRule(t) || isTableSeparator(line2)) {
       flush();
       if (/^#{1,6}\s/.test(t)) section = opts.sectionTag?.(t);
       i++;
@@ -15323,7 +15573,7 @@ function extractClaimUnits(text2, opts = {}) {
         const rawL = lines[i];
         const l = stripInlineCode(rawL);
         const tt = l.trim();
-        if (tt === "" || isHeadingOrRule(tt) || isTableSeparator(l) || isTableRow(l)) break;
+        if (rawL.trim() === "" || isHeadingOrRule(tt) || isTableSeparator(l) || isTableRow(l)) break;
         if (isListItem(l))
           items.push(
             stored(rawL).replace(/^\s*([-*+]|\d+\.)\s+/, "").trim()
@@ -15335,7 +15585,7 @@ function extractClaimUnits(text2, opts = {}) {
       units.push(tag({ kind: "list", items }));
       continue;
     }
-    prose.push(stored(raw));
+    if (t || opts.keepInlineCode) prose.push(stored(raw));
     i++;
   }
   flush();
@@ -15373,12 +15623,12 @@ function collectCitations(text2, isCitation, opts = {}) {
   }
   return { grounding, inertOnly: all.filter((t) => !grounding.includes(t)) };
 }
-var UNIT = String.raw`(?:[%\u2030$\u00A3\u20AC]|\u00B0[CF]?|(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?|kg|mg|\u03BCg|\u00B5g|ng|g|t|mL|ml|cl|dl|L|l|mmol|mol|kPa|Pa|mm\s?Hg|mm|cm|km|m|min|h|s|kJ|J|kcal|kWh|kW|W|N|V|A|Hz|million|billion|euros?|dollars?|pounds?)[\u00B2\u00B3]?(?![\p{L}\p{N}]))(?:\s?(?:\/|per\s)\s?[\p{L}\d]{1,10})?`;
+var UNIT2 = String.raw`(?:[%\u2030$\u00A3\u20AC]|\u00B0[CF]?|(?:years?|months?|weeks?|days?|hours?|minutes?|seconds?|kg|mg|\u03BCg|\u00B5g|ng|g|t|mL|ml|cl|dl|L|l|mmol|mol|kPa|Pa|mm\s?Hg|mm|cm|km|m|min|h|s|kJ|J|kcal|kWh|kW|W|N|V|A|Hz|million|billion|euros?|dollars?|pounds?)[\u00B2\u00B3]?(?![\p{L}\p{N}]))(?:\s?(?:\/|per\s)\s?[\p{L}\d]{1,10})?`;
 var STATED_AFTER = new RegExp(
-  String.raw`^\s{0,3}${UNIT}\s{0,3}(?:[=\u2248]|[+*\u00F7\u2212\u00D7x](?!\s?10[\^\u2070\u00B9\u00B2\u00B3\u2074-\u207B])(?:[^=;,.\n]|[.,]\d){1,40}=)`,
+  String.raw`^\s{0,3}${UNIT2}\s{0,3}(?:[=\u2248]|[+*\u00F7\u2212\u00D7x](?!\s?10[\^\u2070\u00B9\u00B2\u00B3\u2074-\u207B])(?:[^=;,.\n]|[.,]\d){1,40}=)`,
   "u"
 );
-var STATED_BEFORE = new RegExp(String.raw`\d\s{0,3}${UNIT}\s{0,3}[=\u2248]\s{0,3}$`, "u");
+var STATED_BEFORE = new RegExp(String.raw`\d\s{0,3}${UNIT2}\s{0,3}[=\u2248]\s{0,3}$`, "u");
 init_brand();
 init_no_write();
 init_brand();
@@ -15483,14 +15733,14 @@ function resolveSkillRoot(moduleDir) {
   const here = moduleDir ?? dirname5(fileURLToPath(import.meta.url));
   const name = brand().name;
   const candidates2 = [resolve9(here, ".."), resolve9(here, "..", "skills", name), resolve9(here, "..", "..", "skills", name)];
-  return candidates2.find((dir2) => existsSync13(join22(dir2, "SKILL.md")));
+  return candidates2.find((dir2) => existsSync14(join22(dir2, "SKILL.md")));
 }
 function listResources(moduleDir) {
   const root = resolveSkillRoot(moduleDir);
   if (!root) return [];
   const out = [describe(root, "SKILL.md", `${skillName()}: the skill`)];
   const refDir = join22(root, "references");
-  if (!existsSync13(refDir)) return out;
+  if (!existsSync14(refDir)) return out;
   for (const file of readdirSync10(refDir).sort()) {
     if (!file.endsWith(".md")) continue;
     out.push(describe(root, join22("references", file), `${skillName()} reference: ${basename7(file, ".md")}`));
@@ -15520,8 +15770,8 @@ function readResource(uri, moduleDir) {
   if (targetReal !== rootReal && !targetReal.startsWith(rootReal + sep3)) {
     throw new ResourceError(`resource path escapes the skill root: ${uri}`);
   }
-  if (!statSync10(targetReal).isFile()) throw new ResourceError(`not a file: ${uri}`);
-  return { uri, mimeType: "text/markdown", text: readFileSync15(targetReal, "utf8") };
+  if (!statSync11(targetReal).isFile()) throw new ResourceError(`not a file: ${uri}`);
+  return { uri, mimeType: "text/markdown", text: readFileSync16(targetReal, "utf8") };
 }
 var ResourceError = class extends Error {
 };
@@ -15539,7 +15789,7 @@ function describe(root, rel, fallbackTitle) {
 function firstProse(file) {
   let text2;
   try {
-    text2 = readFileSync15(file, "utf8");
+    text2 = readFileSync16(file, "utf8");
   } catch {
     return void 0;
   }
@@ -16279,7 +16529,7 @@ import { existsSync as existsSync5, mkdirSync as mkdirSync6, readFileSync as rea
 import { isAbsolute as isAbsolute3, join as join8, relative as relative2, resolve as resolve3 } from "path";
 
 // src/core/lock.ts
-import { closeSync as closeSync3, fsyncSync, mkdirSync as mkdirSync2, openSync as openSync3, readFileSync as readFileSync8, rmSync as rmSync6, statSync as statSync2, unlinkSync as unlinkSync3, writeSync as writeSync2 } from "fs";
+import { closeSync as closeSync3, fsyncSync, mkdirSync as mkdirSync2, openSync as openSync3, readFileSync as readFileSync8, rmSync as rmSync6, statSync as statSync3, unlinkSync as unlinkSync3, writeSync as writeSync2 } from "fs";
 import { hostname } from "os";
 import { dirname } from "path";
 var UNWRITTEN_GRACE_MS = 5e3;
@@ -16289,7 +16539,7 @@ function isStaleLock(path2) {
     owner = JSON.parse(readFileSync8(path2, "utf8"));
   } catch {
     try {
-      return Date.now() - statSync2(path2).mtimeMs > UNWRITTEN_GRACE_MS;
+      return Date.now() - statSync3(path2).mtimeMs > UNWRITTEN_GRACE_MS;
     } catch {
       return false;
     }
@@ -16598,7 +16848,7 @@ function readDocText(dir2, item) {
 }
 
 // src/core/net.ts
-import { existsSync as existsSync9, mkdirSync as mkdirSync8, readdirSync as readdirSync6, readFileSync as readFileSync13, rmSync as rmSync9, statSync as statSync7, utimesSync, writeFileSync as writeFileSync9 } from "fs";
+import { existsSync as existsSync6, mkdirSync as mkdirSync8, readdirSync as readdirSync6, readFileSync as readFileSync13, rmSync as rmSync9, statSync as statSync8, utimesSync, writeFileSync as writeFileSync7 } from "fs";
 import { join as join14 } from "path";
 
 // src/core/paths.ts
@@ -16645,14 +16895,14 @@ function setNetMode(next2) {
   if (next2.kind === "record") {
     mkdirSync8(next2.dir, { recursive: true });
     const meta2 = join14(next2.dir, "fixture.json");
-    if (!existsSync9(meta2)) writeFileAtomic(meta2, `${JSON.stringify({ recordedAt: (/* @__PURE__ */ new Date()).toISOString(), tool: `ultrastock ${VERSION}` }, null, 2)}
+    if (!existsSync6(meta2)) writeFileAtomic(meta2, `${JSON.stringify({ recordedAt: (/* @__PURE__ */ new Date()).toISOString(), tool: `ultrastock ${VERSION}` }, null, 2)}
 `);
   }
 }
 function clockNow() {
   if (mode2.kind !== "live") {
     const meta2 = join14(mode2.dir, "fixture.json");
-    if (existsSync9(meta2)) {
+    if (existsSync6(meta2)) {
       const at = JSON.parse(readFileSync13(meta2, "utf8")).recordedAt;
       if (at && !Number.isNaN(Date.parse(at))) return new Date(at);
     }
@@ -16690,7 +16940,7 @@ async function fetchText(url, opts = {}) {
   const key2 = requestKey(shown, opts);
   if (mode2.kind === "fixture") {
     const path2 = fixturePath(mode2.dir, key2);
-    if (!existsSync9(path2))
+    if (!existsSync6(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded answer for ${opts.method ?? "GET"} ${shown} \u2014 re-record it with --record`);
     const rec = JSON.parse(readFileSync13(path2, "utf8"));
     return { ...rec.response, replayed: true };
@@ -16721,18 +16971,18 @@ function sweepHostSlotsIfDue(dir2) {
   const now = Date.now();
   const marker = join14(dir2, HOST_SWEEP_MARKER);
   try {
-    if (now - statSync7(marker).mtimeMs < HOST_SWEEP_INTERVAL_MS) return;
+    if (now - statSync8(marker).mtimeMs < HOST_SWEEP_INTERVAL_MS) return;
   } catch {
   }
   try {
     mkdirSync8(dir2, { recursive: true });
-    if (existsSync9(marker)) utimesSync(marker, now / 1e3, now / 1e3);
-    else writeFileSync9(marker, "");
+    if (existsSync6(marker)) utimesSync(marker, now / 1e3, now / 1e3);
+    else writeFileSync7(marker, "");
     for (const name of readdirSync6(dir2)) {
       if (!name.endsWith(".next")) continue;
       const path2 = join14(dir2, name);
       try {
-        if (now - statSync7(path2).mtimeMs < HOST_STALE_MS) continue;
+        if (now - statSync8(path2).mtimeMs < HOST_STALE_MS) continue;
         withFileLockSync(
           `${path2}.lock`,
           () => {
@@ -16769,7 +17019,7 @@ function reserveSharedSlot(url, intervalMs) {
         }
         if (next2 - now > MAX_QUEUED_INTERVALS * intervalMs) next2 = 0;
         const at = Math.max(now, next2);
-        writeFileSync9(path2, String(at + intervalMs));
+        writeFileSync7(path2, String(at + intervalMs));
         return at - now;
       },
       2e3
@@ -16840,7 +17090,7 @@ async function fetchBytes(url, opts = {}) {
   const key2 = requestKey(url, opts, true);
   if (mode2.kind === "fixture") {
     const path2 = fixturePath(mode2.dir, key2);
-    if (!existsSync9(path2)) throw new FixtureMiss(`fixture ${mode2.dir} has no recorded bytes for GET ${url} \u2014 re-record it with --record`);
+    if (!existsSync6(path2)) throw new FixtureMiss(`fixture ${mode2.dir} has no recorded bytes for GET ${url} \u2014 re-record it with --record`);
     const rec = JSON.parse(readFileSync13(path2, "utf8"));
     const { bodyBase64, contentType, ...response } = rec.response;
     return { ...response, bytes: Buffer.from(bodyBase64 ?? "", "base64"), contentType: contentType ?? "", replayed: true };
@@ -16885,7 +17135,7 @@ async function recordedCall(kind, call2, live2, keep = () => true) {
   const key2 = contentHash(JSON.stringify(call2)).slice(0, 20);
   if (mode2.kind === "fixture") {
     const path2 = join14(mode2.dir, kind, `${key2}.json`);
-    if (!existsSync9(path2))
+    if (!existsSync6(path2))
       throw new FixtureMiss(`fixture ${mode2.dir} has no recorded ${kind} call ${JSON.stringify(call2).slice(0, 160)} \u2014 re-record it with --record`);
     return JSON.parse(readFileSync13(path2, "utf8")).value;
   }
@@ -17079,7 +17329,7 @@ async function binanceQuote(instrument, notes = []) {
 }
 
 // src/core/cache.ts
-import { closeSync as closeSync4, existsSync as existsSync11, mkdirSync as mkdirSync9, openSync as openSync4, readdirSync as readdirSync8, readFileSync as readFileSync14, readSync, rmSync as rmSync10, statSync as statSync9, utimesSync as utimesSync2, writeFileSync as writeFileSync10 } from "fs";
+import { closeSync as closeSync4, existsSync as existsSync10, mkdirSync as mkdirSync9, openSync as openSync4, readdirSync as readdirSync8, readFileSync as readFileSync14, readSync, rmSync as rmSync10, statSync as statSync10, utimesSync as utimesSync2, writeFileSync as writeFileSync10 } from "fs";
 import { join as join15 } from "path";
 var TTL = {
   quote: 6e4,
@@ -17121,14 +17371,14 @@ function sweepDatasetCache(opts = {}) {
   try {
     mkdirSync9(dir2, { recursive: true });
     const marker = join15(dir2, SWEEP_MARKER);
-    if (existsSync11(marker)) utimesSync2(marker, now / 1e3, now / 1e3);
+    if (existsSync10(marker)) utimesSync2(marker, now / 1e3, now / 1e3);
     else writeFileSync10(marker, "");
     const kept = [];
     for (const name of readdirSync8(dir2)) {
       if (!name.endsWith(".json")) continue;
       const path2 = join15(dir2, name);
       try {
-        const st = statSync9(path2);
+        const st = statSync10(path2);
         if (now - st.mtimeMs > Math.max(EVICT_FLOOR_MS, EVICT_TTL_FACTOR * storedTtl(path2))) rmSync10(path2, { force: true });
         else kept.push({ path: path2, at: st.mtimeMs, size: st.size });
       } catch {
@@ -17148,14 +17398,14 @@ function sweepDatasetCache(opts = {}) {
 }
 function sweepIfDue() {
   try {
-    if (Date.now() - statSync9(join15(datasetsDir(), SWEEP_MARKER)).mtimeMs < SWEEP_INTERVAL_MS) return;
+    if (Date.now() - statSync10(join15(datasetsDir(), SWEEP_MARKER)).mtimeMs < SWEEP_INTERVAL_MS) return;
   } catch {
   }
   sweepDatasetCache();
 }
 function peekCache(key2) {
   const path2 = pathFor(key2);
-  if (!existsSync11(path2)) return void 0;
+  if (!existsSync10(path2)) return void 0;
   try {
     const e = JSON.parse(readFileSync14(path2, "utf8"));
     return e.key === key2 ? { value: e.value, ageMs: Date.now() - e.storedAt } : void 0;
@@ -18074,10 +18324,10 @@ async function yahooFxRates(base3, currencies) {
 }
 
 // src/core/calendar.ts
-import { existsSync as existsSync14, statSync as statSync11 } from "fs";
+import { existsSync as existsSync13, statSync as statSync12 } from "fs";
 
 // src/core/researched.ts
-import { existsSync as existsSync12, readdirSync as readdirSync9, readFileSync as readFileSync16 } from "fs";
+import { existsSync as existsSync12, readdirSync as readdirSync9, readFileSync as readFileSync15 } from "fs";
 import { join as join17 } from "path";
 var defineDomain = (def2) => Object.freeze(def2);
 function countryCode(raw) {
@@ -18279,7 +18529,7 @@ function loadFacts(d, country2, period2) {
   }
   let raw;
   try {
-    raw = JSON.parse(readFileSync16(path2, "utf8"));
+    raw = JSON.parse(readFileSync15(path2, "utf8"));
   } catch (e) {
     throw new UsageError(`${path2} is not valid JSON (${e.message}) \u2014 store it again with \`${d.setCommand}\``);
   }
@@ -18508,7 +18758,7 @@ var FACTS2 = /* @__PURE__ */ new Map();
 function calendarFacts(market, year, which = "current") {
   const country2 = MARKET_COUNTRY[market];
   const path2 = factsPath(CALENDAR, country2, year);
-  const stamp2 = existsSync14(path2) ? String(statSync11(path2).mtimeMs) : "none";
+  const stamp2 = existsSync13(path2) ? String(statSync12(path2).mtimeMs) : "none";
   const hit = FACTS2.get(path2);
   if (hit && hit.stamp === stamp2) return which === "current" ? hit.facts : hit.stored;
   let facts = {};
@@ -18720,7 +18970,7 @@ var YEARS = /* @__PURE__ */ new Map();
 function yearOf(market, year) {
   const stamp2 = (y2) => {
     const path2 = market === "CRYPTO" ? "" : factsPath(CALENDAR, MARKET_COUNTRY[market], y2);
-    return path2 && existsSync14(path2) ? `${path2}@${statSync11(path2).mtimeMs}` : "none";
+    return path2 && existsSync13(path2) ? `${path2}@${statSync12(path2).mtimeMs}` : "none";
   };
   const key2 = `${market}:${year}:${clockNow().toISOString().slice(0, 10)}:${[year - 1, year, year + 1].map(stamp2).join("|")}`;
   let y = YEARS.get(key2);
@@ -34374,7 +34624,7 @@ import { appendFileSync as appendFileSync3, existsSync as existsSync23, mkdirSyn
 import { join as join28 } from "path";
 
 // src/portfolio/jsonl.ts
-import { appendFileSync as appendFileSync2, closeSync as closeSync5, existsSync as existsSync22, openSync as openSync5, readFileSync as readFileSync26, readSync as readSync2, statSync as statSync12, truncateSync } from "fs";
+import { appendFileSync as appendFileSync2, closeSync as closeSync5, existsSync as existsSync22, openSync as openSync5, readFileSync as readFileSync26, readSync as readSync2, statSync as statSync13, truncateSync } from "fs";
 var warnOnStderr = (m) => void process.stderr.write(`ultrastock: warning: ${m}
 `);
 function readJsonl(path2, warn = warnOnStderr) {
@@ -34403,7 +34653,7 @@ function readJsonl(path2, warn = warnOnStderr) {
 }
 function sealJsonlTail(path2) {
   if (!existsSync22(path2)) return;
-  const size = statSync12(path2).size;
+  const size = statSync13(path2).size;
   if (!size) return;
   const fd = openSync5(path2, "r");
   const last2 = Buffer.alloc(1);
@@ -59820,7 +60070,7 @@ function pendingLive() {
 // src/mcp.ts
 import { execFile } from "child_process";
 import { randomBytes as randomBytes5 } from "crypto";
-import { mkdtempSync as mkdtempSync5, readFileSync as readFileSync44, realpathSync as realpathSync5, rmSync as rmSync16, statSync as statSync13, writeFileSync as writeFileSync15 } from "fs";
+import { mkdtempSync as mkdtempSync5, readFileSync as readFileSync44, realpathSync as realpathSync5, rmSync as rmSync16, statSync as statSync14, writeFileSync as writeFileSync15 } from "fs";
 import { homedir as homedir6, tmpdir as tmpdir6 } from "os";
 import { basename as basename2, dirname as dirname8, isAbsolute as isAbsolute4, join as join56, relative as relative4, resolve as resolve17 } from "path";
 import { fileURLToPath as fileURLToPath2 } from "url";
@@ -60438,7 +60688,7 @@ function checkGuard(run3, answer) {
     throw refusal2(`the answer must be a .md or .txt file at the top of the run directory ${run3}`);
   let written;
   try {
-    written = statSync13(file).mtimeMs;
+    written = statSync14(file).mtimeMs;
   } catch {
     throw refusal2(`cannot read ${answer}`);
   }
@@ -64606,7 +64856,7 @@ async function portfolioAnalyticsCommand(args, asJson) {
 import { resolve as resolve19 } from "path";
 
 // src/portfolio/store.ts
-import { existsSync as existsSync43, mkdirSync as mkdirSync34, readdirSync as readdirSync18, statSync as statSync14 } from "fs";
+import { existsSync as existsSync43, mkdirSync as mkdirSync34, readdirSync as readdirSync18, statSync as statSync15 } from "fs";
 import { join as join59 } from "path";
 function jsonlBooks() {
   const dir2 = join59(homeDir(), "ledger");
@@ -64666,11 +64916,11 @@ function storeStatus() {
   return withStore(
     (db) => {
       const schemaVersion = schemaVersionOf(db);
-      if (schemaVersion < 1) return { ...base3, bytes: statSync14(path2).size, schemaVersion };
+      if (schemaVersion < 1) return { ...base3, bytes: statSync15(path2).size, schemaVersion };
       const count = (t) => Number(db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()?.n ?? 0);
       return {
         ...base3,
-        bytes: statSync14(path2).size,
+        bytes: statSync15(path2).size,
         schemaVersion,
         counts: { transactions: count("transactions"), snapshots: count("snapshots"), news_items: count("news_items"), events_seen: count("events_seen") },
         books: db.prepare("SELECT book, COUNT(*) AS n FROM transactions GROUP BY book ORDER BY book").all().map((r3) => ({ book: String(r3.book), transactions: Number(r3.n) }))
