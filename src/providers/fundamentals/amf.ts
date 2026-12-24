@@ -336,10 +336,17 @@ export function parseBdifTakeover(json: BdifJson, name: string, now: Date): { fi
   const wanted = new Set(nameWords(name));
   // One name may be the longer form of the other; a word in common is not enough
   // (AIR LIQUIDE, AIR FRANCE).
-  const isOurs = (s: { raisonSociale?: string }) => {
+  const inCommon = (s: { raisonSociale?: string }) => {
     const theirs = new Set(nameWords(s.raisonSociale ?? ""));
-    const common = [...theirs].filter((w) => wanted.has(w)).length;
-    return common > 0 && common === Math.min(wanted.size, theirs.size);
+    return { common: [...theirs].filter((w) => wanted.has(w)).length, size: theirs.size };
+  };
+  const isOurs = (s: { raisonSociale?: string }) => {
+    const { common, size } = inCommon(s);
+    return common > 0 && common === Math.min(wanted.size, size);
+  };
+  const isExactly = (s: { raisonSociale?: string }) => {
+    const { common, size } = inCommon(s);
+    return common > 0 && common === wanted.size && common === size;
   };
   const filings: AmfBidFiling[] = [];
   const others = new Set<string>();
@@ -350,7 +357,8 @@ export function parseBdifTakeover(json: BdifJson, name: string, now: Date): { fi
     if (!r.numero || !stage || types.includes("ObligationDepotOP") || date < from) continue;
     const companies = r.societes ?? [];
     const targets = companies.filter((s) => s.role === "SocieteConcernee" || s.role === "SocieteVisee");
-    const target = targets.find(isOurs);
+    // A filing that names the company itself says its role: ORANGE bidding for ORANGE BELGIUM is not the target.
+    const target = targets.find(companies.some(isExactly) ? isExactly : isOurs);
     if (!target) {
       if (!companies.some(isOurs)) for (const t of targets) if (t.raisonSociale) others.add(t.raisonSociale);
       continue;

@@ -19840,10 +19840,17 @@ var nameWords = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUppe
 function parseBdifTakeover(json3, name, now) {
   const from = new Date(now.getTime() - BID_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
   const wanted2 = new Set(nameWords(name));
-  const isOurs = (s) => {
+  const inCommon = (s) => {
     const theirs = new Set(nameWords(s.raisonSociale ?? ""));
-    const common = [...theirs].filter((w) => wanted2.has(w)).length;
-    return common > 0 && common === Math.min(wanted2.size, theirs.size);
+    return { common: [...theirs].filter((w) => wanted2.has(w)).length, size: theirs.size };
+  };
+  const isOurs = (s) => {
+    const { common, size } = inCommon(s);
+    return common > 0 && common === Math.min(wanted2.size, size);
+  };
+  const isExactly = (s) => {
+    const { common, size } = inCommon(s);
+    return common > 0 && common === wanted2.size && common === size;
   };
   const filings = [];
   const others = /* @__PURE__ */ new Set();
@@ -19854,7 +19861,7 @@ function parseBdifTakeover(json3, name, now) {
     if (!r3.numero || !stage || types.includes("ObligationDepotOP") || date < from) continue;
     const companies = r3.societes ?? [];
     const targets2 = companies.filter((s) => s.role === "SocieteConcernee" || s.role === "SocieteVisee");
-    const target = targets2.find(isOurs);
+    const target = targets2.find(companies.some(isExactly) ? isExactly : isOurs);
     if (!target) {
       if (!companies.some(isOurs)) {
         for (const t of targets2) if (t.raisonSociale) others.add(t.raisonSociale);

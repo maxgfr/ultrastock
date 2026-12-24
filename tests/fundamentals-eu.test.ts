@@ -260,6 +260,24 @@ describe("AMF takeover filings", () => {
     }
   });
 
+  it("does not take the bidder for its target when one name holds the other", () => {
+    const on = (societes: Array<[string, string]>) =>
+      parseBdifTakeover({ result: [doc("226C0455", "2026-12-01", ["DepotOffre"], societes)] }, "Orange SA", now);
+    expect(
+      on([
+        ["Initiateur", "ORANGE"],
+        ["SocieteVisee", "ORANGE BELGIUM"],
+      ]),
+    ).toEqual({ filings: [], others: [] });
+    // A company that bids for its own shares is both.
+    expect(
+      on([
+        ["Initiateur", "ORANGE"],
+        ["SocieteVisee", "ORANGE"],
+      ]).filings,
+    ).toHaveLength(1);
+  });
+
   it("dates an offer document by its publication when the AMF leaves its own date empty, and follows the stages", () => {
     const us: Array<[string, string]> = [["SocieteVisee", "METROPOLE TELEVISION"]];
     const f = parseBdifTakeover(
