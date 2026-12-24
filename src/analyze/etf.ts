@@ -360,6 +360,8 @@ const PEER_COLUMNS = [
   "etf_fund_currency",
   "expense_ratio",
   "aum",
+  // What the total return is held to: an unadjusted split shows between the two (navReturnContradicted).
+  "nav_perf.1Y",
   "nav_total_return.1Y",
   "nav_total_return.3Y",
   "ucits_compliant_flag",
@@ -1074,6 +1076,8 @@ const FIND_COLUMNS = [
   "index_tracked",
   "expense_ratio",
   "aum",
+  // What the total return is held to: an unadjusted split shows between the two (navReturnContradicted).
+  "nav_perf.1Y",
   "nav_total_return.1Y",
   "dividend_treatment",
   "ucits_compliant_flag",

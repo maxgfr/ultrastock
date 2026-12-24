@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dedupeListings,
   etfCompare,
@@ -16,6 +16,7 @@ import {
   PEA_UNKNOWN,
   otherFunds,
   rankTwins,
+  sameIndexFunds,
   withholdingNote,
 } from "../src/analyze/etf.js";
 import { debateRunbook } from "../src/analyze/full.js";
@@ -281,5 +282,35 @@ describe("etf fixtures", () => {
     expect(p.order.domicile).toBe("US");
     expect(p.gate.checks.find((c) => c.code === "PRIIPS")?.status).toBe("block");
     expect(p.verdict).toBe("reject");
+  });
+});
+
+describe("a NAV total return its own performance contradicts, in the scans of many funds", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is left out of the funds on one index and of the funds found", async () => {
+    // LQQ as TradingView served it on 2026-12-23, beside a fund on the same index that is right.
+    const funds: Record<string, Record<string, unknown>> = {
+      "EURONEXT:LQQ": {
+        index_tracked: "NASDAQ 100 Leverage 2x",
+        aum: 2e9,
+        "nav_perf.1Y": 14.97,
+        "nav_total_return.1Y": 2126.86,
+        "nav_total_return.3Y": 3856.68,
+      },
+      "XETR:XNQ2": { index_tracked: "NASDAQ 100 Leverage 2x", aum: 1e9, "nav_perf.1Y": 15.02, "nav_total_return.1Y": 15.4, "nav_total_return.3Y": 90.1 },
+    };
+    vi.stubGlobal("fetch", async (_: unknown, init: { body: string }) => {
+      const { columns } = JSON.parse(init.body) as { columns: string[] };
+      const data = Object.entries(funds).map(([s, f]) => ({ s, d: columns.map((c) => f[c] ?? null) }));
+      return new Response(JSON.stringify({ totalCount: data.length, data }));
+    });
+    const returns = (points: Array<{ key: string }>) => points.map((p) => p.key).filter((k) => k.endsWith(".tv.nav_total_return.1Y"));
+    const { scan, rows } = await sameIndexFunds("NASDAQ 100 Leverage 2x");
+    expect(rows).toHaveLength(2);
+    expect(returns(scan.points)).toEqual(["XETR:XNQ2.tv.nav_total_return.1Y"]);
+    const found = await etfFind("NASDAQ 100 Leverage 2x");
+    expect(found.shown).toBe(2);
+    expect(returns(found.datasets.flatMap((d) => d.points))).toEqual(["XETR:XNQ2.tv.nav_total_return.1Y"]);
   });
 });

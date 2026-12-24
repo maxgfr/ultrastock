@@ -497,6 +497,8 @@ const PROPOSE_COLUMNS = [
   "index_tracked",
   "expense_ratio",
   "aum",
+  // What the total return is held to: an unadjusted split shows between the two (navReturnContradicted).
+  "nav_perf.1Y",
   "nav_total_return.1Y",
   "dividend_treatment",
   "ucits_compliant_flag",
