@@ -147,6 +147,18 @@ describe("a split the ledger misses", () => {
     expect(r.verdict).toBe("block");
   });
 
+  it("counts what was sold since a missing reverse split in new shares", async () => {
+    stubHttp(listing("RVS.DE", 200, "EUR", [["2026-11-02", 1, 10]]));
+    // 100 old shares are 10 new ones; 5 of them sold: 5 are left, not (100 - 5) / 10.
+    await appendTransactions(
+      [row({ symbol: "RVS.DE", quantity: 100, price: 10 }), row({ type: "sell", symbol: "RVS.DE", quantity: 5, price: 200, date: "2026-11-10" })],
+      "paper",
+    );
+    const sell = (quantity: number) => gate(order({ symbol: "RVS.DE", side: "sell", quantity, price: 200, stop: undefined }));
+    expect((await sell(9)).verdict).toBe("block");
+    expect((await sell(5)).verdict).toBe("pass");
+  });
+
   it("gives no total, no weight, no return, and files none", async () => {
     split();
     for (const action of ["show", "perf"]) {

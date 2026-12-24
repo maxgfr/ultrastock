@@ -5,8 +5,8 @@
 import { mapLimit } from "../engine.js";
 import { clockNow, netMode } from "../core/net.js";
 import { loadProfile, type Profile } from "../core/profile.js";
-import { buildBook, readLedger, valueBook } from "../portfolio/ledger.js";
-import { checkSplits, UNBOOKED_SPLIT_VALUATION, wrongCounts } from "../portfolio/splits.js";
+import { buildBook, readLedger, type Transaction, valueBook } from "../portfolio/ledger.js";
+import { checkSplits, UNBOOKED_SPLIT_VALUATION, type UnbookedSplit, wrongCounts } from "../portfolio/splits.js";
 import { ecbFx } from "../providers/macro/ecb.js";
 import { frankfurterLatest } from "../providers/macro/frankfurter.js";
 import { knownSector } from "../analyze/portfolio/risk.js";
@@ -141,6 +141,33 @@ export interface BuiltContext {
 }
 
 /**
+ * Units of the order's symbol its account surely holds. A reverse split the ledger misses leaves fewer than it says:
+ * it is replayed on its date, since what was traded after it was counted in new shares already. A ledger that then
+ * sells more than it holds shows nothing that can be sold.
+ */
+function surelyHeld(txs: readonly Transaction[], unbooked: readonly UnbookedSplit[], order: Order): number {
+  const missed = unbooked
+    .filter((s) => s.symbol === order.symbol && s.account === order.account && s.ratio < 1)
+    .map(
+      (s): Transaction => ({
+        id: "",
+        type: "split",
+        quantity: s.ratio,
+        currency: order.currency,
+        origin: "gate",
+        account: s.account,
+        symbol: s.symbol,
+        date: s.date,
+      }),
+    );
+  try {
+    return buildBook([...txs, ...missed]).positions.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+/**
  * The gate context for `order`, against the `book` ("paper" or "real"). Records an equity snapshot.
  * `ticketId` names the ticket being re-checked, so its own order is not also counted as pending.
  */
@@ -264,8 +291,6 @@ export async function gateContextFor(
       if (unknown.length) notes.push(`sector unknown for ${unknown.join(", ")}: not counted in ${sector}`);
     }
   }
-  // Units the account surely holds: a reverse split the ledger misses leaves fewer than it says.
-  const kept = splits.unbooked.filter((s) => s.symbol === order.symbol && s.account === order.account && s.ratio < 1).reduce((r, s) => r * s.ratio, 1);
   const eod = quote.provenance.delay === "eod" || /^\d{4}-\d{2}-\d{2}$/.test(quote.at);
   const ctx: GateContext = {
     profile,
@@ -273,7 +298,7 @@ export async function gateContextFor(
     cashBase: valued.cashBase,
     fxToBase: rate,
     positionValueBase: valued.positions.filter((v) => v.symbol === order.symbol).reduce((s, v) => s + (v.valueBase ?? 0), 0),
-    heldQuantity: (held.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0) * kept,
+    heldQuantity: surelyHeld(txs, splits.unbooked, order),
     ...(unverified.length ? { unverified } : {}),
     ...(splits.unread.length ? { splitsUnread: splits.unread } : {}),
     ...(sector ? { sector } : {}),

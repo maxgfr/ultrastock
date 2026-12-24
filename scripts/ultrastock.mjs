@@ -53551,6 +53551,25 @@ var tradingviewSector = async (symbol, instrument) => {
   });
   return label2;
 };
+function surelyHeld(txs, unbooked, order) {
+  const missed = unbooked.filter((s) => s.symbol === order.symbol && s.account === order.account && s.ratio < 1).map(
+    (s) => ({
+      id: "",
+      type: "split",
+      quantity: s.ratio,
+      currency: order.currency,
+      origin: "gate",
+      account: s.account,
+      symbol: s.symbol,
+      date: s.date
+    })
+  );
+  try {
+    return buildBook([...txs, ...missed]).positions.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0;
+  } catch {
+    return 0;
+  }
+}
 async function gateContextFor(order, opts = {}) {
   const now = opts.now ?? clockNow();
   const bookName = opts.book ?? (order.venue === "paper" ? "paper" : "real");
@@ -53655,7 +53674,6 @@ async function gateContextFor(order, opts = {}) {
       if (unknown2.length) notes.push(`sector unknown for ${unknown2.join(", ")}: not counted in ${sector}`);
     }
   }
-  const kept = splits.unbooked.filter((s) => s.symbol === order.symbol && s.account === order.account && s.ratio < 1).reduce((r3, s) => r3 * s.ratio, 1);
   const eod = quote2.provenance.delay === "eod" || /^\d{4}-\d{2}-\d{2}$/.test(quote2.at);
   const ctx = {
     profile,
@@ -53663,7 +53681,7 @@ async function gateContextFor(order, opts = {}) {
     cashBase: valued2.cashBase,
     fxToBase: rate2,
     positionValueBase: valued2.positions.filter((v) => v.symbol === order.symbol).reduce((s, v) => s + (v.valueBase ?? 0), 0),
-    heldQuantity: (held.find((p) => p.symbol === order.symbol && p.account === order.account)?.quantity ?? 0) * kept,
+    heldQuantity: surelyHeld(txs, splits.unbooked, order),
     ...unverified.length ? { unverified } : {},
     ...splits.unread.length ? { splitsUnread: splits.unread } : {},
     ...sector ? { sector } : {},
