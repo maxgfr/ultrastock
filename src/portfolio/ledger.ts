@@ -327,11 +327,15 @@ function effectiveDate(t: Pick<Transaction, "date" | "type" | "origin" | "note">
   return t.type === "split" && t.origin === "import:ibkr-flex" && t.date.length === 10 && t.note !== SPLIT_REPORT_DATE_NOTE ? `${t.date}T23:59:59.999` : t.date;
 }
 
-/** Transactions in the order they take effect (`effectiveDate`), ledger order between equals: the order every replay uses. */
+/**
+ * Transactions in the order they take effect (`effectiveDate`), ledger order between equals: the order every replay
+ * uses. A split comes first of its day, before the trades booked with a date only: they were made in the new shares,
+ * and a split is often booked after them.
+ */
 export function inReplayOrder<T extends Pick<Transaction, "date" | "type" | "origin" | "note">>(txs: readonly T[]): T[] {
   return txs
-    .map((t, i) => ({ t, i, at: effectiveDate(t) }))
-    .sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i)
+    .map((t, i) => ({ t, i, at: effectiveDate(t), rank: t.type === "split" ? 0 : 1 }))
+    .sort((a, b) => a.at.localeCompare(b.at) || a.rank - b.rank || a.i - b.i)
     .map(({ t }) => t);
 }
 

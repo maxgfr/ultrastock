@@ -34923,7 +34923,7 @@ function effectiveDate(t) {
   return t.type === "split" && t.origin === "import:ibkr-flex" && t.date.length === 10 && t.note !== SPLIT_REPORT_DATE_NOTE ? `${t.date}T23:59:59.999` : t.date;
 }
 function inReplayOrder(txs) {
-  return txs.map((t, i) => ({ t, i, at: effectiveDate(t) })).sort((a, b) => a.at.localeCompare(b.at) || a.i - b.i).map(({ t }) => t);
+  return txs.map((t, i) => ({ t, i, at: effectiveDate(t), rank: t.type === "split" ? 0 : 1 })).sort((a, b) => a.at.localeCompare(b.at) || a.rank - b.rank || a.i - b.i).map(({ t }) => t);
 }
 function buildBook(txs) {
   const positions = /* @__PURE__ */ new Map();
@@ -53359,7 +53359,7 @@ function closedTradeResults(txs) {
   const avg = /* @__PURE__ */ new Map();
   const moving = /* @__PURE__ */ new Map();
   const out = [];
-  const sorted = [...txs].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = inReplayOrder(txs);
   const handed = /* @__PURE__ */ new Map();
   const held = (account, symbol) => {
     const k = `${account}|${symbol}`;

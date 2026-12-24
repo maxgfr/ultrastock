@@ -21,7 +21,7 @@ import { netMode } from "../core/net.js";
 import { homeDir } from "../core/paths.js";
 import type { Limits } from "../core/profile.js";
 import { readJsonl, sealJsonlTail, type Warn } from "../portfolio/jsonl.js";
-import type { Transaction } from "../portfolio/ledger.js";
+import { inReplayOrder, type Transaction } from "../portfolio/ledger.js";
 
 export interface EquityPoint {
   at: string;
@@ -219,7 +219,7 @@ export function closedTradeResults(txs: readonly Transaction[]): Array<{ date: s
   // Units on their way between two of the user's accounts, per symbol: cost NaN when it is not known.
   const moving = new Map<string, Array<{ q: number; cost: number; account: string }>>();
   const out: Array<{ date: string; pnl: number }> = [];
-  const sorted = [...txs].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = inReplayOrder(txs);
   // Units a transfer out (by its index) already handed to a transfer in recorded before it on the same day.
   const handed = new Map<number, number>();
   const held = (account: string, symbol: string): Held => {

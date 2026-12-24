@@ -60,6 +60,18 @@ describe("ledger", () => {
     const buy = tx({ date: "2026-04-02T10:00:00", type: "buy", account: "x", symbol: "NVDA", quantity: 1, price: 50, currency: "USD" });
     expect(buildBook([buy, manual]).transactions).toEqual([manual, buy]);
   });
+  it("a split applies before the day's trades, those booked with a date only included", () => {
+    const rows = [
+      tx({ date: "2025-12-01", type: "buy", account: "x", symbol: "A", quantity: 1, price: 100 }),
+      tx({ date: "2025-12-08", type: "buy", account: "x", symbol: "A", quantity: 1, price: 50 }),
+      // Booked later, with the command the "split missing" note gives.
+      tx({ date: "2025-12-08", type: "split", account: "x", symbol: "A", quantity: 2 }),
+    ];
+    expect(buildBook(rows).positions[0]).toMatchObject({ quantity: 3, averageCost: 50 });
+    // The circuit breaker counts the sale of the three at their cost as no gain and no loss.
+    const sale = tx({ date: "2025-12-09", type: "sell", account: "x", symbol: "A", quantity: 3, price: 50 });
+    expect(closedTradeResults([...rows, sale])).toEqual([{ date: "2025-12-09", pnl: 0 }]);
+  });
   it("a transfer-in without a price carries the average cost of the transfer-out it matches", () => {
     const rows = [
       tx({ date: "2026-01-05", type: "buy", account: "cto", symbol: "MC.PA", quantity: 10, price: 500, fee: 10 }),
