@@ -141,6 +141,34 @@ describe("IBKR Flex Query CSV", () => {
     expect(r.skipped[0]!.reason).toMatch(/FX conversion/);
     replay(r.transactions);
   });
+  it("books a commission IBKR pays back as a gain, not as a cost", async () => {
+    const trade = (id: string, commission: string, more = "") =>
+      `<Trade currency="USD" assetCategory="STK" symbol="AAPL" listingExchange="NASDAQ" tradeID="${id}" dateTime="20260105;15300${id}" quantity="10" tradePrice="100" ibCommission="${commission}" buySell="BUY" levelOfDetail="EXECUTION" ${more}/>`;
+    const xml = `<FlexQueryResponse><Trades>${trade("1", "-1")}${trade("2", "0.2")}${trade("3", "0.3", 'ibCommissionCurrency="EUR" ')}</Trades></FlexQueryResponse>`;
+    const r = parseStatement("ibkr-flex", xml, { account: "ibkr" });
+    expect(r.transactions.map((t) => [t.type, t.fee ?? t.amount])).toEqual([
+      ["buy", 1],
+      ["buy", -0.2],
+      ["buy", undefined],
+      ["fee", 0.3],
+    ]);
+    expect(replay(r.transactions).cash).toEqual([
+      { account: "ibkr", currency: "USD", amount: -3000.8 },
+      { account: "ibkr", currency: "EUR", amount: 0.3 },
+    ]);
+    // A book an earlier release imported holds both as costs: the statement read again adds nothing to it.
+    const { ref: _, ...second } = r.transactions[1]!;
+    const { ref: __, ...paid } = r.transactions[3]!;
+    await appendTransactions(
+      [
+        { ...second, fee: 0.2 },
+        { ...paid, amount: -0.3 },
+      ],
+      "rebate",
+    );
+    expect((await appendTransactions(r.transactions, "rebate")).added.map((t) => t.fee)).toEqual([1, undefined]);
+  });
+
   it("says so when the file is not an IBKR export", () => {
     const r = parseStatement("ibkr-flex", "a,b\n1,2\n", { account: "ibkr" });
     expect(r.transactions).toEqual([]);

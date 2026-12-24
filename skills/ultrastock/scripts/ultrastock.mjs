@@ -63630,14 +63630,17 @@ function parseIbkr(text2, opts) {
       continue;
     }
     const type = side2.startsWith("SELL") || !side2.startsWith("BUY") && qty < 0 ? "sell" : "buy";
-    const commission = Math.abs(statementNumber(pick2(f3, "ibcommission", "commfee", "commission")) ?? 0);
+    const charged = statementNumber(pick2(f3, "ibcommission", "commfee", "commission")) ?? 0;
+    const commission = charged ? -charged : 0;
     const taxes = Math.abs(statementNumber(pick2(f3, "taxes")) ?? 0);
     const commCcy = (pick2(f3, "ibcommissioncurrency") ?? currency).toUpperCase();
     const fx = statementNumber(pick2(f3, "fxratetobase"));
     const { symbol, isin } = symbolFor(f3);
     const tradeId = pick2(f3, "tradeid", "transactionid");
-    const separateCommission = commission > 0 && commCcy !== currency;
-    accept(res, r3.line, {
+    const separateCommission = commission !== 0 && commCcy !== currency;
+    const rebate = commission < 0;
+    const feeWith = (own) => round3((separateCommission ? 0 : own) + taxes) || void 0;
+    const trade = {
       date,
       type,
       account: opts.account,
@@ -63645,7 +63648,7 @@ function parseIbkr(text2, opts) {
       isin,
       quantity: Math.abs(qty),
       price,
-      fee: round3((separateCommission ? 0 : commission) + taxes) || void 0,
+      fee: feeWith(commission),
       currency,
       fxToBase: fx && fx > 0 ? fx : void 0,
       note: tradeId ? `IBKR trade ${tradeId}` : void 0,
@@ -63653,9 +63656,10 @@ function parseIbkr(text2, opts) {
       // Crypto sits in the same account as the shares: the tax engine needs to know it is crypto.
       assetClass: cat.startsWith("CRYPTO") ? "crypto" : void 0,
       origin: ORIGIN4
-    });
-    if (separateCommission)
-      accept(res, r3.line, {
+    };
+    accept(res, r3.line, trade, rebate && !separateCommission ? [{ fee: feeWith(-commission) }] : []);
+    if (separateCommission) {
+      const fee = {
         date,
         type: "fee",
         account: opts.account,
@@ -63665,7 +63669,9 @@ function parseIbkr(text2, opts) {
         note: `commission in ${commCcy} on a ${currency} trade${tradeId ? ` (IBKR trade ${tradeId})` : ""}`,
         ref: tradeId,
         origin: ORIGIN4
-      });
+      };
+      accept(res, r3.line, fee, rebate ? [{ amount: commission }] : []);
+    }
   }
   const cash = recs.filter((r3) => r3.kind === "cash");
   const hasDetail = cash.some((r3) => (pick2(r3.f, "levelofdetail") ?? "").toUpperCase() === "DETAIL");

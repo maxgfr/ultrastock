@@ -24,7 +24,8 @@
 //
 // Mapping. Buys and sells of stocks, ETFs, funds and crypto (crypto marked
 // `assetClass: "crypto"`, so the tax engine applies the crypto rules in an
-// account of shares; commission and transaction taxes → `fee`, positive; a
+// account of shares; commission and transaction taxes → `fee`, positive, a
+// commission IBKR pays back → negative; a
 // commission charged in another currency becomes its own `fee` transaction in
 // that currency). Options, futures, bonds
 // and FX conversions are skipped with a reason: the ledger has no contract
@@ -385,14 +386,18 @@ export function parseIbkr(text: string, opts: ImportOptions): ImportResult {
       continue;
     }
     const type = side.startsWith("SELL") || (!side.startsWith("BUY") && qty < 0) ? "sell" : "buy";
-    const commission = Math.abs(statementNumber(pick(f, "ibcommission", "commfee", "commission")) ?? 0);
+    // IBKR writes what it charges as a negative number; a positive one is a rebate, a cost below zero.
+    const charged = statementNumber(pick(f, "ibcommission", "commfee", "commission")) ?? 0;
+    const commission = charged ? -charged : 0;
     const taxes = Math.abs(statementNumber(pick(f, "taxes")) ?? 0);
     const commCcy = (pick(f, "ibcommissioncurrency") ?? currency).toUpperCase();
     const fx = statementNumber(pick(f, "fxratetobase"));
     const { symbol, isin } = symbolFor(f);
     const tradeId = pick(f, "tradeid", "transactionid");
-    const separateCommission = commission > 0 && commCcy !== currency;
-    accept(res, r.line, {
+    const separateCommission = commission !== 0 && commCcy !== currency;
+    const rebate = commission < 0;
+    const feeWith = (own: number) => round((separateCommission ? 0 : own) + taxes) || undefined;
+    const trade = {
       date,
       type,
       account: opts.account,
@@ -400,7 +405,7 @@ export function parseIbkr(text: string, opts: ImportOptions): ImportResult {
       isin,
       quantity: Math.abs(qty),
       price,
-      fee: round((separateCommission ? 0 : commission) + taxes) || undefined,
+      fee: feeWith(commission),
       currency,
       fxToBase: fx && fx > 0 ? fx : undefined,
       note: tradeId ? `IBKR trade ${tradeId}` : undefined,
@@ -408,9 +413,11 @@ export function parseIbkr(text: string, opts: ImportOptions): ImportResult {
       // Crypto sits in the same account as the shares: the tax engine needs to know it is crypto.
       assetClass: cat.startsWith("CRYPTO") ? "crypto" : undefined,
       origin: ORIGIN,
-    });
-    if (separateCommission)
-      accept(res, r.line, {
+    } as const;
+    // Earlier releases booked a rebate as a cost: a ledger they wrote holds the row that way.
+    accept(res, r.line, trade, rebate && !separateCommission ? [{ fee: feeWith(-commission) }] : []);
+    if (separateCommission) {
+      const fee = {
         date,
         type: "fee",
         account: opts.account,
@@ -420,7 +427,9 @@ export function parseIbkr(text: string, opts: ImportOptions): ImportResult {
         note: `commission in ${commCcy} on a ${currency} trade${tradeId ? ` (IBKR trade ${tradeId})` : ""}`,
         ref: tradeId,
         origin: ORIGIN,
-      });
+      } as const;
+      accept(res, r.line, fee, rebate ? [{ amount: commission }] : []);
+    }
   }
 
   // Cash transactions: detail rows when the section also carries summaries.
