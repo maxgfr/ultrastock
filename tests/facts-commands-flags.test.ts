@@ -78,6 +78,19 @@ describe("tax export --format koinly", () => {
       expect(csv.split("\r\n")[1]).toMatch(/^2025-01-02 00:00 UTC,2000,EUR,2,ETH,/);
     }
   });
+
+  it("writes the amount of a fee booked on its own, and of one paid back", async () => {
+    const fee = (date: string, amount: number, currency: string) => ({ date, type: "fee" as const, account: "kraken", currency, amount, origin: "manual" });
+    await appendTransactions([fee("2025-02-01", -5, "EUR"), fee("2025-02-02", -0.001, "BTC"), fee("2025-02-03", 2, "EUR")], "koinly-fees");
+    const csv = await cli(["tax", "export", "--format", "koinly", "--country", "FR", "--year", "2025", "--book", "koinly-fees"]);
+    const rows = csv.trim().split("\r\n").slice(1);
+    expect(rows.map((r) => r.split(",").slice(0, 5).join())).toEqual([
+      "2025-02-01 00:00 UTC,5,EUR,,",
+      "2025-02-02 00:00 UTC,0.001,BTC,,",
+      "2025-02-03 00:00 UTC,,,2,EUR",
+    ]);
+    expect(rows[0]).toContain(",cost,");
+  });
 });
 
 describe("the date of a research, in the user's calendar", () => {

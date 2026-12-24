@@ -88,6 +88,12 @@ export function exportKoinly(txs: readonly Transaction[], isCrypto: (t: Transact
         return [date, "", "", t.amount ?? 0, t.currency, "", "", "", "", "", t.note ?? "", t.id];
       case "withdrawal":
         return [date, Math.abs(t.amount ?? 0), t.currency, "", "", "", "", "", "", "", t.note ?? "", t.id];
+      // A charge booked on its own (a fee taken in BNB, a withdrawal's) moves cash: negative when paid, positive when handed back.
+      case "fee":
+      case "tax":
+        return (t.amount ?? 0) > 0
+          ? [date, "", "", t.amount!, t.currency, "", "", "", "", "", t.note ?? t.type, t.id]
+          : [date, Math.abs(t.amount ?? 0), t.currency, "", "", "", "", "", "", "cost", t.note ?? t.type, t.id];
       default:
         return [date, "", "", "", "", ...fee, "", "", "", t.note ?? t.type, t.id];
     }
