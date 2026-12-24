@@ -315,6 +315,37 @@ describe.skipIf(!HAS_SQLITE)("SQLite store", () => {
     expect(status).toMatchObject({ backend: "sqlite", schemaVersion: SCHEMA_VERSION, counts: { transactions: 7 } });
   });
 
+  it("a second snapshot of the day drops the position sold since the first", async () => {
+    await initStore();
+    const row = (over: Partial<SnapshotRow>): SnapshotRow => ({
+      date: "2026-03-02",
+      book: "real",
+      account: "cto",
+      symbol: "MC.PA",
+      quantity: 1,
+      price: 100,
+      currency: "EUR",
+      cost: 100,
+      value_base: 100,
+      fx: 1,
+      source: "euronext",
+      ...over,
+    });
+    const cash = (amount: number, over: Partial<SnapshotRow> = {}) =>
+      row({ symbol: "CASH:EUR", quantity: amount, price: 1, cost: amount, value_base: amount, source: "ledger", ...over });
+    withStore((db) => {
+      writeSnapshots(db, [row({ date: "2026-03-01" }), cash(0, { date: "2026-03-01" })]);
+      writeSnapshots(db, [row({ book: "paper" }), cash(0, { book: "paper" })]);
+      writeSnapshots(db, [row({}), cash(0)]);
+      writeSnapshots(db, [cash(100)]);
+      expect(readHistory(db, "real", "2026-01-01").points.map((p) => [p.date, p.valueBase])).toEqual([
+        ["2026-03-01", 100],
+        ["2026-03-02", 100],
+      ]);
+      expect(readHistory(db, "paper", "2026-01-01").points.map((p) => p.valueBase)).toEqual([100]);
+    });
+  });
+
   it("snapshots are one row per position per day; a missing price never overwrites a known one", async () => {
     await initStore();
     const row = (over: Partial<SnapshotRow>): SnapshotRow => ({

@@ -73,7 +73,9 @@ export function snapshotRows(
 /**
  * Write a day's rows. One row per (date, book, account, symbol): a second run
  * the same day updates it, except that a missing price never overwrites a
- * price already recorded that day.
+ * price already recorded that day. `rows` is the whole book on its date: a
+ * line it no longer holds (sold since the first run) goes, its money is in
+ * the cash row now.
  */
 export function writeSnapshots(db: SqlDatabase, rows: readonly SnapshotRow[], now = new Date()): { written: number; missing: number } {
   const st = db.prepare(
@@ -86,6 +88,13 @@ export function writeSnapshots(db: SqlDatabase, rows: readonly SnapshotRow[], no
   );
   const at = now.toISOString();
   return inTransaction(db, () => {
+    const held = new Set(rows.map((r) => JSON.stringify([r.date, r.book, r.account, r.symbol])));
+    const drop = db.prepare("DELETE FROM snapshots WHERE date = ? AND book = ? AND account = ? AND symbol = ?");
+    for (const day of new Map(rows.map((r) => [`${r.date}|${r.book}`, r])).values())
+      for (const s of db.prepare("SELECT account, symbol FROM snapshots WHERE date = ? AND book = ?").all(day.date, day.book)) {
+        const [account, symbol] = [String(s.account), String(s.symbol)];
+        if (!held.has(JSON.stringify([day.date, day.book, account, symbol]))) drop.run(day.date, day.book, account, symbol);
+      }
     for (const r of rows) st.run(r.date, r.book, r.account, r.symbol, r.quantity, r.price, r.currency, r.cost, r.value_base, r.fx, r.source, at);
     return { written: rows.length, missing: rows.filter((r) => r.price === null || r.value_base === null).length };
   });

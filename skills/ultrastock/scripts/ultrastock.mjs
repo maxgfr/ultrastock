@@ -64688,6 +64688,13 @@ function writeSnapshots(db, rows, now = /* @__PURE__ */ new Date()) {
   );
   const at = now.toISOString();
   return inTransaction(db, () => {
+    const held = new Set(rows.map((r3) => JSON.stringify([r3.date, r3.book, r3.account, r3.symbol])));
+    const drop = db.prepare("DELETE FROM snapshots WHERE date = ? AND book = ? AND account = ? AND symbol = ?");
+    for (const day4 of new Map(rows.map((r3) => [`${r3.date}|${r3.book}`, r3])).values())
+      for (const s of db.prepare("SELECT account, symbol FROM snapshots WHERE date = ? AND book = ?").all(day4.date, day4.book)) {
+        const [account, symbol] = [String(s.account), String(s.symbol)];
+        if (!held.has(JSON.stringify([day4.date, day4.book, account, symbol]))) drop.run(day4.date, day4.book, account, symbol);
+      }
     for (const r3 of rows) st.run(r3.date, r3.book, r3.account, r3.symbol, r3.quantity, r3.price, r3.currency, r3.cost, r3.value_base, r3.fx, r3.source, at);
     return { written: rows.length, missing: rows.filter((r3) => r3.price === null || r3.value_base === null).length };
   });
