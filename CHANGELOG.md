@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.21.6](https://github.com/maxgfr/ultrastock/compare/v1.21.5...v1.21.6) (2026-12-24)
+
+### Bug Fixes
+
+* **engine:** update shared engines and maintenance tool ([12bf902](https://github.com/maxgfr/ultrastock/commit/12bf902f12b6208e64a664918f42684ffb856edc))
+
 ## [1.21.5](https://github.com/maxgfr/ultrastock/compare/v1.21.4...v1.21.5) (2026-12-24)
 
 ### Bug Fixes
