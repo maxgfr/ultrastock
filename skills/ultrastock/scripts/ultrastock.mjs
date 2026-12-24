@@ -35048,7 +35048,7 @@ function buildBook(txs) {
 function lineOpenedAt(txs) {
   const held = /* @__PURE__ */ new Map();
   const opened = /* @__PURE__ */ new Map();
-  for (const t of txs) {
+  for (const t of inReplayOrder(txs)) {
     if (!t.symbol) continue;
     const k = `${t.account}|${t.symbol}`;
     const before = held.get(k) ?? 0;

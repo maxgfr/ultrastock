@@ -478,7 +478,8 @@ export function buildBook(txs: readonly Transaction[]): Book {
 export function lineOpenedAt(txs: readonly Transaction[]): Map<string, string> {
   const held = new Map<string, number>();
   const opened = new Map<string, string>();
-  for (const t of txs) {
+  // The ledger holds the statements in the order they were imported, a CSV often its newest row first.
+  for (const t of inReplayOrder(txs)) {
     if (!t.symbol) continue;
     const k = `${t.account}|${t.symbol}`;
     const before = held.get(k) ?? 0;

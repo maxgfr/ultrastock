@@ -45,6 +45,14 @@ describe("unbookedSplits", () => {
       expect(of(tx({}), tx({ type: "split", quantity: 10, price: undefined, date })), date).toEqual([]);
   });
 
+  it("reads the line in date order, whatever order the statements were imported in", () => {
+    const [first, later] = [tx({}), tx({ date: "2024-07-01", price: 60 })];
+    expect(of(later, first)).toEqual(of(first, later));
+    expect(of(later, first)).toHaveLength(1);
+    // Listed newest first: the sale of the whole line comes before its purchase.
+    expect(of(later, tx({ type: "sell", date: "2024-03-01" }), first)).toEqual([]);
+  });
+
   it("does not take a wrong ratio, an older split or another account's split for this one", () => {
     expect(of(tx({}), tx({ type: "split", quantity: 0.1, price: undefined, date: "2024-06-10" }))).toHaveLength(1);
     expect(of(tx({}), tx({ type: "split", quantity: 10, price: undefined, date: "2024-02-01" }))).toHaveLength(1);
