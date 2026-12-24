@@ -292,10 +292,12 @@ export function accept(res: ImportResult, line: number, t: ImportTx, legacy: Rea
   res.transactions.push(clean);
   const readings = legacy.filter((r): r is Partial<ImportTx> => r !== undefined);
   const inPence = readings.some((r) => r.currency !== undefined);
+  // Without a price the correction touches only what is booked in the sub-unit itself: £10 and £1,000 are two deposits.
+  const corrigible = inPence || clean.price !== undefined;
   setLegacyReadings(clean, [
     ...readings,
     // Of the row as it reads now only when it was not brought out of pence: its amounts are the printed ones then.
-    ...(inPence ? readings : [{}, ...readings]).flatMap((r) => correctedReadings({ ...clean, ...r }).map((c) => ({ ...r, ...c }))),
+    ...(!corrigible ? [] : inPence ? readings : [{}, ...readings]).flatMap((r) => correctedReadings({ ...clean, ...r }).map((c) => ({ ...r, ...c }))),
   ]);
 }
 

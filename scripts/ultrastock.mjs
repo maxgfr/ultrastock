@@ -62830,10 +62830,11 @@ function accept(res, line2, t, legacy = []) {
   res.transactions.push(clean3);
   const readings = legacy.filter((r3) => r3 !== void 0);
   const inPence = readings.some((r3) => r3.currency !== void 0);
+  const corrigible = inPence || clean3.price !== void 0;
   setLegacyReadings(clean3, [
     ...readings,
     // Of the row as it reads now only when it was not brought out of pence: its amounts are the printed ones then.
-    ...(inPence ? readings : [{}, ...readings]).flatMap((r3) => correctedReadings({ ...clean3, ...r3 }).map((c) => ({ ...r3, ...c })))
+    ...(!corrigible ? [] : inPence ? readings : [{}, ...readings]).flatMap((r3) => correctedReadings({ ...clean3, ...r3 }).map((c) => ({ ...r3, ...c })))
   ]);
 }
 function keepDistinctFills(res) {

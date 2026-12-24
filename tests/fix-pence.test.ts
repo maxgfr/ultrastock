@@ -186,6 +186,13 @@ describe("portfolio fix-pence", () => {
 });
 
 describe("a statement in pence imported again", () => {
+  it("does not take £1,000 for a £10 of the same day: fix-pence corrects no cash row booked in pounds", async () => {
+    const map: ColumnMap = { date: "Date", type: "Type", amount: "Amount", currency: "Ccy" };
+    for (const amount of [10, 1000])
+      await appendTransactions(parseStatement("generic", `Date,Type,Amount,Ccy\n2026-02-02,deposit,${amount},GBP\n`, { account: "cto", map }).transactions);
+    expect(readLedger("real").map((t) => t.amount)).toEqual([10, 1000]);
+  });
+
   it("adds nothing to a ledger an earlier release filled from the same file", async () => {
     const map: ColumnMap = { date: "Date", type: "Type", symbol: "Ticker", quantity: "Qty", price: "Price", fee: "Fees", currency: "Ccy" };
     for (const ccy of ["GBp", "GBX"]) {
