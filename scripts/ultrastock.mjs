@@ -19823,11 +19823,14 @@ var GENERIC_NAME_WORDS = /* @__PURE__ */ new Set([
   "NV",
   "PLC",
   "SOCIETE",
+  "ANONYME",
+  "EUROPEENNE",
   "COMPAGNIE",
+  "CIE",
+  "CO",
   "GROUPE",
   "GROUP",
   "HOLDING",
-  "FRANCE",
   "THE",
   "DE",
   "DES",
@@ -19837,7 +19840,11 @@ var nameWords = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUppe
 function parseBdifTakeover(json3, name, now) {
   const from = new Date(now.getTime() - BID_WINDOW_DAYS * 864e5).toISOString().slice(0, 10);
   const wanted2 = new Set(nameWords(name));
-  const isOurs = (s) => nameWords(s.raisonSociale ?? "").some((w) => wanted2.has(w));
+  const isOurs = (s) => {
+    const theirs = new Set(nameWords(s.raisonSociale ?? ""));
+    const common = [...theirs].filter((w) => wanted2.has(w)).length;
+    return common > 0 && common === Math.min(wanted2.size, theirs.size);
+  };
   const filings = [];
   const others = /* @__PURE__ */ new Set();
   for (const r3 of json3.result ?? []) {

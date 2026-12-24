@@ -295,11 +295,14 @@ const GENERIC_NAME_WORDS = new Set([
   "NV",
   "PLC",
   "SOCIETE",
+  "ANONYME",
+  "EUROPEENNE",
   "COMPAGNIE",
+  "CIE",
+  "CO",
   "GROUPE",
   "GROUP",
   "HOLDING",
-  "FRANCE",
   "THE",
   "DE",
   "DES",
@@ -331,7 +334,13 @@ export interface AmfBidFiling {
 export function parseBdifTakeover(json: BdifJson, name: string, now: Date): { filings: AmfBidFiling[]; others: string[] } {
   const from = new Date(now.getTime() - BID_WINDOW_DAYS * 86_400_000).toISOString().slice(0, 10);
   const wanted = new Set(nameWords(name));
-  const isOurs = (s: { raisonSociale?: string }) => nameWords(s.raisonSociale ?? "").some((w) => wanted.has(w));
+  // One name may be the longer form of the other; a word in common is not enough
+  // (AIR LIQUIDE, AIR FRANCE).
+  const isOurs = (s: { raisonSociale?: string }) => {
+    const theirs = new Set(nameWords(s.raisonSociale ?? ""));
+    const common = [...theirs].filter((w) => wanted.has(w)).length;
+    return common > 0 && common === Math.min(wanted.size, theirs.size);
+  };
   const filings: AmfBidFiling[] = [];
   const others = new Set<string>();
   for (const r of json.result ?? []) {

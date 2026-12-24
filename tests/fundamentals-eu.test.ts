@@ -240,6 +240,26 @@ describe("AMF takeover filings", () => {
     expect(other.others).toEqual(["MICROPOLE"]);
   });
 
+  it("does not take an offer on a company that shares only a word of the name", () => {
+    const on = (target: string, name: string) =>
+      parseBdifTakeover({ result: [doc("226C0454", "2026-12-01", ["PreOffre"], [["SocieteVisee", target]])] }, name, now);
+    for (const [target, name] of [
+      ["AIR FRANCE - KLM", "L'Air Liquide S.A."],
+      ["ELECTRICITE DE STRASBOURG", "Electricité de France S.A."],
+      ["MICROPOLE SOCIETE ANONYME", "Aubay Société Anonyme"],
+    ] as const) {
+      expect(on(target, name)).toEqual({ filings: [], others: [target] });
+    }
+    for (const [target, name] of [
+      ["L'AIR LIQUIDE SA POUR L'ETUDE ET L'EXPLOITATION DES PROCEDES GEORGES CLAUDE", "Air Liquide S.A."],
+      ["AUBAY", "Aubay Société Anonyme"],
+      ["LVMH MOET HENNESSY LOUIS VUITTON SE", "LVMH Moët Hennessy - Louis Vuitton, Société Européenne"],
+      ["ROTHSCHILD & CO SCA", "Rothschild & Cie"],
+    ] as const) {
+      expect(on(target, name).filings.map((f) => f.target)).toEqual([target]);
+    }
+  });
+
   it("dates an offer document by its publication when the AMF leaves its own date empty, and follows the stages", () => {
     const us: Array<[string, string]> = [["SocieteVisee", "METROPOLE TELEVISION"]];
     const f = parseBdifTakeover(
