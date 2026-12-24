@@ -476,6 +476,8 @@ export function parseIbkr(text: string, opts: ImportOptions): ImportResult {
       currency,
       fxToBase: fx && fx > 0 ? fx : undefined,
       note: type === "tax" ? "withholding tax" : undefined,
+      // A dividend or a tax reversed and booked again is the same row twice: only the id tells them apart.
+      ref: pick(f, "transactionid"),
       origin: ORIGIN,
     });
   }

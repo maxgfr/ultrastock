@@ -169,6 +169,21 @@ describe("IBKR Flex Query CSV", () => {
     expect((await appendTransactions(r.transactions, "rebate")).added.map((t) => t.fee)).toEqual([1, undefined]);
   });
 
+  it("keeps identical cash rows apart by their transaction id: a dividend reversed and paid again is still paid", async () => {
+    const cash = (id: string, amount: string) =>
+      `<CashTransaction currency="USD" symbol="AAPL" listingExchange="NASDAQ" type="Dividends" dateTime="20260215" amount="${amount}" transactionID="${id}" levelOfDetail="DETAIL" />`;
+    const xml = `<FlexQueryResponse><CashTransactions>${cash("7001", "2.5")}${cash("7002", "-2.5")}${cash("7003", "2.5")}</CashTransactions></FlexQueryResponse>`;
+    const r = parseStatement("ibkr-flex", xml, { account: "ibkr" });
+    // The first keeps the id a ledger imported before already holds.
+    const { ref: _, ...first } = r.transactions[0]!;
+    await appendTransactions([first], "twice");
+    expect((await appendTransactions(r.transactions, "twice")).added.map((t) => t.amount)).toEqual([-2.5, 2.5]);
+    expect(readLedger("twice").reduce((s, t) => s + (t.amount ?? 0), 0)).toBe(2.5);
+    // Two overlapping statements in one file print the same transaction twice: it is still one.
+    const again = parseStatement("ibkr-flex", xml.replace("7003", "7001"), { account: "ibkr" });
+    expect((await appendTransactions(again.transactions, "once")).added.map((t) => t.amount)).toEqual([2.5, -2.5]);
+  });
+
   it("says so when the file is not an IBKR export", () => {
     const r = parseStatement("ibkr-flex", "a,b\n1,2\n", { account: "ibkr" });
     expect(r.transactions).toEqual([]);

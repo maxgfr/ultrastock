@@ -316,7 +316,9 @@ export function keepDistinctFills(res: ImportResult): ImportResult {
   }
   for (const g of groups.values()) {
     g.sort((a, b) => a.ref!.localeCompare(b.ref!, "en", { numeric: true }));
-    delete g[0]!.ref;
+    // A row printed twice under one id is one transaction: both copies are the first.
+    const lowest = g[0]!.ref;
+    for (const t of g) if (t.ref === lowest) delete t.ref;
   }
   return res;
 }

@@ -62839,7 +62839,8 @@ function keepDistinctFills(res) {
   }
   for (const g of groups.values()) {
     g.sort((a, b) => a.ref.localeCompare(b.ref, "en", { numeric: true }));
-    delete g[0].ref;
+    const lowest = g[0].ref;
+    for (const t of g) if (t.ref === lowest) delete t.ref;
   }
   return res;
 }
@@ -63703,6 +63704,8 @@ function parseIbkr(text2, opts) {
       currency,
       fxToBase: fx && fx > 0 ? fx : void 0,
       note: type === "tax" ? "withholding tax" : void 0,
+      // A dividend or a tax reversed and booked again is the same row twice: only the id tells them apart.
+      ref: pick2(f3, "transactionid"),
       origin: ORIGIN4
     });
   }
