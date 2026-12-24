@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here, generated automatically from the [Conventional Commits](https://www.conventionalcommits.org/) by [semantic-release](https://github.com/semantic-release/semantic-release).
 
+## [1.21.4](https://github.com/maxgfr/ultrastock/compare/v1.21.3...v1.21.4) (2026-12-24)
+
+### Bug Fixes
+
+* **catalysts:** do not take a bidder for the target of its own offer ([47b90d2](https://github.com/maxgfr/ultrastock/commit/47b90d2f9a287a376cf51f1255510e538ade5ddc))
+* **etf:** hold the total returns of a fund scan to the NAV performance ([3fe89ba](https://github.com/maxgfr/ultrastock/commit/3fe89ba6ff5a948cdde80047f210a77d0d8bf2d9))
+* **gate:** count the sales made since a missing reverse split in new shares ([f840639](https://github.com/maxgfr/ultrastock/commit/f84063989aafa9ad0f4d2c282dfd086a96e2a4cc))
+* **import:** add a pound deposit a hundred times another of its day ([3767bc8](https://github.com/maxgfr/ultrastock/commit/3767bc8e8f8b29d77f137ae4eefa60a10e25ea81))
+* **import:** book a commission IBKR pays back as a gain ([f3c112a](https://github.com/maxgfr/ultrastock/commit/f3c112a9d2089cbc653252e4c2ca743a12fb683f))
+* **import:** keep identical IBKR cash rows apart ([ef779a1](https://github.com/maxgfr/ultrastock/commit/ef779a19b046972af2ee0493bdaefa5ca620d318))
+* **portfolio:** apply a split before the trades of its day ([e8ab176](https://github.com/maxgfr/ultrastock/commit/e8ab176169f4d8d47e54b9a3ce8baad7178eac8f))
+* **portfolio:** drop a position sold since the day's first snapshot ([8ceaa83](https://github.com/maxgfr/ultrastock/commit/8ceaa8361d48dcb39ea11317f2758d199565e06a))
+* **portfolio:** find a missing split whatever the order of the ledger ([cc974c3](https://github.com/maxgfr/ultrastock/commit/cc974c393adcd9fbcbfd0d6d5f2efece3ec17851))
+* **tax:** write the fees booked on their own in the Koinly export ([6be09c3](https://github.com/maxgfr/ultrastock/commit/6be09c33a45ffc877527ac48a6bb0976b1da77bd))
+
 ## [1.21.3](https://github.com/maxgfr/ultrastock/compare/v1.21.2...v1.21.3) (2026-12-24)
 
 ### Bug Fixes
